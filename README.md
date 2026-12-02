@@ -34,6 +34,34 @@ Then sign in to your Jellyfin server in the app, as in AIOStreams' web app. For 
 the Apple TV's **Settings → Video and Audio → Audio Format** to **Auto**, and keep **Continuous
 Audio Connection** off (see Dolby Atmos below).
 
+### AirPods and the bundle ID
+
+Two AirPods features only work when the app's bundle ID is the App ID of the profile it's signed
+with:
+
+- Spatial Audio's **Fixed** and **Off**, picked in Control Center during playback.
+- Pausing when an AirPod comes out of an ear.
+
+Some sideloading tools sign with a profile for an App ID of their own (such as `app.<word>.<word>`)
+and leave the bundle ID as `io.github.aiostreams.tvos`. tvOS then keeps the Control Center choice
+under the profile's App ID but plays the sound under the bundle ID. It finds no choice there and
+uses the system default, Head Tracked, whatever Control Center shows. The in-ear pause goes through
+the same Now Playing app, so it doesn't happen either. Nothing in the app can fix this; the two IDs
+have to match.
+
+- **To check**: play a video with AirPods connected and open Control Center. If it shows no app
+  icon for AIOStreams, the IDs don't match.
+- **To fix**, either:
+  - set the app's bundle ID to the profile's App ID in the sideloading tool (FlareStore has an
+    option to change the bundle ID), or
+  - sign it with a profile for `io.github.aiostreams.tvos` itself, or a wildcard (`*`) profile,
+    which keeps the bundle ID as it is.
+- **Delete the installed copy first.** A new bundle ID installs as a separate app, and a profile
+  for a different App ID won't install over the old copy. Settings and sign-ins don't carry over,
+  so sign in to your server again.
+- **Check the Top Shelf afterwards.** It needs the App Group `group.io.github.aiostreams.tvos` (or
+  the tool's own groups) on both the app and its extension after the re-sign (see Top Shelf below).
+
 ## How it fits together
 
 ```
