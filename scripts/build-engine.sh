@@ -32,6 +32,10 @@ for target in "${targets[@]}"; do
   cargo build --release -Zbuild-std=std,panic_abort --target "$target"
   lib="$crate/target/$target/release/libaio_engine.a"
   ls -lh "$lib"
+  # The header and module map sit in include/AIOEngineFFI/, not at the top: Xcode copies every static
+  # xcframework's headers into one include/ folder, where LibDovi's module.modulemap already is
+  # ("Multiple commands produce .../include/module.modulemap"). Clang finds a module's map in a
+  # subfolder named for it.
   libraries+=(-library "$lib" -headers "$crate/include")
 done
 

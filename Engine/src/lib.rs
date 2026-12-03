@@ -2,7 +2,7 @@
 //! served on loopback to the player, with what happens to them sent back as JSON messages.
 //! The same calls the Android app makes through JNI (AIOStreams'
 //! packages/android/natives/rust/src/engine_host.rs), as C functions for Swift
-//! (include/aio_engine.h, Packages/AIOEngine), and one more: `aio_engine_stop`.
+//! (include/AIOEngineFFI/aio_engine.h, Packages/AIOEngine), and one more: `aio_engine_stop`.
 //!
 //! `aio_engine_start` only sets the host up; the first message that needs one starts it. tvOS
 //! takes a suspended app's sockets away, the host's loopback listener among them, whose accept
