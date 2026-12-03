@@ -32,8 +32,8 @@ public enum EngineHost {
     }
 
     /// Starts the engine's host, which keeps its state and disk cache in `directory` and passes each
-    /// message for the page to `onMessage`, as JSON, on its own threads. Once per process; later calls
-    /// do nothing (the first `onMessage` stays).
+    /// message for the page to `onMessage`, as JSON, on its own threads. What the first call gives is
+    /// kept for every host after a `stop`; a later call only starts a stopped host again.
     public static func start(
         directory: URL,
         profile: Profile = .tv,
@@ -55,7 +55,16 @@ public enum EngineHost {
         }
     }
 
-    /// A page message as JSON; false when the host isn't running or the message is none of its.
+    /// Stops the host and both engines, with every stream they serve: tvOS takes a suspended app's
+    /// sockets, the host's loopback listener among them. The next `send` or `hold` starts a host again,
+    /// on a new address, with the last `engine-settings` sent. Whether a host was running.
+    @discardableResult
+    public static func stop() -> Bool {
+        aio_engine_stop()
+    }
+
+    /// A page message as JSON, starting a stopped host again; false when there is none or the message
+    /// is none of its.
     @discardableResult
     public static func send(_ json: String) -> Bool {
         json.withCString { aio_engine_send($0) }

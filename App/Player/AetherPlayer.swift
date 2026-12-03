@@ -2091,7 +2091,13 @@ final class AetherPlayer {
             heldByWindow = false
             return
         }
-        guard current != nil, !ended else { return }
+        guard let current, !ended else { return }
+        // The engine that served it stopped as the app left (`EngineStreams`); the page opens it again
+        // from a new one, so reading the old address would only fail.
+        if EngineStreams.shared.isGone(current.url) {
+            EngineLogBook.note("[player] back from the background: the engine's stream is gone; the page opens it again")
+            return
+        }
         let generation = generation
         Task { [weak self] in
             await withCheckedContinuation { done in AudioOutput.activate { done.resume() } }

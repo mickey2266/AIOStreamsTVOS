@@ -2,19 +2,62 @@
 //! served on loopback to the player, with what happens to them sent back as JSON messages.
 //! The same calls the Android app makes through JNI (AIOStreams'
 //! packages/android/natives/rust/src/engine_host.rs), as C functions for Swift
-//! (include/aio_engine.h, Packages/AIOEngine).
+//! (include/aio_engine.h, Packages/AIOEngine), and one more: `aio_engine_stop`.
+//!
+//! tvOS takes a suspended app's sockets away, the host's loopback listener among them, whose
+//! accept loop then fails at once and for good. So the app stops the host as it leaves the
+//! screen, and the next call that needs one starts it again, with the folder, profile and
+//! callback `aio_engine_start` was given and the last `engine-settings` the page sent.
 //!
 //! Strings passed in are NUL-terminated UTF-8, only read during the call. Strings handed out
 //! as `*mut c_char` belong to the caller, who frees them with `aio_engine_free`.
+//!
+//! A panic unwinding out of an `extern "C"` function aborts the process, so every one here runs
+//! its body under `guarded` and answers as if it failed instead. One on the engine's own threads
+//! ends only that thread; the panic hook `aio_engine_set_logger` installs logs either.
 
 use std::ffi::{CStr, CString, c_char, c_void};
+use std::panic::{self, AssertUnwindSafe};
+use std::path::PathBuf;
 use std::ptr;
-use std::sync::OnceLock;
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock};
 use std::time::Duration;
 
 use host::{Held, Host, Profile};
 
-static HOST: OnceLock<Host> = OnceLock::new();
+/// How long a new host waits for the one stopped before it to let go of the state folders.
+const LET_GO: Duration = Duration::from_secs(5);
+
+static STATE: Mutex<State> = Mutex::new(State {
+    setup: None,
+    running: None,
+    stopping: None,
+    settings: None,
+});
+
+struct State {
+    /// What `aio_engine_start` was given, for every host after the first.
+    setup: Option<Setup>,
+    running: Option<Running>,
+    /// The host stopped last, until it has let go of everything.
+    stopping: Option<Arc<Stopped>>,
+    /// The last `engine-settings` message, which a new host would otherwise go without.
+    settings: Option<String>,
+}
+
+struct Running {
+    /// Shared with a hold under way, so it can run without the lock; the host stops once both
+    /// let go.
+    host: Arc<Host>,
+    /// Set once this host has stopped.
+    stopped: Arc<Stopped>,
+}
+
+struct Setup {
+    dir: PathBuf,
+    profile: String,
+    sink: Sink,
+}
 
 /// Gets a NUL-terminated string, valid only during the call, on one of the engine's threads.
 pub type Callback = extern "C" fn(context: *mut c_void, text: *const c_char);
@@ -35,6 +78,76 @@ impl Sink {
         let text = CString::new(text.replace('\0', "")).unwrap_or_default();
         (self.call)(self.context, text.as_ptr());
     }
+}
+
+/// Whether a host has finished stopping. Its worker owns the `emit` closure and drops it only
+/// once it has stopped the engines and they have let go of their state folders, so a `Gone`
+/// that closure holds says when.
+#[derive(Default)]
+struct Stopped {
+    done: Mutex<bool>,
+    told: Condvar,
+}
+
+impl Stopped {
+    fn wait(&self, longest: Duration) {
+        let done = self.done.lock().unwrap_or_else(|e| e.into_inner());
+        let _ = self.told.wait_timeout_while(done, longest, |done| !*done);
+    }
+}
+
+struct Gone(Arc<Stopped>);
+
+impl Drop for Gone {
+    fn drop(&mut self) {
+        *self.0.done.lock().unwrap_or_else(|e| e.into_inner()) = true;
+        self.0.told.notify_all();
+    }
+}
+
+fn state() -> MutexGuard<'static, State> {
+    // A panic under the lock leaves nothing half-done that matters here.
+    STATE.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+impl State {
+    /// The running host, started again if it was stopped.
+    fn host(&mut self) -> Result<Arc<Host>, String> {
+        if let Some(running) = &self.running {
+            return Ok(running.host.clone());
+        }
+        let setup = self.setup.as_ref().ok_or("the engine host isn't running")?;
+        if let Some(stopping) = self.stopping.take() {
+            stopping.wait(LET_GO);
+        }
+        let profile = match setup.profile.as_str() {
+            "lite" => Profile::Lite,
+            "phone" => Profile::Phone,
+            "desktop" => Profile::Desktop,
+            _ => Profile::Tv,
+        };
+        let (sink, stopped) = (setup.sink, Arc::new(Stopped::default()));
+        let gone = Gone(stopped.clone());
+        let host = Host::start(setup.dir.clone(), profile, move |message| {
+            let _held = &gone;
+            sink.say(&message.to_json());
+        })
+        .map_err(|e| format!("the engine host didn't start: {e}"))?;
+        let host = Arc::new(host);
+        if let Some(settings) = &self.settings {
+            host.send_json(settings);
+        }
+        self.running = Some(Running {
+            host: host.clone(),
+            stopped,
+        });
+        Ok(host)
+    }
+}
+
+/// `body`'s answer, or `failed`'s if it panicked.
+fn guarded<T>(body: impl FnOnce() -> T, failed: impl FnOnce() -> T) -> T {
+    panic::catch_unwind(AssertUnwindSafe(body)).unwrap_or_else(|_| failed())
 }
 
 /// # Safety
@@ -64,8 +177,9 @@ pub extern "C" fn aio_engine_version() -> *const c_char {
         .as_ptr()
 }
 
-/// Sends the engine's log lines at Info and above to `on_line`, as "LEVEL target: message".
-/// Once per process; false when a logger was already set.
+/// Sends the engine's log lines at Info and above to `on_line`, as "LEVEL target: message",
+/// panics included, which otherwise go to a standard error nobody reads. Once per process; false
+/// when a logger was already set.
 #[unsafe(no_mangle)]
 pub extern "C" fn aio_engine_set_logger(on_line: Callback, context: *mut c_void) -> bool {
     struct Logger(Sink);
@@ -81,21 +195,28 @@ pub extern "C" fn aio_engine_set_logger(on_line: Callback, context: *mut c_void)
         }
         fn flush(&self) {}
     }
-    let sink = Sink {
-        call: on_line,
-        context,
-    };
-    let set = log::set_boxed_logger(Box::new(Logger(sink))).is_ok();
-    if set {
-        log::set_max_level(log::LevelFilter::Info);
-    }
-    set
+    guarded(
+        || {
+            let sink = Sink {
+                call: on_line,
+                context,
+            };
+            let set = log::set_boxed_logger(Box::new(Logger(sink))).is_ok();
+            if set {
+                log::set_max_level(log::LevelFilter::Info);
+                panic::set_hook(Box::new(|info| log::error!("panicked: {info}")));
+            }
+            set
+        },
+        || false,
+    )
 }
 
 /// Starts the host, which keeps the engine's state and disk cache in `dir` and calls
 /// `on_message` with each message for the page, as JSON. `profile` sizes its memory, peers and
 /// upload: "tv" (the default), "lite", "phone" or "desktop". Once per process; later calls do
-/// nothing. Null once started, else why not, for `aio_engine_free`.
+/// nothing, and a host stopped since starts again with what the first was given. Null once
+/// started, else why not, for `aio_engine_free`.
 ///
 /// # Safety
 /// `dir` and `profile` are null or NUL-terminated strings.
@@ -106,42 +227,85 @@ pub unsafe extern "C" fn aio_engine_start(
     on_message: Callback,
     context: *mut c_void,
 ) -> *mut c_char {
-    if HOST.get().is_some() {
-        return ptr::null_mut();
-    }
-    let Some(dir) = (unsafe { read(dir) }) else {
-        return handed_out("the engine host needs a directory".into());
-    };
-    let profile = match unsafe { read(profile) }.as_deref() {
-        Some("lite") => Profile::Lite,
-        Some("phone") => Profile::Phone,
-        Some("desktop") => Profile::Desktop,
-        _ => Profile::Tv,
-    };
-    let sink = Sink {
-        call: on_message,
-        context,
-    };
-    match Host::start(dir.into(), profile, move |message| sink.say(&message.to_json())) {
-        Ok(host) => {
-            let _ = HOST.set(host);
-            ptr::null_mut()
-        }
-        Err(e) => handed_out(format!("the engine host didn't start: {e}")),
-    }
+    guarded(
+        || {
+            let mut state = state();
+            if state.setup.is_none() {
+                let Some(dir) = (unsafe { read(dir) }) else {
+                    return handed_out("the engine host needs a directory".into());
+                };
+                state.setup = Some(Setup {
+                    dir: dir.into(),
+                    profile: unsafe { read(profile) }.unwrap_or_default(),
+                    sink: Sink {
+                        call: on_message,
+                        context,
+                    },
+                });
+            }
+            match state.host() {
+                Ok(_) => ptr::null_mut(),
+                Err(reason) => handed_out(reason),
+            }
+        },
+        || handed_out("the engine host panicked as it started".into()),
+    )
 }
 
-/// A page message as JSON (`stream-open`, `engine-settings` and the rest); false when the host
-/// isn't running or it is none of the host's.
+/// Stops the host and both engines, with every stream they serve; the next call that needs a
+/// host starts one again. For the app leaving the screen. Whether a host was running.
+#[unsafe(no_mangle)]
+pub extern "C" fn aio_engine_stop() -> bool {
+    guarded(
+        || {
+            let mut state = state();
+            let Some(Running { host, stopped }) = state.running.take() else {
+                return false;
+            };
+            state.stopping = Some(stopped);
+            // Dropping the last handle sends the host's worker its quit; a hold under way keeps
+            // it until it returns.
+            drop(host);
+            log::info!("engine host stopped by the app");
+            true
+        },
+        || false,
+    )
+}
+
+/// A page message as JSON (`stream-open`, `engine-settings` and the rest); false when there is
+/// no host or it is none of the host's.
 ///
 /// # Safety
 /// `json` is null or a NUL-terminated string.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn aio_engine_send(json: *const c_char) -> bool {
-    match (HOST.get(), unsafe { read(json) }) {
-        (Some(host), Some(json)) => host.send_json(&json),
-        _ => false,
-    }
+    guarded(
+        || {
+            let Some(json) = (unsafe { read(json) }) else {
+                return false;
+            };
+            let mut state = state();
+            if is_settings(&json) {
+                state.settings = Some(json.clone());
+            }
+            match state.host() {
+                Ok(host) => host.send_json(&json),
+                Err(reason) => {
+                    log::warn!("{reason}");
+                    false
+                }
+            }
+        },
+        || false,
+    )
+}
+
+fn is_settings(json: &str) -> bool {
+    serde_json::from_str::<serde_json::Value>(json)
+        .ok()
+        .and_then(|v| v.get("type").and_then(|t| t.as_str().map(|t| t == "engine-settings")))
+        .unwrap_or(false)
 }
 
 /// A loopback address a torrent's or usenet release's file can be read from, held open until
@@ -159,13 +323,17 @@ pub unsafe extern "C" fn aio_engine_hold(
     timeout_ms: u64,
     error: *mut *mut c_char,
 ) -> *mut c_char {
-    let result = (|| -> Result<String, String> {
-        let host = HOST.get().ok_or("the engine host isn't running")?;
-        let key = unsafe { read(key) }.ok_or("no key")?;
-        let held = unsafe { read(held) }.ok_or("nothing to hold")?;
-        let held: Held = serde_json::from_str(&held).map_err(|e| e.to_string())?;
-        host.hold(&key, held, Duration::from_millis(timeout_ms))
-    })();
+    let result = guarded(
+        || -> Result<String, String> {
+            let key = unsafe { read(key) }.ok_or("no key")?;
+            let held = unsafe { read(held) }.ok_or("nothing to hold")?;
+            let held: Held = serde_json::from_str(&held).map_err(|e| e.to_string())?;
+            // Not under the lock: the wait can be long, and the main thread sends meanwhile.
+            let host = state().host()?;
+            host.hold(&key, held, Duration::from_millis(timeout_ms))
+        },
+        || Err("the engine host panicked holding the file".into()),
+    );
     match result {
         Ok(url) => handed_out(url),
         Err(reason) => {
@@ -177,15 +345,21 @@ pub unsafe extern "C" fn aio_engine_hold(
     }
 }
 
-/// Ends a hold.
+/// Ends a hold. Nothing to end once the host has stopped, which ended every hold.
 ///
 /// # Safety
 /// `key` is null or a NUL-terminated string.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn aio_engine_release(key: *const c_char) {
-    if let (Some(host), Some(key)) = (HOST.get(), unsafe { read(key) }) {
-        host.release(&key);
-    }
+    guarded(
+        || {
+            let host = state().running.as_ref().map(|r| r.host.clone());
+            if let (Some(host), Some(key)) = (host, unsafe { read(key) }) {
+                host.release(&key);
+            }
+        },
+        || (),
+    )
 }
 
 /// Frees a string this library handed out; null is fine.

@@ -11,6 +11,11 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
+        // A write to a socket the other end closed raises SIGPIPE, which ends the app, unless the socket
+        // has SO_NOSIGPIPE. The torrent and usenet engine (Engine/) opens its sockets through mio and
+        // socket2, which don't set it, and Rust's runtime only ignores the signal for a program's own
+        // main, not a library linked into an app. Ignored, such a write fails with EPIPE instead.
+        signal(SIGPIPE, SIG_IGN)
         // Declared, not activated: the player activates it per video, so the HDMI route opens at full width.
         AudioOutput.declare()
         return true

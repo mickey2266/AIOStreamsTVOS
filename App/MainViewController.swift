@@ -853,6 +853,8 @@ final class MainViewController: UIViewController, RemoteReceiver {
         // Gone to the Home screen or another app, not Siri over the video: it stays paused.
         pausedForOverlay = false
         pip?.appDidEnterBackground()
+        // tvOS takes a suspended app's sockets; the picture-in-picture window keeps the app awake.
+        EngineStreams.shared.leftScreen(playingInWindow: pip?.active == true)
     }
 
     /// The player opens a video again that tvOS made it let go of in the background (`AetherPlayer`);
@@ -860,6 +862,10 @@ final class MainViewController: UIViewController, RemoteReceiver {
     func appDidBecomeActive() {
         pip?.appDidBecomeActive()
         web?.focusPage()
+        // What the engine served is gone: the page opens it again, where it was (patches/web/0110).
+        if EngineStreams.shared.takeStoppedWhileAway() {
+            sendToPage(["type": "tvos-engine-restarted"])
+        }
         // Siri's seek can come just after it closes, so the pause is remembered a moment longer.
         let generation = overlayGeneration
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.overlaySeekWait) { [weak self] in
