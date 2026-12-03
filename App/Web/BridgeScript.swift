@@ -1086,6 +1086,10 @@ enum BridgeScript {
     // (updates, picture-in-picture, background play, mpv.conf), the engine, tunneling, frame-rate
     // matching (tvOS's own Match Content) and passthrough.
     appleTv: true,
+    // Torrent and usenet versions stream through the app's own engine (Engine/, EngineStreams.swift):
+    // the page then asks the server for them and sends `stream-open` and the rest, as to the Android app.
+    torrents: true,
+    usenet: true,
     // The system's 12- or 24-hour clock, for the page's Time format on Automatic (the player's clock,
     // the TV guide), as the Android app sends it.
     hours24: __HOURS24__,

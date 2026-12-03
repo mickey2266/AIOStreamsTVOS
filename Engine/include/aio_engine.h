@@ -20,9 +20,10 @@ const char *aio_engine_version(void);
 /// a logger was already set.
 bool aio_engine_set_logger(aio_engine_callback on_line, void *context);
 
-/// Starts the host, keeping its state and disk cache in `dir`, with each message for the page passed to
-/// `on_message` as JSON. `profile` is "tv" (the default), "lite", "phone" or "desktop". What the first call
-/// gives is kept for every host after it. NULL once started, else why not.
+/// Sets up the host, keeping its state and disk cache in `dir`, with each message for the page passed to
+/// `on_message` as JSON. `profile` is "tv" (the default), "lite", "phone" or "desktop". The host starts with
+/// the first message that needs it, and again after aio_engine_stop. Once per process. NULL once set up,
+/// else why not.
 char *aio_engine_start(const char *dir, const char *profile, aio_engine_callback on_message, void *context);
 
 /// Stops the host and both engines, with every stream they serve; the next call that needs a host starts
@@ -30,7 +31,8 @@ char *aio_engine_start(const char *dir, const char *profile, aio_engine_callback
 /// sockets. Whether a host was running.
 bool aio_engine_stop(void);
 
-/// A page message as JSON; false when the host isn't running or it is none of the host's.
+/// A page message as JSON, starting the host where it needs one (engine-settings are kept for it, and a
+/// stream-close needs none); false when it can't start or the message is none of the host's.
 bool aio_engine_send(const char *json);
 
 /// A loopback address to read a torrent's or usenet release's file from, held open until

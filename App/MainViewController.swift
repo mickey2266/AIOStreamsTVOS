@@ -49,6 +49,8 @@ final class MainViewController: UIViewController, RemoteReceiver {
         super.viewDidLoad()
         view.backgroundColor = .black
         AppFolders.create()
+        // The torrent and usenet engine's answers and stream events.
+        EngineStreams.shared.toPage = { [weak self] json in self?.sendToPage(json: json) }
 
         for pane in [videoView, subtitleView] as [UIView] {
             pane.isHidden = true
@@ -258,6 +260,11 @@ final class MainViewController: UIViewController, RemoteReceiver {
 
     private func sendToPage(_ message: Message) {
         guard let json = JSON.string(message) else { return }
+        sendToPage(json: json)
+    }
+
+    /// A message already in JSON, such as the engine's.
+    private func sendToPage(json: String) {
         web?.evaluateJavaScript("window.__aioReceive&&window.__aioReceive(\(json))")
     }
 
@@ -648,6 +655,10 @@ final class MainViewController: UIViewController, RemoteReceiver {
             stage.place(VideoFrame.from(message, webWidth: web?.bounds.width ?? view.bounds.width))
             // A trailer that goes from its box to the whole screen, or back, gets its subtitles picked again.
             player?.framed(message.object("frame") != nil)
+        case "stream-open", "stream-choose", "stream-close", "stream-stats", "torrent-scrape",
+             "engine-settings", "engine-cache", "engine-networks", "engine-probe":
+            // The torrent and usenet engine's, which answers through `EngineStreams.toPage`.
+            if let json = JSON.string(message) { EngineStreams.shared.send(json) }
         case "app-info":
             sendToPage(AppAnswers.appInfo())
         case "log":

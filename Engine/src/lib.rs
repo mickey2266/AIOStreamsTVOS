@@ -4,10 +4,11 @@
 //! packages/android/natives/rust/src/engine_host.rs), as C functions for Swift
 //! (include/aio_engine.h, Packages/AIOEngine), and one more: `aio_engine_stop`.
 //!
-//! tvOS takes a suspended app's sockets away, the host's loopback listener among them, whose
-//! accept loop then fails at once and for good. So the app stops the host as it leaves the
-//! screen, and the next call that needs one starts it again, with the folder, profile and
-//! callback `aio_engine_start` was given and the last `engine-settings` the page sent.
+//! `aio_engine_start` only sets the host up; the first message that needs one starts it. tvOS
+//! takes a suspended app's sockets away, the host's loopback listener among them, whose accept
+//! loop then fails at once and for good. So the app stops the host as it leaves the screen, and
+//! the next message that needs one starts it again, with the folder, profile and callback
+//! `aio_engine_start` was given and the last `engine-settings` the page sent.
 //!
 //! Strings passed in are NUL-terminated UTF-8, only read during the call. Strings handed out
 //! as `*mut c_char` belong to the caller, who frees them with `aio_engine_free`.
@@ -212,11 +213,12 @@ pub extern "C" fn aio_engine_set_logger(on_line: Callback, context: *mut c_void)
     )
 }
 
-/// Starts the host, which keeps the engine's state and disk cache in `dir` and calls
+/// Sets up the host, which keeps the engine's state and disk cache in `dir` and calls
 /// `on_message` with each message for the page, as JSON. `profile` sizes its memory, peers and
-/// upload: "tv" (the default), "lite", "phone" or "desktop". Once per process; later calls do
-/// nothing, and a host stopped since starts again with what the first was given. Null once
-/// started, else why not, for `aio_engine_free`.
+/// upload: "tv" (the default), "lite", "phone" or "desktop". The host itself starts with the first
+/// message that needs it, as every one after a stop does, so a page that never streams costs
+/// nothing. Once per process; later calls change nothing. Null once set up, else why not, for
+/// `aio_engine_free`.
 ///
 /// # Safety
 /// `dir` and `profile` are null or NUL-terminated strings.
@@ -230,25 +232,23 @@ pub unsafe extern "C" fn aio_engine_start(
     guarded(
         || {
             let mut state = state();
-            if state.setup.is_none() {
-                let Some(dir) = (unsafe { read(dir) }) else {
-                    return handed_out("the engine host needs a directory".into());
-                };
-                state.setup = Some(Setup {
-                    dir: dir.into(),
-                    profile: unsafe { read(profile) }.unwrap_or_default(),
-                    sink: Sink {
-                        call: on_message,
-                        context,
-                    },
-                });
+            if state.setup.is_some() {
+                return ptr::null_mut();
             }
-            match state.host() {
-                Ok(_) => ptr::null_mut(),
-                Err(reason) => handed_out(reason),
-            }
+            let Some(dir) = (unsafe { read(dir) }) else {
+                return handed_out("the engine host needs a directory".into());
+            };
+            state.setup = Some(Setup {
+                dir: dir.into(),
+                profile: unsafe { read(profile) }.unwrap_or_default(),
+                sink: Sink {
+                    call: on_message,
+                    context,
+                },
+            });
+            ptr::null_mut()
         },
-        || handed_out("the engine host panicked as it started".into()),
+        || handed_out("the engine host panicked as it was set up".into()),
     )
 }
 
@@ -286,8 +286,19 @@ pub unsafe extern "C" fn aio_engine_send(json: *const c_char) -> bool {
                 return false;
             };
             let mut state = state();
-            if is_settings(&json) {
-                state.settings = Some(json.clone());
+            let idle = state.running.is_none();
+            match message_type(&json).as_deref() {
+                // Kept for every host; one that isn't running gets them as it starts.
+                Some("engine-settings") => {
+                    state.settings = Some(json.clone());
+                    if idle {
+                        return true;
+                    }
+                }
+                // Nothing is open without a host: no need to start one to close it, as the page
+                // does as it loads and as it lets go of what a stopped host served.
+                Some("stream-close") if idle => return true,
+                _ => {}
             }
             match state.host() {
                 Ok(host) => host.send_json(&json),
@@ -301,11 +312,9 @@ pub unsafe extern "C" fn aio_engine_send(json: *const c_char) -> bool {
     )
 }
 
-fn is_settings(json: &str) -> bool {
-    serde_json::from_str::<serde_json::Value>(json)
-        .ok()
-        .and_then(|v| v.get("type").and_then(|t| t.as_str().map(|t| t == "engine-settings")))
-        .unwrap_or(false)
+fn message_type(json: &str) -> Option<String> {
+    let message: serde_json::Value = serde_json::from_str(json).ok()?;
+    message.get("type")?.as_str().map(str::to_owned)
 }
 
 /// A loopback address a torrent's or usenet release's file can be read from, held open until

@@ -3,7 +3,9 @@ import Foundation
 
 /**
  * The torrent and usenet engine (Engine/, `EngineHost`) as the page uses it: its stream messages go in
- * with `send`, and the host's answers go to `toPage`.
+ * with `send` (MainViewController's `receive`), and the host's answers go to `toPage`. The bridge offers
+ * the page torrents and usenet (`BridgeScript`), so it asks the server for those versions and plays them
+ * from the loopback address the host gives.
  *
  * tvOS takes a suspended app's sockets away, and the host's loopback listener with them, whose accept
  * loop then fails for good: the player's address stops answering. So the host stops as the app leaves
@@ -19,7 +21,8 @@ final class EngineStreams {
     /// Where the host's messages go, as JSON.
     var toPage: ((String) -> Void)?
 
-    private var started = false
+    /// `EngineHost.start` has been called; the host itself starts with the first message that needs it.
+    private var isSetUp = false
     /// Where the running host serves streams (`http://127.0.0.1:<port>`), from its latest stream-ready.
     private var servedFrom: String?
     /// Where the host stopped while the app was away served them; nothing answers there now.
@@ -27,17 +30,17 @@ final class EngineStreams {
     /// A host stopped as the app left the screen, which the page hasn't been told of yet.
     private var stoppedWhileAway = false
 
-    /// A page message for the host, which starts it if it isn't running.
+    /// A page message for the host, which starts with the first that needs it (Engine/src/lib.rs).
     @discardableResult
     func send(_ json: String) -> Bool {
-        guard start() else { return false }
+        guard setUp() else { return false }
         return EngineHost.send(json)
     }
 
     /// The host keeps its state and NZBs in Caches, which tvOS may empty when short of space; the
     /// page asks for no disk cache on a TV.
-    private func start() -> Bool {
-        if started { return true }
+    private func setUp() -> Bool {
+        if isSetUp { return true }
         let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("engine", isDirectory: true)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -50,7 +53,7 @@ final class EngineStreams {
             NSLog("[engine] %@", "\(error)")
             return false
         }
-        started = true
+        isSetUp = true
         return true
     }
 
@@ -66,7 +69,7 @@ final class EngineStreams {
     /// The app left the screen. The picture-in-picture window keeps it running and playing, so the
     /// host goes on there.
     func leftScreen(playingInWindow: Bool) {
-        guard started, !playingInWindow, EngineHost.stop() else { return }
+        guard isSetUp, !playingInWindow, EngineHost.stop() else { return }
         NSLog("[engine] %@", "stopped as the app left the screen")
         stoppedWhileAway = true
         stoppedFrom = servedFrom ?? stoppedFrom

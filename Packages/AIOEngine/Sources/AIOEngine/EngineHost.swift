@@ -31,9 +31,10 @@ public enum EngineHost {
         return set
     }
 
-    /// Starts the engine's host, which keeps its state and disk cache in `directory` and passes each
-    /// message for the page to `onMessage`, as JSON, on its own threads. What the first call gives is
-    /// kept for every host after a `stop`; a later call only starts a stopped host again.
+    /// Sets up the engine's host, which keeps its state and disk cache in `directory` and passes each
+    /// message for the page to `onMessage`, as JSON, on its own threads. The host starts with the first
+    /// message that needs it, and again after a `stop`. Once per process: later calls change nothing,
+    /// and their `onMessage` is never called.
     public static func start(
         directory: URL,
         profile: Profile = .tv,
@@ -63,8 +64,8 @@ public enum EngineHost {
         aio_engine_stop()
     }
 
-    /// A page message as JSON, starting a stopped host again; false when there is none or the message
-    /// is none of its.
+    /// A page message as JSON, starting the host where it needs one (`engine-settings` are kept for it,
+    /// and a `stream-close` needs none); false when it can't start or the message is none of its.
     @discardableResult
     public static func send(_ json: String) -> Bool {
         json.withCString { aio_engine_send($0) }

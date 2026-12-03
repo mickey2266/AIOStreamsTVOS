@@ -402,6 +402,25 @@ the bridge script adds the button to the page's controls, in the look of the pag
   declares the default policy instead. If tvOS doesn't allow the window within 4 seconds, the
   button says it isn't available.
 
+### Torrents and usenet
+
+Torrent and usenet versions stream from the Apple TV itself, through the engine AIOStreams' Android
+and desktop apps run ([AIOStreams/engine](https://github.com/AIOStreams/engine)'s `host` crate,
+built from `Engine/` by `scripts/build-engine.sh`). The bridge offers both to the page, so it asks the
+server for those versions and plays them as those apps do: **Settings → Player → Streaming** turns
+them on (torrents ask first), and the page opens each with `stream-open`, which the engine answers
+with a loopback address for the player.
+
+- The engine starts with the first stream (or link check) and stops after 10 minutes with none.
+- The Apple TV connects to the peers and the usenet servers itself, and fetches the NZB from the
+  indexer itself, unless the server proxies it (upstream's usenet guide, Search IP vs. Grab IP).
+- tvOS takes a suspended app's sockets, the engine's loopback server among them, so the engine stops
+  as the app leaves the screen, unless picture in picture keeps it playing. Back in the app, the page
+  opens the version again where it was (`patches/web/0110`); the player doesn't reload the old address.
+- The page asks for no disk cache on a TV, so a version opened again fetches what it plays again.
+- The app ignores SIGPIPE, which a write to a closed socket would otherwise end it with, and the engine's
+  C functions catch a panic rather than let it end the app.
+
 ### Top Shelf
 
 With the app in the top row of the home screen, the Top Shelf shows **Continue Watching** and
