@@ -759,11 +759,7 @@ two pages on the device, so one scrolled far doesn't come back with every page a
 without landscape art, and each server's card, get their blurred wash drawn once on a tiny canvas
 instead of through a CSS blur, which the TV would otherwise draw again on every frame anything over it
 moves. The rest are described above: the 1920-pixel artwork limit (Memory), and the TV's names,
-hidden settings, focus, scrolling and home rows (Posing as the Android TV app). The **Upstream settings watch** workflow (`.github/workflows/upstream-settings-watch.yml`)
-checks upstream every Monday and keeps one issue open while its Android app settings
-(`pages/settings/apps.tsx` and the section list in `pages/settings/index.tsx`) differ from the
-commit in `.github/upstream-watch/settings-baseline`; put upstream's newest commit there once
-you've looked, and the next run closes it. A patch that no longer applies
+hidden settings, focus, scrolling and home rows (Posing as the Android TV app). A patch that no longer applies
 to AIOStreams stops the build and is named, to be redone against the new code. The app menu shows the
 web app's commit and how many patches it was built with. Safari's Develop menu on a Mac can inspect
 the page.
