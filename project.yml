@@ -10,6 +10,9 @@ packages:
   # AetherEngine, pinned (see its Package.swift).
   AetherHost:
     path: Packages/AetherHost
+  # AIOStreams' torrent and usenet engine (Engine/), from scripts/build-engine.sh.
+  AIOEngine:
+    path: Packages/AIOEngine
   # libass 0.17.3 with FreeType, HarfBuzz, FriBidi and CoreText, prebuilt: ASS/SSA subtitles as mpv drew them.
   SwiftLibass:
     url: https://github.com/mihai8804858/swift-libass
@@ -63,6 +66,7 @@ targets:
       - sdk: TVServices.framework
       # The player. Its FFmpeg comes as dynamic frameworks, which Xcode embeds.
       - package: AetherHost
+      - package: AIOEngine
       - package: SwiftLibass
       - sdk: MediaPlayer.framework
       - sdk: AVFoundation.framework

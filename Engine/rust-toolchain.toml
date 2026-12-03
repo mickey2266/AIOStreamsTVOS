@@ -1,0 +1,6 @@
+# tvOS is a tier 3 Rust target, with no prebuilt standard library: scripts/build-engine.sh builds it
+# from rust-src with -Zbuild-std, which needs a nightly. The one the engine first built with for tvOS.
+[toolchain]
+channel = "nightly-2026-12-03"
+components = ["rust-src"]
+profile = "minimal"

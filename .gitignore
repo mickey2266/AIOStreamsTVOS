@@ -5,6 +5,10 @@
 # The web app's build, from scripts/fetch-web.sh
 WebBuild/
 
+# The engine's Rust build, and its xcframework, from scripts/build-engine.sh
+Engine/target/
+Packages/AIOEngine/AIOEngineFFI.xcframework/
+
 # Checkouts and build output
 .build/
 build/

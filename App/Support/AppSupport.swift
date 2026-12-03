@@ -1,3 +1,4 @@
+import AIOEngine
 import os
 import UIKit
 
@@ -349,6 +350,8 @@ enum AppAnswers {
             "mpv": NSNull(),
             "ffmpeg": "FFmpeg in AetherEngine \(AetherPlayer.version)",
             "player": "AetherEngine \(AetherPlayer.version)",
+            // The torrent and usenet engine's release (Engine/), as the other apps send it.
+            "engine": EngineHost.version,
             "ac3Encoder": false,
         ]
     }
@@ -415,9 +418,12 @@ enum AppAnswers {
             "PNG Reference Library License, version 2: https://github.com/pnggroup/libpng/blob/libpng16/LICENSE",
             "Fontconfig licence (MIT style): https://gitlab.freedesktop.org/fontconfig/fontconfig/-/blob/main/COPYING",
             "Apache License, version 2.0: https://www.apache.org/licenses/LICENSE-2.0 (LibTrueHD's NOTICE: https://github.com/superuser404notfound/LibTrueHD/blob/main/NOTICE)",
+            "GNU Affero General Public License, version 3: https://www.gnu.org/licenses/agpl-3.0.html",
         ],
         "libraries": [
             ["name": "AetherEngine", "licence": "LGPL-3.0", "url": "https://github.com/superuser404notfound/AetherEngine", "texts": [0]],
+            // Its yenc and gf16 crates are MIT; it builds in rustls, ring and others from crates.io (Engine/Cargo.lock).
+            ["name": "AIOStreams engine", "version": EngineHost.version, "licence": "AGPL-3.0-only", "url": "https://github.com/AIOStreams/engine", "texts": [11, 2]],
             ["name": "FFmpeg (FFmpegBuild)", "licence": "LGPL-2.1-or-later", "url": "https://github.com/superuser404notfound/FFmpegBuild", "texts": [1]],
             ["name": "dav1d (FFmpegBuild)", "licence": "BSD-2-Clause", "url": "https://code.videolan.org/videolan/dav1d", "texts": [3]],
             ["name": "zimg (FFmpegBuild)", "licence": "WTFPL", "url": "https://github.com/sekrit-twc/zimg", "texts": [4]],

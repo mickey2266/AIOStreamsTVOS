@@ -703,11 +703,12 @@ Info.plists, though their binaries are built for tvOS 16, and tvOS checks every 
 installs, so the pack step gives them the app's 18.0 and fails if any bundle asks for a newer tvOS
 than the app. 1.1.0's frameworks still said 26.0, so it didn't install below tvOS 26.
 
-On a Mac with Xcode 27 (AetherEngine supports no older one), [XcodeGen](https://github.com/yonaskolb/XcodeGen)
-and Node 22+, for tvOS 18 or later:
+On a Mac with Xcode 27 (AetherEngine supports no older one), [XcodeGen](https://github.com/yonaskolb/XcodeGen),
+Node 22+ and [rustup](https://rustup.rs), for tvOS 18 or later:
 
 ```sh
 bash scripts/fetch-web.sh       # clones AIOStreams into .build/ and builds the web app into WebBuild
+bash scripts/build-engine.sh    # builds the torrent and usenet engine into Packages/AIOEngine
 xcodegen generate               # writes AIOStreamsTV.xcodeproj from project.yml
 open AIOStreamsTV.xcodeproj     # Xcode fetches AetherEngine and its FFmpeg build through SwiftPM
 ```
@@ -731,7 +732,7 @@ dynamic frameworks that Xcode embeds in the app; nothing else in the app may bri
 own, or it takes the engine's symbols.
 
 `AIOSTREAMS_DIR=/path/to/AIOStreams bash scripts/fetch-web.sh` builds from a checkout you already have
-instead, and `AIOSTREAMS_REF=<branch, tag or commit>` picks what to fetch (by default `c9251258`, AIOStreams' `main` on 2026-11-18 (after Android 0.16.1), the commit the patches are made against; the build workflow takes the same unless run by hand with another). The script applies the patches in
+instead, and `AIOSTREAMS_REF=<branch, tag or commit>` picks what to fetch (by default `55b29340`, AIOStreams' `main` on 2026-12-03, with the apps' torrent and usenet engine, the commit the patches are made against; the build workflow takes the same unless run by hand with another). The script applies the patches in
 `patches/web/` for the build and takes them out again after it, so that repo is left as it was;
 `AIOSTREAMS_PATCHES=0` builds without them. They draw only the catalog cards near the screen, in long
 rows and in grids, so a long scroll doesn't keep every card it passed, and save only a catalog's first
@@ -759,8 +760,9 @@ the page.
 | `App/Support`  | Identity, folders, the mpv.conf note, the app menu, the app's own answers, the Top Shelf list |
 | `TopShelf`     | The Top Shelf extension: Continue Watching and Next Up                 |
 | `Shared`       | What the app and the extension both read: the saved list               |
-| `Packages`     | `AetherHost`: AetherEngine at a pinned commit, for the app to link |
-| `scripts`      | Building the web app into `WebBuild` (git-ignored); adding a release to the sideloading source |
+| `Engine`       | AIOStreams' torrent and usenet engine (its `host` crate, pinned) behind C functions, in Rust |
+| `Packages`     | `AetherHost`: AetherEngine at a pinned commit, for the app to link; `AIOEngine`: the engine's build and its Swift side |
+| `scripts`      | Building the web app into `WebBuild` and the engine into `Packages/AIOEngine` (both git-ignored); adding a release to the sideloading source |
 | `altstore`     | The AltStore-format sideloading source and its icon |
 | `patches/web`  | Changes to the AIOStreams web app, applied only for this app's build |
 
@@ -769,5 +771,6 @@ the page.
 AetherEngine is LGPL-3.0 with an app store exception, and its FFmpeg build is LGPL-2.1, linked
 dynamically. LibTrueHD, linked for TrueHD Atmos object rendering, is MIT, with truehdd's `truehd`
 and `oamd` crates under Apache-2.0 (its `NOTICE` is in the app's Licences list). `App/Player/silent-atmos.mp4` is AetherEngine's, written by its
-`Scripts/make-silent-atmos.swift` (from SpatialAudioBridge, Apache-2.0). Builds of this app are for personal use. The web app is AIOStreams', under its
+`Scripts/make-silent-atmos.swift` (from SpatialAudioBridge, Apache-2.0). AIOStreams' engine, linked
+statically from `Engine/`, is AGPL-3.0-only, apart from its `yenc` and `gf16` crates (MIT). Builds of this app are for personal use. The web app is AIOStreams', under its
 licence.

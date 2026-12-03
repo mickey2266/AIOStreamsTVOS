@@ -46,6 +46,29 @@ jobs:
           xcodebuild -version
           swift --version
 
+      # The torrent and usenet engine's Rust build (Engine/, its crates and the standard library it
+      # builds from source for tvOS), kept between runs.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            Engine/target
+          key: engine-${{ hashFiles('Engine/Cargo.toml', 'Engine/Cargo.lock', 'Engine/rust-toolchain.toml', 'Engine/src/**') }}
+          restore-keys: engine-
+
+      # Before the project is generated: SwiftPM won't resolve Packages/AIOEngine without its
+      # xcframework. The Apple TV only; the simulator's slice is for local builds.
+      - name: Build the engine
+        env:
+          ENGINE_TARGETS: aarch64-apple-tvos
+        run: |
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
+          fi
+          export PATH="$HOME/.cargo/bin:$PATH"
+          bash scripts/build-engine.sh
+
       - name: Generate the Xcode project
         run: |
           brew install xcodegen
@@ -55,7 +78,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: build/SourcePackages
-          key: spm-${{ hashFiles('Packages/AetherHost/Package.swift', 'project.yml') }}
+          key: spm-${{ hashFiles('Packages/AetherHost/Package.swift', 'Packages/AIOEngine/Package.swift', 'project.yml') }}
 
       # CFBundleVersion is this workflow's run number, so every build is a newer one than the last,
       # for the app and its Top Shelf extension alike: a setting given here applies to every target.

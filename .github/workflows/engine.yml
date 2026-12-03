@@ -1,0 +1,39 @@
+# Builds the torrent and usenet engine (Engine/) for the Apple TV and the simulator, and packs the
+# xcframework, without the rest of the app: minutes, where Build takes the web app and AetherEngine
+# too. Its Cargo.lock is attached, for committing once the engine settles.
+name: Engine
+
+on:
+  push:
+    paths: ["Engine/**", "scripts/build-engine.sh", ".github/workflows/engine.yml"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            Engine/target
+          key: engine-check-${{ hashFiles('Engine/Cargo.toml', 'Engine/Cargo.lock', 'Engine/rust-toolchain.toml', 'Engine/src/**') }}
+          restore-keys: engine-check-
+
+      - name: Build the engine
+        run: bash scripts/build-engine.sh
+
+      - name: What the xcframework holds
+        run: |
+          find Packages/AIOEngine/AIOEngineFFI.xcframework -maxdepth 3 | sort
+          for lib in Packages/AIOEngine/AIOEngineFFI.xcframework/*/libaio_engine.a; do
+            echo "$lib"; nm -gU "$lib" 2>/dev/null | grep ' _aio_engine_' || { echo "no aio_engine symbols"; exit 1; }
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine-cargo-lock
+          path: Engine/Cargo.lock

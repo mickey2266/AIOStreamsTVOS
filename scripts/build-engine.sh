@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Builds AIOStreams' torrent and usenet engine (Engine/, its host crate behind C functions) for tvOS
+# and packs it as Packages/AIOEngine/AIOEngineFFI.xcframework, which the app links. tvOS is a tier 3
+# Rust target with no prebuilt standard library, so it's built from source (-Zbuild-std) with the
+# nightly pinned in Engine/rust-toolchain.toml. Needs rustup and Xcode.
+#
+#   bash scripts/build-engine.sh                                     # the Apple TV and the simulator
+#   ENGINE_TARGETS=aarch64-apple-tvos bash scripts/build-engine.sh   # the Apple TV only, as CI builds
+set -euo pipefail
+
+here="$(cd "$(dirname "$0")/.." && pwd)"
+crate="$here/Engine"
+out="$here/Packages/AIOEngine/AIOEngineFFI.xcframework"
+read -r -a targets <<< "${ENGINE_TARGETS:-aarch64-apple-tvos aarch64-apple-tvos-sim}"
+
+if ! command -v rustup >/dev/null 2>&1; then
+  echo "The engine needs rustup (https://rustup.rs)" >&2
+  exit 1
+fi
+
+cd "$crate"
+# Newer rustup no longer installs a pinned toolchain on first use.
+channel="$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)"
+rustup toolchain install "$channel" --profile minimal --component rust-src
+cargo --version
+
+# The app's own floor, for rustc and for the C that ring and others compile (cc reads it too).
+export TVOS_DEPLOYMENT_TARGET=18.0
+
+libraries=()
+for target in "${targets[@]}"; do
+  cargo build --release -Zbuild-std=std,panic_abort --target "$target"
+  lib="$crate/target/$target/release/libaio_engine.a"
+  ls -lh "$lib"
+  libraries+=(-library "$lib" -headers "$crate/include")
+done
+
+rm -rf "$out"
+xcodebuild -create-xcframework "${libraries[@]}" -output "$out"
+echo "Built $(basename "$out") with engine host $(sed -n 's/.*tag = "\(v[^"]*\)".*/\1/p' Cargo.toml) for ${targets[*]}"
