@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/components/media/near-cell.tsx b/packages/web/src/components/media/near-cell.tsx
-index 7c46a546b..fab44bbff 100644
+index 7c46a54..fab44bb 100644
 --- a/packages/web/src/components/media/near-cell.tsx
 +++ b/packages/web/src/components/media/near-cell.tsx
 @@ -1,9 +1,16 @@

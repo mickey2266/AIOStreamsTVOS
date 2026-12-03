@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/lib/input/dispatch.ts b/packages/web/src/lib/input/dispatch.ts
-index 2f7452ec5..995a47a60 100644
+index 2f7452e..995a47a 100644
 --- a/packages/web/src/lib/input/dispatch.ts
 +++ b/packages/web/src/lib/input/dispatch.ts
 @@ -10,6 +10,7 @@ import {
@@ -24,7 +24,7 @@ index 2f7452ec5..995a47a60 100644
  
  let recorder: ((input: string) => void) | null = null;
 diff --git a/packages/web/src/lib/input/focus.ts b/packages/web/src/lib/input/focus.ts
-index 9e7d576eb..e14e82e98 100644
+index 07d3275..a2f709b 100644
 --- a/packages/web/src/lib/input/focus.ts
 +++ b/packages/web/src/lib/input/focus.ts
 @@ -619,6 +619,23 @@ function wrapped(from: HTMLElement, dir: Direction): HTMLElement | null {
@@ -51,7 +51,7 @@ index 9e7d576eb..e14e82e98 100644
  export function remember(el: Element): void {
    if (!(el instanceof HTMLElement)) return;
    for (let group = el.closest(GROUP); group;) {
-@@ -1067,7 +1084,8 @@ export function move(dir: Direction): boolean {
+@@ -1068,7 +1085,8 @@ export function move(dir: Direction): boolean {
    const pageStart =
      downBox && startOf(downBox.closest('[data-page]') ?? document);
    if (downBox && pageStart && !downBox.contains(pageStart)) {

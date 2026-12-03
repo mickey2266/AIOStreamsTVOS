@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/app/history/page.tsx b/packages/web/src/app/history/page.tsx
-index 09af3918c..913913b0a 100644
+index 09af391..913913b 100644
 --- a/packages/web/src/app/history/page.tsx
 +++ b/packages/web/src/app/history/page.tsx
 @@ -323,7 +323,8 @@ function Days({

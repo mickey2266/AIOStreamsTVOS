@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/app/settings/about.tsx b/packages/web/src/app/settings/about.tsx
-index 7abf03e05..1a8a4a23a 100644
+index 2afae1c..e724d6a 100644
 --- a/packages/web/src/app/settings/about.tsx
 +++ b/packages/web/src/app/settings/about.tsx
 @@ -10,6 +10,7 @@ import { usageStatsText } from '@/components/shell/usage-stats';
@@ -20,7 +20,7 @@ index 7abf03e05..1a8a4a23a 100644
                : shell.platform === 'android'
                  ? t`Android app`
                  : t`Desktop app`,
-@@ -194,53 +194,53 @@ function credits(
+@@ -195,53 +195,53 @@ function credits(
  
  /*
   * What plays and decodes video in the Apple TV app, which plays with AetherEngine rather than mpv.
@@ -86,7 +86,7 @@ index 7abf03e05..1a8a4a23a 100644
    },
  ];
 diff --git a/packages/web/src/app/settings/audio.tsx b/packages/web/src/app/settings/audio.tsx
-index 30806839f..f36f9445e 100644
+index 3080683..f36f944 100644
 --- a/packages/web/src/app/settings/audio.tsx
 +++ b/packages/web/src/app/settings/audio.tsx
 @@ -7,6 +7,7 @@ import { currentHost } from '@/lib/hosts';
@@ -163,7 +163,7 @@ index 30806839f..f36f9445e 100644
  function AudioDeviceSelect() {
    const [audioDevice, setAudioDevice] = useSetting(settings.audio.device);
 diff --git a/packages/web/src/app/settings/player.tsx b/packages/web/src/app/settings/player.tsx
-index 75df09b03..729321237 100644
+index d646178..c544f58 100644
 --- a/packages/web/src/app/settings/player.tsx
 +++ b/packages/web/src/app/settings/player.tsx
 @@ -28,6 +28,7 @@ import {
@@ -174,7 +174,7 @@ index 75df09b03..729321237 100644
  import {
    CUSTOM_LINK,
    LAUNCHED_PLAYERS,
-@@ -472,9 +473,9 @@ function VideoCard() {
+@@ -476,9 +477,9 @@ function VideoCard() {
            label={t`Anime upscaling`}
            help={
              // The Apple TV app upscales anime with the engine's Anime4K line-art scaler, not the official app's anime shaders (AIOStreamsTVOS).
@@ -186,7 +186,7 @@ index 75df09b03..729321237 100644
                : t`Sharpens the lines and cleans up the compression in anime as it plays, most of all in older and lower-resolution shows. It applies to titles marked as anime. With a keyboard, U in the player switches it for what's playing. Uses more power, and turns itself off for a video this device can't keep up with. HDR videos, and videos about as large as the screen, stay as they are.`
            }
            value={upscaling}
-@@ -551,15 +552,15 @@ function VideoCard() {
+@@ -555,15 +556,15 @@ function VideoCard() {
  
  /**
   * The Apple TV app's upscaling of everything else (`settings.video.upscalingOther`, AIOStreamsTVOS).
@@ -205,7 +205,7 @@ index 75df09b03..729321237 100644
        value={other}
        onValueChange={setOther}
      />
-@@ -568,15 +569,15 @@ function OtherUpscalingSwitch() {
+@@ -572,15 +573,15 @@ function OtherUpscalingSwitch() {
  
  /**
   * The Apple TV app's Dolby Vision Profile 7 FEL switch (`settings.video.dolbyVisionFel`, AIOStreamsTVOS).
@@ -224,7 +224,7 @@ index 75df09b03..729321237 100644
        value={fel}
        onValueChange={setFel}
      />
-@@ -585,17 +586,17 @@ function DolbyVisionFelSwitch() {
+@@ -589,17 +590,17 @@ function DolbyVisionFelSwitch() {
  
  /**
   * The Apple TV app's HDR10 tone mapping (`settings.video.hdrToneMap`, AIOStreamsTVOS): the engine maps an
@@ -247,7 +247,7 @@ index 75df09b03..729321237 100644
        value={toneMap}
        onValueChange={(v) => setToneMap(v as HdrToneMap)}
 diff --git a/packages/web/src/app/settings/subtitles.tsx b/packages/web/src/app/settings/subtitles.tsx
-index bfce60092..6a200253d 100644
+index 8bafed4..814cccd 100644
 --- a/packages/web/src/app/settings/subtitles.tsx
 +++ b/packages/web/src/app/settings/subtitles.tsx
 @@ -27,6 +27,7 @@ import {
@@ -278,15 +278,15 @@ index bfce60092..6a200253d 100644
              appleTv()
 -              ? TVOS_STYLED_HELP
 +              ? tvosStyledHelp()
-               : t`Styled subtitles, common in anime, keep their own fonts and colours unless this is on. Blu-ray and DVD subtitles always keep their look and size. Only in the desktop app.`
+               : t`Styled subtitles, common in anime, keep their own fonts and colours unless this is on. Blu-ray and DVD subtitles always keep their look and never grow past their own size. Only in the desktop app.`
            }
            value={overrideStyled}
 diff --git a/packages/web/src/lib/hosts/shell/tvos-text.ts b/packages/web/src/lib/hosts/shell/tvos-text.ts
 new file mode 100644
-index 000000000..5789f9b73
+index 0000000..e98bcc1
 --- /dev/null
 +++ b/packages/web/src/lib/hosts/shell/tvos-text.ts
-@@ -0,0 +1,610 @@
+@@ -0,0 +1,588 @@
 +import { i18n } from '@lingui/core';
 +
 +/*
@@ -312,7 +312,6 @@ index 000000000..5789f9b73
 +    "objectAudio.layoutLabel": "Speakers",
 +    "objectAudio.layoutHelp": "The layout object audio is rendered for. Your receiver or soundbar fits it to the speakers it has, so choose 9.1.6 only for a system with wide and middle height speakers.",
 +    "objectAudio.layout714": "7.1.4, or fewer speakers",
-+    "subtitles.sizeSmaller": "Smaller",
 +    "subtitles.styledHelp": "Styled subtitles, common in anime, keep their own fonts, colours and placement unless this is on, which shows them as plain text in your style. Blu-ray and DVD subtitles keep their look, at the size chosen above.",
 +    "upscaling.animeHelp": "Upscales anime up to 1080p to the screen as it plays, with Anime4K's line-art networks, for sharper lines in older and lower-resolution shows. It applies to titles marked as anime, and needs tvOS 26 or later. HDR and Dolby Vision videos, videos about as large as the screen, and live channels stay as they are. Turns itself off for a video the Apple TV can't keep up with. Switching it during a video reopens the video where it is.",
 +    "upscaling.otherLabel": "Upscale other video",
@@ -338,7 +337,6 @@ index 000000000..5789f9b73
 +    "objectAudio.layoutLabel": "مكبرات الصوت",
 +    "objectAudio.layoutHelp": "التوزيع الذي يُعرض عليه الصوت القائم على الكائنات. يكيّفه جهاز الاستقبال أو مكبر الصوت الشريطي مع مكبرات الصوت المتوفرة لديه، لذا اختر 9.1.6 فقط إذا كان نظامك يضم مكبرات صوت علوية عريضة وأوسطية.",
 +    "objectAudio.layout714": "7.1.4 أو مكبرات صوت أقل",
-+    "subtitles.sizeSmaller": "أصغر",
 +    "subtitles.styledHelp": "تحتفظ الترجمة المنسّقة، الشائعة في الأنمي، بخطوطها وألوانها ومواضعها ما لم يكن هذا الخيار مفعّلًا، وعندها تُعرض كنص عادي بنمطك. أما ترجمة Blu-ray وDVD فتحتفظ بمظهرها بالحجم المحدد أعلاه.",
 +    "upscaling.animeHelp": "يحسّن دقة الأنمي حتى 1080p لتناسب الشاشة أثناء التشغيل، بشبكات خطوط Anime4K، للحصول على خطوط أوضح في المسلسلات الأقدم والأقل دقة. يُطبَّق على العناوين المصنّفة كأنمي، ويتطلب tvOS 26 أو أحدث. تبقى فيديوهات HDR وDolby Vision، والفيديوهات التي بحجم الشاشة تقريبًا، والقنوات المباشرة كما هي. يتوقف تلقائيًا للفيديو الذي لا يستطيع Apple TV مجاراته. يؤدي تغييره أثناء الفيديو إلى إعادة فتحه من الموضع نفسه.",
 +    "upscaling.otherLabel": "تحسين دقة الفيديو الآخر",
@@ -364,7 +362,6 @@ index 000000000..5789f9b73
 +    "objectAudio.layoutLabel": "Altaveus",
 +    "objectAudio.layoutHelp": "La disposició per a la qual es renderitza l'àudio d'objectes. El teu receptor o la teva barra de so l'adapta als altaveus que té, així que tria 9.1.6 només per a un sistema amb altaveus amples i d'alçada central.",
 +    "objectAudio.layout714": "7.1.4, o menys altaveus",
-+    "subtitles.sizeSmaller": "Més petit",
 +    "subtitles.styledHelp": "Els subtítols amb estil, habituals a l'anime, conserven les seves tipografies, colors i posició, tret que això estigui activat. Llavors es mostren com a text normal amb el teu estil. Els subtítols de Blu-ray i DVD conserven el seu aspecte, a la mida triada a dalt.",
 +    "upscaling.animeHelp": "Escala l'anime fins a 1080p a la pantalla mentre es reprodueix, amb les xarxes de línies d'Anime4K, per obtenir línies més nítides en sèries més antigues i de menor resolució. S'aplica als títols marcats com a anime i necessita tvOS 26 o posterior. Els vídeos en HDR i Dolby Vision, els vídeos de la mida de la pantalla aproximadament i els canals en directe es queden tal com són. Es desactiva automàticament per a un vídeo que l'Apple TV no pot seguir. Si ho canvies durant un vídeo, el vídeo es torna a obrir pel mateix punt.",
 +    "upscaling.otherLabel": "Escala la resta de vídeos",
@@ -390,7 +387,6 @@ index 000000000..5789f9b73
 +    "objectAudio.layoutLabel": "Lautsprecher",
 +    "objectAudio.layoutHelp": "Das Layout, für das Objektaudio gerendert wird. Dein Receiver oder deine Soundbar passt es an die vorhandenen Lautsprecher an. Wähle 9.1.6 daher nur für ein System mit seitlichen und mittleren Höhenlautsprechern.",
 +    "objectAudio.layout714": "7.1.4 oder weniger Lautsprecher",
-+    "subtitles.sizeSmaller": "Kleiner",
 +    "subtitles.styledHelp": "Formatierte Untertitel, wie sie bei Anime üblich sind, behalten ihre eigenen Schriftarten, Farben und Positionen, außer diese Option ist aktiviert. Dann werden sie als einfacher Text in deinem Stil angezeigt. Blu-ray- und DVD-Untertitel behalten ihr Aussehen, in der oben gewählten Größe.",
 +    "upscaling.animeHelp": "Skaliert Anime bis 1080p während der Wiedergabe mit den Linienzeichnungs-Netzwerken von Anime4K auf die Bildschirmgröße hoch, für schärfere Linien bei älteren und niedriger aufgelösten Serien. Gilt für Titel, die als Anime markiert sind, und erfordert tvOS 26 oder neuer. HDR- und Dolby-Vision-Videos, Videos in etwa Bildschirmgröße und Live-Sender bleiben unverändert. Schaltet sich für ein Video selbst aus, wenn der Apple TV nicht mithalten kann. Wird die Einstellung während eines Videos geändert, öffnet sich das Video an derselben Stelle neu.",
 +    "upscaling.otherLabel": "Anderes Video hochskalieren",
@@ -416,7 +412,6 @@ index 000000000..5789f9b73
 +    "objectAudio.layoutLabel": "Ηχεία",
 +    "objectAudio.layoutHelp": "Η διάταξη για την οποία αποδίδεται ο ήχος βάσει αντικειμένων. Ο ενισχυτής ή το soundbar την προσαρμόζει στα ηχεία που διαθέτει, οπότε επίλεξε 9.1.6 μόνο για σύστημα με ηχεία wide και μεσαία ηχεία ύψους.",
 +    "objectAudio.layout714": "7.1.4 ή λιγότερα ηχεία",
-+    "subtitles.sizeSmaller": "Μικρότερο",
 +    "subtitles.styledHelp": "Οι υπότιτλοι με μορφοποίηση, συνηθισμένοι στα anime, διατηρούν τις δικές τους γραμματοσειρές, χρώματα και θέση, εκτός αν είναι ενεργό αυτό, που τους εμφανίζει ως απλό κείμενο με το δικό σου στιλ. Οι υπότιτλοι Blu-ray και DVD διατηρούν την εμφάνισή τους, στο μέγεθος που επιλέγεις παραπάνω.",
 +    "upscaling.animeHelp": "Αναβαθμίζει την εικόνα των anime έως 1080p στο μέγεθος της οθόνης κατά την αναπαραγωγή, με τα δίκτυα γραμμών του Anime4K, για πιο καθαρές γραμμές σε παλαιότερες σειρές και σειρές χαμηλότερης ανάλυσης. Ισχύει για τίτλους που είναι σημειωμένοι ως anime και απαιτεί tvOS 26 ή νεότερο. Τα βίντεο HDR και Dolby Vision, τα βίντεο περίπου στο μέγεθος της οθόνης και τα ζωντανά κανάλια μένουν όπως είναι. Απενεργοποιείται μόνο του για βίντεο που το Apple TV δεν μπορεί να ακολουθήσει. Η αλλαγή κατά τη διάρκεια βίντεο το ανοίγει ξανά από το ίδιο σημείο.",
 +    "upscaling.otherLabel": "Αναβάθμιση άλλων βίντεο",
@@ -442,7 +437,6 @@ index 000000000..5789f9b73
 +    "objectAudio.layoutLabel": "Altavoces",
 +    "objectAudio.layoutHelp": "La distribución para la que se renderiza el audio de objetos. Tu receptor o barra de sonido la adapta a los altavoces que tiene, así que elige 9.1.6 solo para un sistema con altavoces de altura laterales y centrales.",
 +    "objectAudio.layout714": "7.1.4, o menos altavoces",
-+    "subtitles.sizeSmaller": "Más pequeño",
 +    "subtitles.styledHelp": "Los subtítulos con estilo, habituales en el anime, conservan sus propias fuentes, colores y posición, salvo que esto esté activado: entonces se muestran como texto sin formato con tu estilo. Los subtítulos de Blu-ray y DVD conservan su aspecto, con el tamaño elegido arriba.",
 +    "upscaling.animeHelp": "Escala el anime de hasta 1080p a la pantalla mientras se reproduce, con las redes de dibujo lineal de Anime4K, para líneas más nítidas en series antiguas y de menor resolución. Se aplica a los títulos marcados como anime y requiere tvOS 26 o posterior. Los videos HDR y Dolby Vision, los videos de un tamaño parecido al de la pantalla y los canales en vivo se quedan como están. Se desactiva solo en un video que el Apple TV no puede procesar a tiempo. Cambiarlo durante un video lo vuelve a abrir en el mismo punto.",
 +    "upscaling.otherLabel": "Escalar otros videos",
@@ -468,7 +462,6 @@ index 000000000..5789f9b73
 +    "objectAudio.layoutLabel": "Kaiuttimet",
 +    "objectAudio.layoutHelp": "Kaiutinasettelu, jolle objektiääni renderöidään. Vastaanottimesi tai soundbarisi sovittaa sen omiin kaiuttimiinsa, joten valitse 9.1.6 vain järjestelmälle, jossa on leveät ja keskikorkeat kaiuttimet.",
 +    "objectAudio.layout714": "7.1.4 tai vähemmän kaiuttimia",
-+    "subtitles.sizeSmaller": "Pienempi",
 +    "subtitles.styledHelp": "Tyyliteltyt tekstitykset, joita on usein animessa, säilyttävät omat fonttinsa, värinsä ja sijaintinsa, ellei tämä ole päällä. Silloin ne näytetään pelkkänä tekstinä sinun tyylilläsi. Blu-ray- ja DVD-tekstitykset säilyttävät ulkoasunsa yllä valitussa koossa.",
 +    "upscaling.animeHelp": "Skaalaa enintään 1080p:n animen näytölle toiston aikana Anime4K:n viivaverkoilla, jotta viivat näyttävät terävämmiltä vanhemmissa ja matalamman resoluution sarjoissa. Se koskee animeksi merkittyjä nimikkeitä ja vaatii tvOS 26:n tai uudemman. HDR- ja Dolby Vision -videot, näytön kokoiset videot ja live-kanavat pysyvät ennallaan. Poistuu itsestään käytöstä videolla, jota Apple TV ei jaksa pyörittää. Jos vaihdat asetusta videon aikana, video avataan uudelleen samasta kohdasta.",
 +    "upscaling.otherLabel": "Skaalaa muuta videota",
@@ -494,7 +487,6 @@ index 000000000..5789f9b73
 +    "objectAudio.layoutLabel": "Haut-parleurs",
 +    "objectAudio.layoutHelp": "La disposition pour laquelle l'audio objet est rendu. Votre ampli ou votre barre de son l'adapte aux haut-parleurs dont il dispose. Ne choisissez donc 9.1.6 que pour un système avec des haut-parleurs de hauteur latéraux et centraux.",
 +    "objectAudio.layout714": "7.1.4, ou moins de haut-parleurs",
-+    "subtitles.sizeSmaller": "Plus petit",
 +    "subtitles.styledHelp": "Les sous-titres stylisés, courants dans les animes, gardent leurs propres polices, couleurs et positions, sauf si cette option est activée : ils s'affichent alors en texte brut avec votre style. Les sous-titres Blu-ray et DVD gardent leur apparence, à la taille choisie ci-dessus.",
 +    "upscaling.animeHelp": "Agrandit les animes jusqu'à 1080p à l'écran pendant la lecture, avec les réseaux de dessins au trait d'Anime4K, pour des lignes plus nettes dans les séries plus anciennes et en basse résolution. S'applique aux titres marqués comme anime et nécessite tvOS 26 ou version ultérieure. Les vidéos HDR et Dolby Vision, les vidéos à peu près de la taille de l'écran et les chaînes en direct restent inchangées. Se désactive de lui-même pour une vidéo que l'Apple TV ne peut pas suivre. Modifier ce réglage pendant une vidéo la rouvre au même endroit.",
 +    "upscaling.otherLabel": "Agrandir les autres vidéos",
@@ -520,7 +512,6 @@ index 000000000..5789f9b73
 +    "objectAudio.layoutLabel": "Speaker",
 +    "objectAudio.layoutHelp": "Tata letak yang dipakai untuk merender audio objek. Penerima audio atau soundbar Anda menyesuaikannya dengan speaker yang dimiliki, jadi pilih 9.1.6 hanya untuk sistem dengan speaker tinggi lebar dan tengah.",
 +    "objectAudio.layout714": "7.1.4, atau speaker lebih sedikit",
-+    "subtitles.sizeSmaller": "Lebih kecil",
 +    "subtitles.styledHelp": "Subtitel bergaya, yang umum dalam anime, mempertahankan font, warna, dan posisinya sendiri kecuali opsi ini diaktifkan. Jika aktif, subtitel ditampilkan sebagai teks biasa dengan gaya Anda. Subtitel Blu-ray dan DVD mempertahankan tampilannya, pada ukuran yang dipilih di atas.",
 +    "upscaling.animeHelp": "Meningkatkan resolusi anime hingga 1080p ke ukuran layar saat diputar, dengan jaringan line-art Anime4K, agar garis lebih tajam pada tayangan lama dan beresolusi rendah. Berlaku untuk judul yang ditandai sebagai anime, dan memerlukan tvOS 26 atau lebih baru. Video HDR dan Dolby Vision, video yang ukurannya hampir sama dengan layar, dan saluran TV langsung tidak diubah. Menonaktifkan diri untuk video yang tidak sanggup diproses Apple TV. Mengubahnya saat video berjalan akan membuka ulang video di posisi yang sama.",
 +    "upscaling.otherLabel": "Tingkatkan resolusi video lain",
@@ -546,7 +537,6 @@ index 000000000..5789f9b73
 +    "objectAudio.layoutLabel": "Altoparlanti",
 +    "objectAudio.layoutHelp": "La disposizione per cui viene renderizzato l'audio a oggetti. Il tuo ricevitore o la tua soundbar la adatta agli altoparlanti che ha, quindi scegli 9.1.6 solo per un sistema con altoparlanti d'altezza laterali e centrali.",
 +    "objectAudio.layout714": "7.1.4, o meno altoparlanti",
-+    "subtitles.sizeSmaller": "Più piccolo",
 +    "subtitles.styledHelp": "I sottotitoli con stile, comuni negli anime, mantengono font, colori e posizione propri, a meno che questa opzione sia attiva: in tal caso vengono mostrati come testo semplice con il tuo stile. I sottotitoli Blu-ray e DVD mantengono il loro aspetto, nella dimensione scelta qui sopra.",
 +    "upscaling.animeHelp": "Esegue l'upscaling degli anime fino a 1080p alla risoluzione dello schermo durante la riproduzione, con le reti per il tratto delle linee di Anime4K, per linee più nitide nelle serie più vecchie e a bassa risoluzione. Si applica ai titoli contrassegnati come anime e richiede tvOS 26 o successivo. I video HDR e Dolby Vision, i video grandi più o meno quanto lo schermo e i canali in diretta restano invariati. Si disattiva da solo per un video che l'Apple TV non riesce a gestire. Cambiarlo durante un video riapre il video dallo stesso punto.",
 +    "upscaling.otherLabel": "Upscaling di altri video",
@@ -572,7 +562,6 @@ index 000000000..5789f9b73
 +    "objectAudio.layoutLabel": "Pembesar suara",
 +    "objectAudio.layoutHelp": "Susun atur yang digunakan untuk audio objek. Penerima atau bar bunyi anda menyesuaikannya dengan pembesar suara yang ada, jadi pilih 9.1.6 hanya untuk sistem yang mempunyai pembesar suara ketinggian lebar dan tengah.",
 +    "objectAudio.layout714": "7.1.4, atau kurang pembesar suara",
-+    "subtitles.sizeSmaller": "Lebih kecil",
 +    "subtitles.styledHelp": "Sarikata berstail, yang biasa dalam anime, mengekalkan fon, warna dan kedudukannya sendiri melainkan tetapan ini dihidupkan, dan ia dipaparkan sebagai teks biasa mengikut gaya anda. Sarikata Blu-ray dan DVD mengekalkan rupanya, pada saiz yang dipilih di atas.",
 +    "upscaling.animeHelp": "Meningkatkan skala anime sehingga 1080p ke saiz skrin semasa dimainkan, dengan rangkaian seni garis Anime4K, untuk garisan lebih tajam dalam siri lama dan beresolusi rendah. Ia terpakai pada tajuk yang ditanda sebagai anime dan memerlukan tvOS 26 atau lebih baharu. Video HDR dan Dolby Vision, video yang hampir sebesar skrin, dan saluran langsung kekal seperti asal. Mematikan diri untuk video yang tidak dapat dikejar oleh Apple TV. Menukarnya semasa video dimainkan akan membuka semula video di kedudukan yang sama.",
 +    "upscaling.otherLabel": "Tingkatkan skala video lain",
@@ -598,7 +587,6 @@ index 000000000..5789f9b73
 +    "objectAudio.layoutLabel": "Høyttalere",
 +    "objectAudio.layoutHelp": "Oppsettet objektlyden rendres for. Receiveren eller soundbaren din tilpasser det til høyttalerne den har, så velg 9.1.6 bare for et system med brede høyttalere og høyttalere for midthøyde.",
 +    "objectAudio.layout714": "7.1.4, eller færre høyttalere",
-+    "subtitles.sizeSmaller": "Mindre",
 +    "subtitles.styledHelp": "Undertekster med stil, vanlig i anime, beholder sine egne skrifttyper, farger og plassering, med mindre dette er slått på. Da vises de som vanlig tekst i din stil. Undertekster fra Blu-ray og DVD beholder utseendet sitt, i størrelsen som er valgt ovenfor.",
 +    "upscaling.animeHelp": "Skalerer opp anime opptil 1080p til skjermen mens den spilles av, med linjenettverkene til Anime4K, for skarpere linjer i eldre serier og serier med lavere oppløsning. Det gjelder titler som er merket som anime, og krever tvOS 26 eller nyere. Videoer i HDR og Dolby Vision, videoer som er omtrent like store som skjermen, og live-kanaler forblir uendret. Slår seg av for en video som Apple TV ikke henger med på. Hvis du endrer det under en video, åpnes videoen på nytt på samme sted.",
 +    "upscaling.otherLabel": "Skaler opp annen video",
@@ -624,7 +612,6 @@ index 000000000..5789f9b73
 +    "objectAudio.layoutLabel": "Luidsprekers",
 +    "objectAudio.layoutHelp": "De indeling waarvoor objectaudio wordt gerenderd. Je receiver of soundbar past die aan op de luidsprekers die hij heeft. Kies 9.1.6 dus alleen voor een systeem met brede en middelste hoogteluidsprekers.",
 +    "objectAudio.layout714": "7.1.4, of minder luidsprekers",
-+    "subtitles.sizeSmaller": "Kleiner",
 +    "subtitles.styledHelp": "Ondertitels met opmaak, vaak bij anime, behouden hun eigen lettertypen, kleuren en plaatsing, tenzij dit is ingeschakeld. Dan worden ze als platte tekst in jouw stijl getoond. Blu-ray- en DVD-ondertitels behouden hun uiterlijk, op de hierboven gekozen grootte.",
 +    "upscaling.animeHelp": "Schaalt anime tot 1080p tijdens het afspelen op naar het scherm, met de lijnnetwerken van Anime4K, voor scherpere lijnen in oudere series en series met een lagere resolutie. Dit geldt voor titels die als anime zijn gemarkeerd en vereist tvOS 26 of nieuwer. HDR- en Dolby Vision-video's, video's die ongeveer zo groot zijn als het scherm en live-kanalen blijven ongewijzigd. Schakelt zichzelf uit bij een video die de Apple TV niet bijhoudt. Als je dit tijdens een video wijzigt, wordt de video op dezelfde plek opnieuw geopend.",
 +    "upscaling.otherLabel": "Andere video opschalen",
@@ -650,7 +637,6 @@ index 000000000..5789f9b73
 +    "objectAudio.layoutLabel": "Głośniki",
 +    "objectAudio.layoutHelp": "Układ, pod który renderowany jest dźwięk obiektowy. Odbiornik lub soundbar dopasowuje go do posiadanych głośników, więc 9.1.6 wybieraj tylko dla systemu z głośnikami szerokimi i środkowymi wysokości.",
 +    "objectAudio.layout714": "7.1.4 lub mniej głośników",
-+    "subtitles.sizeSmaller": "Mniejsze",
 +    "subtitles.styledHelp": "Stylizowane napisy, popularne w anime, zachowują własne czcionki, kolory i położenie, chyba że ta opcja jest włączona. Wtedy wyświetlane są jako zwykły tekst w Twoim stylu. Napisy z płyt Blu-ray i DVD zachowują swój wygląd, w rozmiarze wybranym powyżej.",
 +    "upscaling.animeHelp": "Podczas odtwarzania poprawia jakość anime o rozdzielczości do 1080p do rozmiaru ekranu, za pomocą sieci Anime4K do linii, aby linie były ostrzejsze w starszych produkcjach i tych o niższej rozdzielczości. Dotyczy tytułów oznaczonych jako anime i wymaga tvOS 26 lub nowszego. Wideo HDR i Dolby Vision, wideo mniej więcej wielkości ekranu oraz kanały na żywo pozostają bez zmian. Wyłącza się samoczynnie dla wideo, z którym Apple TV nie nadąża. Zmiana w trakcie odtwarzania ponownie otwiera wideo w tym samym miejscu.",
 +    "upscaling.otherLabel": "Poprawa jakości innego wideo",
@@ -676,7 +662,6 @@ index 000000000..5789f9b73
 +    "objectAudio.layoutLabel": "Colunas",
 +    "objectAudio.layoutHelp": "A disposição para a qual o áudio de objetos é processado. O seu recetor ou soundbar adapta-a às colunas que tem, por isso escolha 9.1.6 apenas para um sistema com colunas de altura laterais e centrais.",
 +    "objectAudio.layout714": "7.1.4, ou menos colunas",
-+    "subtitles.sizeSmaller": "Mais pequeno",
 +    "subtitles.styledHelp": "As legendas com estilo, comuns em anime, mantêm os seus próprios tipos de letra, cores e posição, a menos que esta opção esteja ativada: nesse caso, são apresentadas como texto simples no seu estilo. As legendas de Blu-ray e DVD mantêm o seu aspeto, no tamanho escolhido acima.",
 +    "upscaling.animeHelp": "Amplia anime até 1080p para o ecrã durante a reprodução, com as redes de traço do Anime4K, para linhas mais nítidas em séries mais antigas e de menor resolução. Aplica-se a títulos marcados como anime e requer o tvOS 26 ou posterior. Os vídeos HDR e Dolby Vision, os vídeos com aproximadamente o tamanho do ecrã e os canais em direto ficam como estão. Desativa-se sozinho num vídeo que a Apple TV não consiga acompanhar. Alterá-lo durante um vídeo reabre o vídeo no mesmo ponto.",
 +    "upscaling.otherLabel": "Ampliar outros vídeos",
@@ -702,7 +687,6 @@ index 000000000..5789f9b73
 +    "objectAudio.layoutLabel": "Caixas de som",
 +    "objectAudio.layoutHelp": "O layout para o qual o áudio de objetos é renderizado. Seu receiver ou soundbar o ajusta às caixas de som que tem, então escolha 9.1.6 apenas para um sistema com caixas de altura laterais e centrais.",
 +    "objectAudio.layout714": "7.1.4, ou menos caixas de som",
-+    "subtitles.sizeSmaller": "Menor",
 +    "subtitles.styledHelp": "Legendas estilizadas, comuns em animes, mantêm suas próprias fontes, cores e posição, a menos que esta opção esteja ativada: nesse caso, elas aparecem como texto simples no seu estilo. As legendas de Blu-ray e DVD mantêm a aparência, no tamanho escolhido acima.",
 +    "upscaling.animeHelp": "Melhora a imagem de animes de até 1080p para a tela durante a reprodução, com as redes de traços do Anime4K, para linhas mais nítidas em séries mais antigas e de resolução mais baixa. Vale para títulos marcados como anime e requer tvOS 26 ou posterior. Vídeos HDR e Dolby Vision, vídeos com tamanho próximo ao da tela e canais ao vivo permanecem como estão. Desativa-se sozinha em um vídeo que a Apple TV não consegue acompanhar. Alterar a opção durante um vídeo o reabre no mesmo ponto.",
 +    "upscaling.otherLabel": "Melhorar a imagem de outros vídeos",
@@ -728,7 +712,6 @@ index 000000000..5789f9b73
 +    "objectAudio.layoutLabel": "Boxe",
 +    "objectAudio.layoutHelp": "Configurația pentru care se redă sunetul pe obiecte. Receiverul sau soundbarul o adaptează la boxele pe care le are, așa că alege 9.1.6 doar pentru un sistem cu boxe de înălțime late și centrale.",
 +    "objectAudio.layout714": "7.1.4 sau mai puține boxe",
-+    "subtitles.sizeSmaller": "Mai mic",
 +    "subtitles.styledHelp": "Subtitrările formatate, frecvente la anime, își păstrează fonturile, culorile și poziția, cu excepția cazului în care aceasta este activată: atunci sunt afișate ca text simplu, în stilul tău. Subtitrările Blu-ray și DVD își păstrează aspectul, la dimensiunea aleasă mai sus.",
 +    "upscaling.animeHelp": "Mărește rezoluția animeurilor de până la 1080p la dimensiunea ecranului în timpul redării, cu rețelele pentru linii Anime4K, pentru linii mai clare în producțiile mai vechi și cu rezoluție mai mică. Se aplică titlurilor marcate ca anime și necesită tvOS 26 sau mai nou. Videoclipurile HDR și Dolby Vision, cele aproape la fel de mari ca ecranul și canalele live rămân neschimbate. Se oprește singur pentru un videoclip pe care Apple TV nu îl poate procesa fluent. Schimbarea în timpul redării redeschide videoclipul din același punct.",
 +    "upscaling.otherLabel": "Mărește rezoluția altor videoclipuri",
@@ -754,7 +737,6 @@ index 000000000..5789f9b73
 +    "objectAudio.layoutLabel": "Колонки",
 +    "objectAudio.layoutHelp": "Раскладка, для которой отображается объектный звук. Ресивер или саундбар подстраивает её под имеющиеся колонки, поэтому выбирайте 9.1.6 только для системы с широкими и средними колонками высоты.",
 +    "objectAudio.layout714": "7.1.4 или меньше колонок",
-+    "subtitles.sizeSmaller": "Меньше",
 +    "subtitles.styledHelp": "Стилизованные субтитры, распространённые в аниме, сохраняют свои шрифты, цвета и расположение, если эта функция не включена: тогда они показываются простым текстом в вашем стиле. Субтитры Blu-ray и DVD сохраняют свой вид в размере, выбранном выше.",
 +    "upscaling.animeHelp": "Во время воспроизведения повышает разрешение аниме до 1080p до размера экрана с помощью сетей линий Anime4K, чтобы линии были чётче в старых и малоразрешённых сериалах. Применяется к тайтлам, отмеченным как аниме, и требует tvOS 26 или новее. Видео HDR и Dolby Vision, видео примерно с размером экрана и каналы прямого эфира остаются без изменений. Отключается само для видео, с которым Apple TV не справляется. Переключение во время просмотра заново открывает видео с того же места.",
 +    "upscaling.otherLabel": "Повышать разрешение другого видео",
@@ -780,7 +762,6 @@ index 000000000..5789f9b73
 +    "objectAudio.layoutLabel": "Zvočniki",
 +    "objectAudio.layoutHelp": "Razporeditev, za katero se izriše objektni zvok. Sprejemnik ali zvočna vrstica jo prilagodi zvočnikom, ki jih ima, zato 9.1.6 izberite le za sistem s širokimi in srednjimi višinskimi zvočniki.",
 +    "objectAudio.layout714": "7.1.4 ali manj zvočnikov",
-+    "subtitles.sizeSmaller": "Manjši",
 +    "subtitles.styledHelp": "Stilizirani podnapisi, pogosti pri animeju, obdržijo svoje pisave, barve in položaj, razen če je to vklopljeno: takrat so prikazani kot navadno besedilo v vašem slogu. Podnapisi Blu-ray in DVD ohranijo svoj videz v velikosti, izbrani zgoraj.",
 +    "upscaling.animeHelp": "Med predvajanjem poveča ločljivost animeja do 1080p na velikost zaslona z omrežji za črtno risbo Anime4K, za ostrejše črte v starejših oddajah in oddajah z nižjo ločljivostjo. Velja za naslove, označene kot anime, in zahteva tvOS 26 ali novejši. Videi HDR in Dolby Vision, videi, približno tako veliki kot zaslon, in kanali v živo ostanejo nespremenjeni. Samodejno se izklopi pri videu, ki ga Apple TV ne zmore. Preklop med predvajanjem znova odpre video na istem mestu.",
 +    "upscaling.otherLabel": "Povečaj ločljivost drugih videov",
@@ -806,7 +787,6 @@ index 000000000..5789f9b73
 +    "objectAudio.layoutLabel": "Högtalare",
 +    "objectAudio.layoutHelp": "Den layout som objektljudet renderas för. Din receiver eller soundbar anpassar den efter de högtalare den har, så välj bara 9.1.6 för ett system med breda högtalare och högtalare för mittenhöjd.",
 +    "objectAudio.layout714": "7.1.4, eller färre högtalare",
-+    "subtitles.sizeSmaller": "Mindre",
 +    "subtitles.styledHelp": "Formaterade undertexter, vanliga i anime, behåller sina egna typsnitt, färger och placering, om inte detta är på. Då visas de som vanlig text i din stil. Undertexter från Blu-ray och DVD behåller sitt utseende, i storleken som valts ovan.",
 +    "upscaling.animeHelp": "Skalar upp anime upp till 1080p till skärmen medan den spelas, med Anime4K:s linjenätverk, för skarpare linjer i äldre serier och serier med lägre upplösning. Det gäller titlar som är markerade som anime och kräver tvOS 26 eller senare. Videor i HDR och Dolby Vision, videor som är ungefär lika stora som skärmen och livekanaler lämnas oförändrade. Stängs av automatiskt för en video som Apple TV inte hänger med på. Om du ändrar det under en video öppnas videon igen på samma ställe.",
 +    "upscaling.otherLabel": "Skala upp annan video",
@@ -832,7 +812,6 @@ index 000000000..5789f9b73
 +    "objectAudio.layoutLabel": "Hoparlörler",
 +    "objectAudio.layoutHelp": "Nesne tabanlı sesin işlendiği düzen. Alıcınız veya soundbar'ınız bunu sahip olduğu hoparlörlere uyarlar; bu yüzden 9.1.6'yı yalnızca geniş ve orta yükseklik hoparlörleri olan bir sistemde seçin.",
 +    "objectAudio.layout714": "7.1.4 veya daha az hoparlör",
-+    "subtitles.sizeSmaller": "Daha küçük",
 +    "subtitles.styledHelp": "Animelerde sık görülen biçimlendirilmiş altyazılar, bu ayar açık olmadıkça kendi yazı tiplerini, renklerini ve konumlarını korur. Ayar açıksa düz metin olarak sizin stilinizle gösterilir. Blu-ray ve DVD altyazıları görünümlerini, yukarıda seçilen boyutta korur.",
 +    "upscaling.animeHelp": "1080p'ye kadar olan animeyi oynatılırken Anime4K'nın çizgi sanatı ağlarıyla ekran boyutuna yükseltir; eski ve düşük çözünürlüklü dizilerde çizgiler daha keskin görünür. Anime olarak işaretlenmiş yapımlara uygulanır ve tvOS 26 veya üzeri gerekir. HDR ve Dolby Vision videolar, ekranla yaklaşık aynı boyuttaki videolar ve canlı kanallar olduğu gibi kalır. Apple TV'nin yetişemediği videoda kendiliğinden kapanır. Video sırasında değiştirmek videoyu bulunduğu yerden yeniden açar.",
 +    "upscaling.otherLabel": "Diğer videoları yükselt",
@@ -858,7 +837,6 @@ index 000000000..5789f9b73
 +    "objectAudio.layoutLabel": "扬声器",
 +    "objectAudio.layoutHelp": "对象音频渲染所使用的布局。你的接收器或条形音箱会根据自身的扬声器进行适配，因此只有系统配有宽声场和中置高度扬声器时才选择 9.1.6。",
 +    "objectAudio.layout714": "7.1.4，或更少扬声器",
-+    "subtitles.sizeSmaller": "更小",
 +    "subtitles.styledHelp": "动漫中常见的样式化字幕会保留自己的字体、颜色和位置，开启此选项后则会以你设置的样式显示为纯文本。蓝光和 DVD 字幕保留原有外观，大小按上方所选设置。",
 +    "upscaling.animeHelp": "播放时将最高 1080p 的动漫放大至屏幕尺寸，使用 Anime4K 的线条艺术网络，让旧作和低分辨率节目的线条更清晰。适用于标记为动漫的内容，需要 tvOS 26 或更高版本。HDR 和 Dolby Vision 视频、与屏幕大小相近的视频以及直播频道保持不变。如果 Apple TV 处理不过来，会自动关闭。在视频播放期间切换会从当前位置重新打开视频。",
 +    "upscaling.otherLabel": "放大其他视频",
@@ -897,24 +875,3 @@ index 000000000..5789f9b73
 +      )
 +    : text;
 +}
-diff --git a/packages/web/src/lib/subtitles/style.ts b/packages/web/src/lib/subtitles/style.ts
-index f4e31b8a3..7bdb1ac65 100644
---- a/packages/web/src/lib/subtitles/style.ts
-+++ b/packages/web/src/lib/subtitles/style.ts
-@@ -1,4 +1,5 @@
- import { t } from '@lingui/core/macro';
-+import { tvText } from '@/lib/hosts/shell/tvos-text';
- import {
-   settings,
-   SUBTITLE_POSITION_MAX,
-@@ -21,8 +22,8 @@ const SCALE: Record<SubtitleSize, number> = {
- 
- export const subtitleSizeLabel = (size: SubtitleSize) =>
-   ({
--    // eslint-disable-next-line lingui/no-unlocalized-strings -- the Apple TV app's own build, untranslated
--    smaller: 'Smaller',
-+    // The Apple TV app's own size, in its own catalog (AIOStreamsTVOS).
-+    smaller: tvText('subtitles.sizeSmaller'),
-     small: t`Small`,
-     normal: t`Normal`,
-     large: t`Large`,

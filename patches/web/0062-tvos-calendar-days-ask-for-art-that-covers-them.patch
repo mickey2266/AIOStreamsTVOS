@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/app/calendar/page.tsx b/packages/web/src/app/calendar/page.tsx
-index d59bb93fc..79c2652ca 100644
+index d59bb93..79c2652 100644
 --- a/packages/web/src/app/calendar/page.tsx
 +++ b/packages/web/src/app/calendar/page.tsx
 @@ -121,6 +121,12 @@ function EpisodeRow({ item }: { item: BaseItemDto }) {

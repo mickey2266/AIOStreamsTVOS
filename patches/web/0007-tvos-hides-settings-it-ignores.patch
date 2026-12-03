@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/app/settings/audio.tsx b/packages/web/src/app/settings/audio.tsx
-index 21efbfa60..f1f68c34d 100644
+index 21efbfa..f1f68c3 100644
 --- a/packages/web/src/app/settings/audio.tsx
 +++ b/packages/web/src/app/settings/audio.tsx
 @@ -5,6 +5,7 @@ import { Switch } from '@aiostreams/ui/switch';
@@ -31,7 +31,7 @@ index 21efbfa60..f1f68c34d 100644
            label={t`Pass surround audio through`}
            help={passthroughHelp(passthrough)}
 diff --git a/packages/web/src/app/settings/page.tsx b/packages/web/src/app/settings/page.tsx
-index 33ebe469f..2a848e236 100644
+index eddd91d..2bebe9f 100644
 --- a/packages/web/src/app/settings/page.tsx
 +++ b/packages/web/src/app/settings/page.tsx
 @@ -37,6 +37,7 @@ import { useDisclosure } from '@aiostreams/ui/hooks/disclosure';
@@ -42,7 +42,7 @@ index 33ebe469f..2a848e236 100644
  import { navigate, to } from '@/lib/paths';
  import { pageOpening } from '@/lib/page-open';
  import { canPlayWithWebGpu } from '@/lib/playback/player-choice';
-@@ -206,7 +207,8 @@ function sections(): Section[] {
+@@ -207,7 +208,8 @@ function sections(): Section[] {
            },
          ]
        : []),
@@ -53,7 +53,7 @@ index 33ebe469f..2a848e236 100644
            {
              id: 'android',
 diff --git a/packages/web/src/app/settings/player.tsx b/packages/web/src/app/settings/player.tsx
-index 4b9f97db9..3b8607d17 100644
+index a094579..e4a0b1e 100644
 --- a/packages/web/src/app/settings/player.tsx
 +++ b/packages/web/src/app/settings/player.tsx
 @@ -27,7 +27,7 @@ import {
@@ -65,7 +65,7 @@ index 4b9f97db9..3b8607d17 100644
  import {
    CUSTOM_LINK,
    LAUNCHED_PLAYERS,
-@@ -64,7 +64,8 @@ const builtIn = (player: string) =>
+@@ -66,7 +66,8 @@ const builtIn = (player: string) =>
  
  export function PlayerSection() {
    const host = currentHost();
@@ -75,7 +75,7 @@ index 4b9f97db9..3b8607d17 100644
    const [engine] = useSetting(settings.player.engine);
    return (
      <>
-@@ -261,7 +262,7 @@ function PlayerCard() {
+@@ -265,7 +266,7 @@ function PlayerCard() {
            onValueChange={(v) => setEngine(v as PlayerEngine)}
          />
        )}
@@ -84,7 +84,7 @@ index 4b9f97db9..3b8607d17 100644
          <Select
            label={t`Engine`}
            help={engineHelp(engine)}
-@@ -412,7 +413,8 @@ function ControlsCard() {
+@@ -416,7 +417,8 @@ function ControlsCard() {
  function VideoCard() {
    const host = currentHost();
    const shell = !!shellHost();
@@ -95,10 +95,10 @@ index 4b9f97db9..3b8607d17 100644
    const [player] = useSetting(settings.player.choice);
    const [engine] = useSetting(settings.player.engine);
 diff --git a/packages/web/src/lib/hosts/shell/bridge.ts b/packages/web/src/lib/hosts/shell/bridge.ts
-index e83de7ec3..ed78ca23e 100644
+index 4de40bf..c6b0bf4 100644
 --- a/packages/web/src/lib/hosts/shell/bridge.ts
 +++ b/packages/web/src/lib/hosts/shell/bridge.ts
-@@ -204,6 +204,12 @@ interface ShellBridge {
+@@ -238,6 +238,12 @@ interface ShellBridge {
    gamepadButtons?: boolean;
    /** The system's 12- or 24-hour clock, where the app can tell. */
    hours24?: boolean;
@@ -111,7 +111,7 @@ index e83de7ec3..ed78ca23e 100644
    /** The device's name. */
    device: string;
    /** The app's own id for this device, where it keeps one. */
-@@ -222,6 +228,9 @@ export function appBridge(): ShellBridge | undefined {
+@@ -256,6 +262,9 @@ export function appBridge(): ShellBridge | undefined {
    return window.aiostreamsApp;
  }
  

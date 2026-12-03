@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/components/media/media-row.tsx b/packages/web/src/components/media/media-row.tsx
-index 92bf796..07cc07b 100644
+index 8e0908d..5e34284 100644
 --- a/packages/web/src/components/media/media-row.tsx
 +++ b/packages/web/src/components/media/media-row.tsx
 @@ -54,6 +54,27 @@ const reducedMotion =

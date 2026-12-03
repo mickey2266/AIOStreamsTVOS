@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/lib/playback/subtitle-timing.ts b/packages/web/src/lib/playback/subtitle-timing.ts
-index cd1320b7..75f1adb5 100644
+index cd1320b..75f1adb 100644
 --- a/packages/web/src/lib/playback/subtitle-timing.ts
 +++ b/packages/web/src/lib/playback/subtitle-timing.ts
 @@ -269,7 +269,8 @@ export function useSubtitleTiming({
@@ -13,7 +13,7 @@ index cd1320b7..75f1adb5 100644
          const taker = (lines: Span[]) => take(sync, text, lines);
          taker(history.lines);
 diff --git a/packages/web/src/lib/subtitles/auto-sync.ts b/packages/web/src/lib/subtitles/auto-sync.ts
-index 6a1c43c6..7129c8a0 100644
+index 6a1c43c..7129c8a 100644
 --- a/packages/web/src/lib/subtitles/auto-sync.ts
 +++ b/packages/web/src/lib/subtitles/auto-sync.ts
 @@ -172,7 +172,9 @@ export class SubtitleSync {

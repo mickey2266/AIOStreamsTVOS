@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/lib/hosts/shell/exo-stats.ts b/packages/web/src/lib/hosts/shell/exo-stats.ts
-index 8731ecfd..1ec460ce 100644
+index 8731ecf..1ec460c 100644
 --- a/packages/web/src/lib/hosts/shell/exo-stats.ts
 +++ b/packages/web/src/lib/hosts/shell/exo-stats.ts
 @@ -73,7 +73,10 @@ function exoStatsRows(

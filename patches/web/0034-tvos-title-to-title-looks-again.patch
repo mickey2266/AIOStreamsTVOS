@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/lib/input/focus.ts b/packages/web/src/lib/input/focus.ts
-index 925216d8..15bb6755 100644
+index 158e612..0d7fa39 100644
 --- a/packages/web/src/lib/input/focus.ts
 +++ b/packages/web/src/lib/input/focus.ts
 @@ -147,6 +147,15 @@ function titleAbove(from: HTMLElement, dir: Direction): HTMLElement | null {
@@ -36,7 +36,7 @@ index 925216d8..15bb6755 100644
    const row = rectOf(to);
    const edge = group.getBoundingClientRect();
    for (const el of group.querySelectorAll<HTMLElement>(FOCUSABLE)) {
-@@ -902,7 +920,9 @@ export function move(dir: Direction): boolean {
+@@ -905,7 +923,9 @@ export function move(dir: Direction): boolean {
    // Any other way stays in such a box, as what it covers lies beside it.
    const within = exit && !out ? exit : root;
    // Up from a row's cards, its title, even where focus came down from the row above.

@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/lib/artwork/background.ts b/packages/web/src/lib/artwork/background.ts
-index 0aadae34a..a08746dc3 100644
+index 0aadae3..a08746d 100644
 --- a/packages/web/src/lib/artwork/background.ts
 +++ b/packages/web/src/lib/artwork/background.ts
 @@ -5,6 +5,7 @@ import { useSession } from '@/lib/jellyfin/session';

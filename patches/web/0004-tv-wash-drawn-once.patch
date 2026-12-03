@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/app/item/_components/backdrop.tsx b/packages/web/src/app/item/_components/backdrop.tsx
-index e020601ca..d7eb27c6e 100644
+index e020601..d7eb27c 100644
 --- a/packages/web/src/app/item/_components/backdrop.tsx
 +++ b/packages/web/src/app/item/_components/backdrop.tsx
 @@ -3,6 +3,8 @@ import { cn } from '@aiostreams/ui/core/styling';
@@ -48,7 +48,7 @@ index e020601ca..d7eb27c6e 100644
        ref={held}
 diff --git a/packages/web/src/components/drawn-wash.tsx b/packages/web/src/components/drawn-wash.tsx
 new file mode 100644
-index 000000000..98858f850
+index 0000000..98858f8
 --- /dev/null
 +++ b/packages/web/src/components/drawn-wash.tsx
 @@ -0,0 +1,61 @@

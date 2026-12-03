@@ -9,9 +9,9 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")/.." && pwd)"
-# The AIOStreams commit the patches are made against (main on 2026-11-24, after the Live TV
-# group picker fix); a branch, a tag or another commit in AIOSTREAMS_REF tries another.
-ref="${AIOSTREAMS_REF:-dfe604462cd5a7227a4100c170f4297c695cf233}"
+# The AIOStreams commit the patches are made against (main on 2026-12-03, with the apps' torrent
+# and usenet engine); a branch, a tag or another commit in AIOSTREAMS_REF tries another.
+ref="${AIOSTREAMS_REF:-55b293404e208f9c8d27499cfcfb02d95f2a0703}"
 repo="${AIOSTREAMS_REPO:-https://github.com/Viren070/AIOStreams.git}"
 src="${AIOSTREAMS_DIR:-}"
 

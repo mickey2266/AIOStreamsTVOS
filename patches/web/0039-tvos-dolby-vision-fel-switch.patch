@@ -1,8 +1,8 @@
 diff --git a/packages/web/src/app/settings/player.tsx b/packages/web/src/app/settings/player.tsx
-index 05f8c42aa..d6545c34d 100644
+index d0014fd..481e2e7 100644
 --- a/packages/web/src/app/settings/player.tsx
 +++ b/packages/web/src/app/settings/player.tsx
-@@ -462,6 +462,7 @@ function VideoCard() {
+@@ -466,6 +466,7 @@ function VideoCard() {
            onValueChange={setDolbyVision}
          />
        )}
@@ -10,7 +10,7 @@ index 05f8c42aa..d6545c34d 100644
        {(shell ? canUpscale() : webGpu) && (
          <Switch
            side="right"
-@@ -562,6 +563,23 @@ function OtherUpscalingSwitch() {
+@@ -566,6 +567,23 @@ function OtherUpscalingSwitch() {
    );
  }
  
@@ -35,10 +35,10 @@ index 05f8c42aa..d6545c34d 100644
    ({
      mpv: {
 diff --git a/packages/web/src/lib/hosts/shell/player.ts b/packages/web/src/lib/hosts/shell/player.ts
-index ad6b39c88..636f9370d 100644
+index 7d08fd5..690edfc 100644
 --- a/packages/web/src/lib/hosts/shell/player.ts
 +++ b/packages/web/src/lib/hosts/shell/player.ts
-@@ -560,6 +560,8 @@ export function playerSettings() {
+@@ -571,6 +571,8 @@ export function playerSettings() {
        objectAudio: audio.objectAudio.read(),
        objectAudioLayout: audio.objectAudioLayout.read(),
        upscalingAnime: upscalingAnime(),
@@ -48,10 +48,10 @@ index ad6b39c88..636f9370d 100644
      ...(android
        ? {
 diff --git a/packages/web/src/lib/settings/index.ts b/packages/web/src/lib/settings/index.ts
-index 447822aa6..335b71e16 100644
+index af6b518..835aabf 100644
 --- a/packages/web/src/lib/settings/index.ts
 +++ b/packages/web/src/lib/settings/index.ts
-@@ -698,6 +698,8 @@ export const settings = {
+@@ -767,6 +767,8 @@ export const settings = {
        'aiostreams-web-video-super-resolution',
        false
      ),

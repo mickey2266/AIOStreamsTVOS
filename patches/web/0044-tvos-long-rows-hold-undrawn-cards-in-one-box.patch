@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/components/media/media-row.tsx b/packages/web/src/components/media/media-row.tsx
-index e5211c415..c3c4e94f2 100644
+index ed621d1..8e0908d 100644
 --- a/packages/web/src/components/media/media-row.tsx
 +++ b/packages/web/src/components/media/media-row.tsx
 @@ -12,6 +12,7 @@ import { Skeleton } from '@aiostreams/ui/skeleton';
@@ -10,7 +10,7 @@ index e5211c415..c3c4e94f2 100644
  import { scrolled, scrollToStart, startOf } from '@/lib/direction';
  import {
    settings,
-@@ -101,9 +102,15 @@ function useWindow(count: number, start: number) {
+@@ -99,9 +100,15 @@ function useWindow(count: number, start: number) {
      });
    }, []);
    if (count <= WINDOWED)
@@ -27,7 +27,7 @@ index e5211c415..c3c4e94f2 100644
      // Only the first cards fade in; later ones are drawn ahead of the view.
      fades: (i: number) => i >= first[0] && i < first[1],
      onView: view,
-@@ -212,6 +219,21 @@ const Slide = React.memo(function Slide({
+@@ -210,6 +217,21 @@ const Slide = React.memo(function Slide({
    );
  });
  
@@ -49,7 +49,7 @@ index e5211c415..c3c4e94f2 100644
  /**
   * Marks the cards in `box` out of sight of `root` (and `rootMargin` around it)
   * `data-nav-out`, so arrow navigation needn't measure them. `count` re-arms it
-@@ -219,7 +241,7 @@ const Slide = React.memo(function Slide({
+@@ -217,7 +239,7 @@ const Slide = React.memo(function Slide({
   */
  function useMarkOutOfView(
    box: React.RefObject<HTMLElement | null>,
@@ -58,7 +58,7 @@ index e5211c415..c3c4e94f2 100644
    root: React.RefObject<Element | null> | Element | null,
    rootMargin?: string,
    enabled = true
-@@ -261,6 +283,7 @@ function NativeRow({
+@@ -259,6 +281,7 @@ function NativeRow({
    start,
    onEnd,
    onView,
@@ -66,7 +66,7 @@ index e5211c415..c3c4e94f2 100644
    count,
    children,
  }: {
-@@ -269,8 +292,10 @@ function NativeRow({
+@@ -267,8 +290,10 @@ function NativeRow({
    onEnd?: () => void;
    /** Told the first and last card in view as the row scrolls. */
    onView?: (first: number, last: number) => void;
@@ -79,7 +79,7 @@ index e5211c415..c3c4e94f2 100644
    children: React.ReactNode;
  }) {
    const ref = React.useRef<HTMLDivElement>(null);
-@@ -331,16 +356,26 @@ function NativeRow({
+@@ -329,16 +354,26 @@ function NativeRow({
        const range = el.scrollWidth - el.clientWidth;
        if (onEnd && (range <= 1 || scrolled(el) / range > 0.7)) onEnd();
        const row = content.current;
@@ -109,7 +109,7 @@ index e5211c415..c3c4e94f2 100644
        const from = scrolled(el) - startOf(row, el) - startOf(first, row);
        if (pitch > 0)
          onView(
-@@ -355,7 +390,7 @@ function NativeRow({
+@@ -353,7 +388,7 @@ function NativeRow({
        cancelAnimationFrame(first);
        el.removeEventListener('scroll', check);
      };
@@ -118,7 +118,7 @@ index e5211c415..c3c4e94f2 100644
    useMarkOutOfView(content, count, ref, undefined, !!currentHost().tv);
    return (
      <div
-@@ -440,11 +475,26 @@ export function MediaRow({
+@@ -438,11 +473,26 @@ export function MediaRow({
      () => React.Children.toArray(children),
      [children]
    );
@@ -146,7 +146,7 @@ index e5211c415..c3c4e94f2 100644
    const skeletons = (count: number) =>
      Array.from({ length: count }, (_, i) => (
        <Slide key={`skeleton-${i}`} className={width}>
-@@ -460,15 +510,39 @@ export function MediaRow({
+@@ -458,15 +508,39 @@ export function MediaRow({
    const cards = [
      ...(loading
        ? skeletons(waiting ? 1 : 8)
@@ -195,7 +195,7 @@ index e5211c415..c3c4e94f2 100644
      ...(!loading && loadingMore ? skeletons(4) : []),
    ];
    const head = (
-@@ -516,7 +590,12 @@ export function MediaRow({
+@@ -514,7 +588,12 @@ export function MediaRow({
              start={start}
              onEnd={onEndReached}
              onView={onView}

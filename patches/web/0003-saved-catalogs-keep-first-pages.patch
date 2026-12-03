@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/lib/cache/index.ts b/packages/web/src/lib/cache/index.ts
-index 637171f3..1f112a1d 100644
+index 637171f..1f112a1 100644
 --- a/packages/web/src/lib/cache/index.ts
 +++ b/packages/web/src/lib/cache/index.ts
 @@ -28,6 +28,8 @@ declare module '@tanstack/react-query' {
@@ -22,14 +22,13 @@ index 637171f3..1f112a1d 100644
        .catch(() => undefined);
    };
 diff --git a/packages/web/src/lib/jellyfin/queries.ts b/packages/web/src/lib/jellyfin/queries.ts
-index 043c7dfd..a0ca11b1 100644
+index 252371e..92f1993 100644
 --- a/packages/web/src/lib/jellyfin/queries.ts
 +++ b/packages/web/src/lib/jellyfin/queries.ts
-@@ -24,6 +24,22 @@ export const PAGE = 60;
- 
+@@ -27,6 +27,22 @@ const FIRST_PAGE = 20;
  /** Jellyfin's sort for what was added last. */
  export const NEWEST = 'DateCreated,SortName';
-+
+ 
 +/** The pages of a catalog kept on the device, however far it was scrolled. */
 +const SAVED_PAGES = 2;
 +
@@ -45,10 +44,11 @@ index 043c7dfd..a0ca11b1 100644
 +    pageParams: pages.pageParams?.slice(0, SAVED_PAGES) ?? [],
 +  };
 +}
- 
++
  /** Every key starts here, so a user switch or sign-out drops them all. */
  export function useKey() {
-@@ -181,7 +197,7 @@ export function useItemPages(
+   const { client, user } = useSession();
+@@ -190,7 +206,7 @@ export function useItemPages(parentId: string, opts: ItemPagesOptions = {}) {
        opts.sortBy,
        opts.descending,
      ],

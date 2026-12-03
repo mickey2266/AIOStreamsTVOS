@@ -1,8 +1,8 @@
 diff --git a/packages/web/src/features/player/next-episode.tsx b/packages/web/src/features/player/next-episode.tsx
-index fb49c8065..1df8380c2 100644
+index 517fc88..468cc21 100644
 --- a/packages/web/src/features/player/next-episode.tsx
 +++ b/packages/web/src/features/player/next-episode.tsx
-@@ -441,6 +441,38 @@ export function useUpNextPrompt({
+@@ -448,6 +448,38 @@ export function useUpNextPrompt({
      const play = card.current?.querySelector<HTMLElement>('[data-name=play]');
      if (play) focusOn(play);
    }, [shown]);

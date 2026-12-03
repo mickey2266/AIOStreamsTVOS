@@ -1,8 +1,8 @@
 diff --git a/packages/web/src/app/settings/player.tsx b/packages/web/src/app/settings/player.tsx
-index 7293212..6ee02c6 100644
+index c544f58..2b39ad5 100644
 --- a/packages/web/src/app/settings/player.tsx
 +++ b/packages/web/src/app/settings/player.tsx
-@@ -483,6 +483,8 @@ function VideoCard() {
+@@ -487,6 +487,8 @@ function VideoCard() {
          />
        )}
        {appleTv() && <OtherUpscalingSwitch />}
@@ -11,7 +11,7 @@ index 7293212..6ee02c6 100644
        {info?.superResolution && (
          <Switch
            side="right"
-@@ -567,6 +569,40 @@ function OtherUpscalingSwitch() {
+@@ -571,6 +573,40 @@ function OtherUpscalingSwitch() {
    );
  }
  
@@ -68,10 +68,10 @@ index 4502ad3..f5fd636 100644
      ...(android
        ? {
 diff --git a/packages/web/src/lib/hosts/shell/tvos-text.ts b/packages/web/src/lib/hosts/shell/tvos-text.ts
-index f9446c8..5c79e25 100644
+index bb889a3..c9025b4 100644
 --- a/packages/web/src/lib/hosts/shell/tvos-text.ts
 +++ b/packages/web/src/lib/hosts/shell/tvos-text.ts
-@@ -38,6 +38,10 @@ const TEXT = {
+@@ -37,6 +37,10 @@ const TEXT = {
      "topShelf.help": "What the Top Shelf over AIOStreams on the Apple TV home screen shows: continue watching and next up with their pictures, the same titles as movie and show posters, or only the app's own image.",
      "topShelf.thumbnails": "Thumbnails",
      "topShelf.posters": "Posters",
@@ -82,7 +82,7 @@ index f9446c8..5c79e25 100644
    },
    "ar": {
      "about.tvosApp": "تطبيق tvOS",
-@@ -69,6 +73,10 @@ const TEXT = {
+@@ -67,6 +71,10 @@ const TEXT = {
      "topShelf.help": "ما يعرضه Top Shelf فوق AIOStreams في الشاشة الرئيسية لـ Apple TV: متابعة المشاهدة والتالي بصورها، أو العناوين نفسها كملصقات أفلام ومسلسلات، أو صورة التطبيق فقط.",
      "topShelf.thumbnails": "الصور المصغرة",
      "topShelf.posters": "الملصقات",
@@ -93,7 +93,7 @@ index f9446c8..5c79e25 100644
    },
    "ca": {
      "about.tvosApp": "Aplicació de tvOS",
-@@ -100,6 +108,10 @@ const TEXT = {
+@@ -97,6 +105,10 @@ const TEXT = {
      "topShelf.help": "El que mostra el Top Shelf sobre AIOStreams a la pantalla d'inici de l'Apple TV: continua mirant i els següents amb les seves imatges, els mateixos títols com a pòsters de pel·lícules i sèries, o només la imatge de l'aplicació.",
      "topShelf.thumbnails": "Miniatures",
      "topShelf.posters": "Pòsters",
@@ -104,7 +104,7 @@ index f9446c8..5c79e25 100644
    },
    "de": {
      "about.tvosApp": "tvOS-App",
-@@ -131,6 +143,10 @@ const TEXT = {
+@@ -127,6 +139,10 @@ const TEXT = {
      "topShelf.help": "Was das Top Shelf über AIOStreams auf dem Home-Bildschirm des Apple TV zeigt: Weiterschauen und Als Nächstes mit ihren Bildern, dieselben Titel als Film- und Serienposter oder nur das eigene Bild der App.",
      "topShelf.thumbnails": "Vorschaubilder",
      "topShelf.posters": "Poster",
@@ -115,7 +115,7 @@ index f9446c8..5c79e25 100644
    },
    "el": {
      "about.tvosApp": "Εφαρμογή tvOS",
-@@ -162,6 +178,10 @@ const TEXT = {
+@@ -157,6 +173,10 @@ const TEXT = {
      "topShelf.help": "Τι δείχνει το Top Shelf πάνω από το AIOStreams στην αρχική οθόνη του Apple TV: τη συνέχεια παρακολούθησης και τα επόμενα επεισόδια με τις εικόνες τους, τους ίδιους τίτλους ως αφίσες ταινιών και σειρών, ή μόνο την εικόνα της εφαρμογής.",
      "topShelf.thumbnails": "Μικρογραφίες",
      "topShelf.posters": "Αφίσες",
@@ -126,7 +126,7 @@ index f9446c8..5c79e25 100644
    },
    "es": {
      "about.tvosApp": "App de tvOS",
-@@ -193,6 +213,10 @@ const TEXT = {
+@@ -187,6 +207,10 @@ const TEXT = {
      "topShelf.help": "Lo que muestra el Top Shelf sobre AIOStreams en la pantalla de inicio del Apple TV: seguir viendo y a continuación con sus imágenes, los mismos títulos como pósteres de películas y series, o solo la imagen de la app.",
      "topShelf.thumbnails": "Miniaturas",
      "topShelf.posters": "Pósteres",
@@ -137,7 +137,7 @@ index f9446c8..5c79e25 100644
    },
    "fi": {
      "about.tvosApp": "tvOS-sovellus",
-@@ -224,6 +248,10 @@ const TEXT = {
+@@ -217,6 +241,10 @@ const TEXT = {
      "topShelf.help": "Mitä Top Shelf näyttää AIOStreamsin yläpuolella Apple TV:n kotinäytössä: jatka katsomista ja seuraavaksi kuvineen, samat nimikkeet elokuvien ja sarjojen julisteina tai vain sovelluksen oman kuvan.",
      "topShelf.thumbnails": "Pikkukuvat",
      "topShelf.posters": "Julisteet",
@@ -148,7 +148,7 @@ index f9446c8..5c79e25 100644
    },
    "fr": {
      "about.tvosApp": "App tvOS",
-@@ -255,6 +283,10 @@ const TEXT = {
+@@ -247,6 +275,10 @@ const TEXT = {
      "topShelf.help": "Ce que le Top Shelf affiche au-dessus d'AIOStreams sur l'écran d'accueil de l'Apple TV : la reprise de la lecture et les épisodes à suivre avec leurs images, les mêmes titres en affiches de films et de séries, ou seulement l'image de l'app.",
      "topShelf.thumbnails": "Vignettes",
      "topShelf.posters": "Affiches",
@@ -159,7 +159,7 @@ index f9446c8..5c79e25 100644
    },
    "he": {
      "about.tvosApp": "אפליקציית tvOS",
-@@ -286,6 +318,10 @@ const TEXT = {
+@@ -277,6 +309,10 @@ const TEXT = {
      "topShelf.help": "מה ה-Top Shelf מעל AIOStreams במסך הבית של Apple TV מציג: המשך צפייה והבאים בתור עם התמונות שלהם, אותם כותרים כפוסטרים של סרטים וסדרות, או רק התמונה של האפליקציה.",
      "topShelf.thumbnails": "תמונות ממוזערות",
      "topShelf.posters": "פוסטרים",
@@ -170,7 +170,7 @@ index f9446c8..5c79e25 100644
    },
    "id": {
      "about.tvosApp": "Aplikasi tvOS",
-@@ -317,6 +353,10 @@ const TEXT = {
+@@ -307,6 +343,10 @@ const TEXT = {
      "topShelf.help": "Apa yang ditampilkan Top Shelf di atas AIOStreams di layar utama Apple TV: lanjutkan menonton dan berikutnya ditonton beserta gambarnya, judul yang sama sebagai poster film dan serial, atau hanya gambar aplikasi.",
      "topShelf.thumbnails": "Gambar mini",
      "topShelf.posters": "Poster",
@@ -181,7 +181,7 @@ index f9446c8..5c79e25 100644
    },
    "it": {
      "about.tvosApp": "App tvOS",
-@@ -348,6 +388,10 @@ const TEXT = {
+@@ -337,6 +377,10 @@ const TEXT = {
      "topShelf.help": "Cosa mostra il Top Shelf sopra AIOStreams nella schermata Home dell'Apple TV: continua a guardare e a seguire con le loro immagini, gli stessi titoli come locandine di film e serie TV, oppure solo l'immagine dell'app.",
      "topShelf.thumbnails": "Miniature",
      "topShelf.posters": "Locandine",
@@ -192,7 +192,7 @@ index f9446c8..5c79e25 100644
    },
    "ms": {
      "about.tvosApp": "Aplikasi tvOS",
-@@ -379,6 +423,10 @@ const TEXT = {
+@@ -367,6 +411,10 @@ const TEXT = {
      "topShelf.help": "Apa yang ditunjukkan Top Shelf di atas AIOStreams pada skrin utama Apple TV: teruskan menonton dan seterusnya dengan gambarnya, tajuk yang sama sebagai poster filem dan rancangan, atau hanya imej aplikasi itu sendiri.",
      "topShelf.thumbnails": "Imej kecil",
      "topShelf.posters": "Poster",
@@ -203,7 +203,7 @@ index f9446c8..5c79e25 100644
    },
    "nb": {
      "about.tvosApp": "tvOS-app",
-@@ -410,6 +458,10 @@ const TEXT = {
+@@ -397,6 +445,10 @@ const TEXT = {
      "topShelf.help": "Hva Top Shelf over AIOStreams på Apple TV-hjemskjermen viser: fortsett å se og neste med bildene sine, de samme titlene som film- og serieplakater, eller bare appens eget bilde.",
      "topShelf.thumbnails": "Miniatyrbilder",
      "topShelf.posters": "Plakater",
@@ -214,7 +214,7 @@ index f9446c8..5c79e25 100644
    },
    "nl": {
      "about.tvosApp": "tvOS-app",
-@@ -441,6 +493,10 @@ const TEXT = {
+@@ -427,6 +479,10 @@ const TEXT = {
      "topShelf.help": "Wat de Top Shelf boven AIOStreams op het beginscherm van de Apple TV toont: verder kijken en volgende met hun afbeeldingen, dezelfde titels als film- en serieposters, of alleen de eigen afbeelding van de app.",
      "topShelf.thumbnails": "Miniaturen",
      "topShelf.posters": "Posters",
@@ -225,7 +225,7 @@ index f9446c8..5c79e25 100644
    },
    "pl": {
      "about.tvosApp": "Aplikacja tvOS",
-@@ -472,6 +528,10 @@ const TEXT = {
+@@ -457,6 +513,10 @@ const TEXT = {
      "topShelf.help": "Co pokazuje Top Shelf nad AIOStreams na ekranie początkowym Apple TV: kontynuuj oglądanie i następne z ich obrazami, te same tytuły jako plakaty filmów i seriali albo tylko własny obraz aplikacji.",
      "topShelf.thumbnails": "Miniatury",
      "topShelf.posters": "Plakaty",
@@ -236,7 +236,7 @@ index f9446c8..5c79e25 100644
    },
    "pt": {
      "about.tvosApp": "App tvOS",
-@@ -503,6 +563,10 @@ const TEXT = {
+@@ -487,6 +547,10 @@ const TEXT = {
      "topShelf.help": "O que o Top Shelf sobre a AIOStreams no ecrã principal da Apple TV mostra: continuar a ver e a seguir com as suas imagens, os mesmos títulos como cartazes de filmes e séries, ou apenas a imagem da própria app.",
      "topShelf.thumbnails": "Miniaturas",
      "topShelf.posters": "Cartazes",
@@ -247,7 +247,7 @@ index f9446c8..5c79e25 100644
    },
    "pt-BR": {
      "about.tvosApp": "App tvOS",
-@@ -534,6 +598,10 @@ const TEXT = {
+@@ -517,6 +581,10 @@ const TEXT = {
      "topShelf.help": "O que o Top Shelf acima do AIOStreams na tela de início da Apple TV mostra: continuar assistindo e a seguir com suas imagens, os mesmos títulos como pôsteres de filmes e séries, ou só a imagem do próprio app.",
      "topShelf.thumbnails": "Miniaturas",
      "topShelf.posters": "Pôsteres",
@@ -258,7 +258,7 @@ index f9446c8..5c79e25 100644
    },
    "ro": {
      "about.tvosApp": "Aplicația tvOS",
-@@ -565,6 +633,10 @@ const TEXT = {
+@@ -547,6 +615,10 @@ const TEXT = {
      "topShelf.help": "Ce afișează Top Shelf deasupra AIOStreams pe ecranul principal al Apple TV: continuă vizionarea și urmează, cu imaginile lor, aceleași titluri ca afișe de filme și seriale sau doar imaginea aplicației.",
      "topShelf.thumbnails": "Miniaturi",
      "topShelf.posters": "Afișe",
@@ -269,7 +269,7 @@ index f9446c8..5c79e25 100644
    },
    "ru": {
      "about.tvosApp": "Приложение tvOS",
-@@ -596,6 +668,10 @@ const TEXT = {
+@@ -577,6 +649,10 @@ const TEXT = {
      "topShelf.help": "Что Top Shelf над AIOStreams показывает на экране «Домой» Apple TV: продолжить просмотр и следующие серии с их изображениями, те же названия в виде постеров фильмов и сериалов или только собственное изображение приложения.",
      "topShelf.thumbnails": "Миниатюры",
      "topShelf.posters": "Постеры",
@@ -280,7 +280,7 @@ index f9446c8..5c79e25 100644
    },
    "sl": {
      "about.tvosApp": "Aplikacija tvOS",
-@@ -627,6 +703,10 @@ const TEXT = {
+@@ -607,6 +683,10 @@ const TEXT = {
      "topShelf.help": "Kaj Top Shelf nad AIOStreams prikazuje na domačem zaslonu Apple TV: nadaljuj ogled in naslednje z njihovimi slikami, iste naslove kot plakate filmov in serij ali samo lastno sliko aplikacije.",
      "topShelf.thumbnails": "Sličice",
      "topShelf.posters": "Plakati",
@@ -291,7 +291,7 @@ index f9446c8..5c79e25 100644
    },
    "sv": {
      "about.tvosApp": "tvOS-app",
-@@ -658,6 +738,10 @@ const TEXT = {
+@@ -637,6 +717,10 @@ const TEXT = {
      "topShelf.help": "Vad Top Shelf ovanför AIOStreams på Apple TV:s hemskärm visar: fortsätt titta och nästa med sina bilder, samma titlar som film- och serieaffischer, eller bara appens egen bild.",
      "topShelf.thumbnails": "Miniatyrer",
      "topShelf.posters": "Affischer",
@@ -302,7 +302,7 @@ index f9446c8..5c79e25 100644
    },
    "tr": {
      "about.tvosApp": "tvOS uygulaması",
-@@ -689,6 +773,10 @@ const TEXT = {
+@@ -667,6 +751,10 @@ const TEXT = {
      "topShelf.help": "Apple TV ana ekranında AIOStreams'in üstündeki Top Shelf'in gösterdikleri: izlemeye devam et ve sıradakiler görselleriyle, aynı yapımlar film ve dizi afişleri olarak ya da yalnızca uygulamanın kendi görseli.",
      "topShelf.thumbnails": "Küçük resimler",
      "topShelf.posters": "Afişler",
@@ -313,7 +313,7 @@ index f9446c8..5c79e25 100644
    },
    "zh-Hans": {
      "about.tvosApp": "tvOS 应用",
-@@ -720,6 +808,10 @@ const TEXT = {
+@@ -697,6 +785,10 @@ const TEXT = {
      "topShelf.help": "Apple TV 主屏幕上 AIOStreams 上方的 Top Shelf 显示的内容：带有画面的继续观看和接下来播放、以电影和剧集海报显示的相同内容，或仅显示应用自己的图片。",
      "topShelf.thumbnails": "缩略图",
      "topShelf.posters": "海报",
@@ -325,10 +325,10 @@ index f9446c8..5c79e25 100644
  } as const;
  /* eslint-enable lingui/no-unlocalized-strings */
 diff --git a/packages/web/src/lib/settings/index.ts b/packages/web/src/lib/settings/index.ts
-index b81a1b8..cd8e9a4 100644
+index 6d8f548..c453dc8 100644
 --- a/packages/web/src/lib/settings/index.ts
 +++ b/packages/web/src/lib/settings/index.ts
-@@ -721,6 +721,10 @@ export const settings = {
+@@ -790,6 +790,10 @@ export const settings = {
      upscaling: device<boolean>('aiostreams-web-video-upscaling', false),
      /** The Apple TV app's upscaling of everything that isn't anime (AIOStreamsTVOS). */
      upscalingOther: device<boolean>('aiostreams-web-video-upscaling-other', false),

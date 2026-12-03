@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/lib/input/return.ts b/packages/web/src/lib/input/return.ts
-index 87764a020..ee5d904d5 100644
+index 87764a0..ee5d904 100644
 --- a/packages/web/src/lib/input/return.ts
 +++ b/packages/web/src/lib/input/return.ts
 @@ -79,9 +79,13 @@ export function returnFocus(router: AnyRouter): () => void {

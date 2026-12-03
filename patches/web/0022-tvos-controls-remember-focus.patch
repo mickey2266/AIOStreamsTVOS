@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/features/player/controls.tsx b/packages/web/src/features/player/controls.tsx
-index 60206b40a..1207a4494 100644
+index d3e2324..7afb469 100644
 --- a/packages/web/src/features/player/controls.tsx
 +++ b/packages/web/src/features/player/controls.tsx
 @@ -353,6 +353,7 @@ export function PlayerControls({
@@ -11,10 +11,10 @@ index 60206b40a..1207a4494 100644
      ready,
      live,
 diff --git a/packages/web/src/features/player/keys.ts b/packages/web/src/features/player/keys.ts
-index fcdf39f7d..4dc399938 100644
+index 53d169d..d5d6bd2 100644
 --- a/packages/web/src/features/player/keys.ts
 +++ b/packages/web/src/features/player/keys.ts
-@@ -42,6 +42,8 @@ type Outcome = boolean | void | 'quiet' | 'brief';
+@@ -42,6 +42,8 @@ type Outcome = boolean | void | 'quiet';
  
  interface PlayerKeys {
    player: PlayerController;
@@ -23,7 +23,7 @@ index fcdf39f7d..4dc399938 100644
    /** The controls, which Back leaves before it leaves the player. */
    root: React.RefObject<HTMLElement | null>;
    /** False until the first frame. */
-@@ -74,6 +76,11 @@ interface PlayerKeys {
+@@ -73,6 +75,11 @@ interface PlayerKeys {
  /** The player's shortcuts, each of which also shows the controls. */
  export function usePlayerKeys(keys: PlayerKeys): void {
    const latest = useLatest(keys);
@@ -35,7 +35,7 @@ index fcdf39f7d..4dc399938 100644
    const { subtitle } = keys.player.state;
    const lastSubtitle = React.useRef<string | null>(null);
    React.useEffect(() => {
-@@ -169,11 +176,37 @@ export function usePlayerKeys(keys: PlayerKeys): void {
+@@ -168,11 +175,37 @@ export function usePlayerKeys(keys: PlayerKeys): void {
        if (!k().visible() && k().zap?.step) return zapStep(-sign);
        focusControls();
      };
@@ -74,7 +74,7 @@ index fcdf39f7d..4dc399938 100644
          [
            ...(root?.querySelectorAll<HTMLElement>('[data-name=play]') ?? []),
          ].find((el) => el.getClientRects().length);
-@@ -323,6 +356,9 @@ export function usePlayerKeys(keys: PlayerKeys): void {
+@@ -318,6 +351,9 @@ export function usePlayerKeys(keys: PlayerKeys): void {
          else if (!currentHost().back?.()) k().onBack();
        })
      );

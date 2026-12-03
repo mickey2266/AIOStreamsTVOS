@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/app/item/_components/backdrop.tsx b/packages/web/src/app/item/_components/backdrop.tsx
-index 494f76ddc..d6fbaa34d 100644
+index 494f76d..d6fbaa3 100644
 --- a/packages/web/src/app/item/_components/backdrop.tsx
 +++ b/packages/web/src/app/item/_components/backdrop.tsx
 @@ -5,6 +5,8 @@ import { useTrailersOn } from '@/features/trailers/preview';
@@ -43,7 +43,7 @@ index 494f76ddc..d6fbaa34d 100644
        data-ui="item-backdrop"
        data-band={band || undefined}
 diff --git a/packages/web/src/app/item/_components/trailer.tsx b/packages/web/src/app/item/_components/trailer.tsx
-index 77400d684..cdc149f05 100644
+index 77400d6..cdc149f 100644
 --- a/packages/web/src/app/item/_components/trailer.tsx
 +++ b/packages/web/src/app/item/_components/trailer.tsx
 @@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
@@ -66,7 +66,7 @@ index 77400d684..cdc149f05 100644
            >
              <div className="absolute inset-0 bg-gradient-to-r from-[--background] to-transparent rtl:bg-gradient-to-l" />
 diff --git a/packages/web/src/components/media/hero.tsx b/packages/web/src/components/media/hero.tsx
-index ed1492d5d..a2861b010 100644
+index ed1492d..a2861b0 100644
 --- a/packages/web/src/components/media/hero.tsx
 +++ b/packages/web/src/components/media/hero.tsx
 @@ -12,6 +12,10 @@ import { useSession } from '@/lib/jellyfin/session';
@@ -181,7 +181,7 @@ index ed1492d5d..a2861b010 100644
        </div>
        <Shade />
 diff --git a/packages/web/src/components/shell/art-wash.tsx b/packages/web/src/components/shell/art-wash.tsx
-index 7beb8a8cc..2b6bf7f11 100644
+index 7beb8a8..2b6bf7f 100644
 --- a/packages/web/src/components/shell/art-wash.tsx
 +++ b/packages/web/src/components/shell/art-wash.tsx
 @@ -2,23 +2,114 @@ import React from 'react';
@@ -311,10 +311,10 @@ index 7beb8a8cc..2b6bf7f11 100644
      <div
        data-ui="art-wash"
 diff --git a/packages/web/src/components/shell/layout.tsx b/packages/web/src/components/shell/layout.tsx
-index 300c7e71e..c72a27f70 100644
+index 30432e4..1af4a54 100644
 --- a/packages/web/src/components/shell/layout.tsx
 +++ b/packages/web/src/components/shell/layout.tsx
-@@ -73,6 +73,7 @@ import {
+@@ -75,6 +75,7 @@ import {
    setWashPaused,
    setWashVisible,
  } from '@/lib/artwork/background';
@@ -322,7 +322,7 @@ index 300c7e71e..c72a27f70 100644
  import { HistoryButtons } from './history-buttons';
  import { ConnectionNote } from './unreachable';
  import { Logo, onBar } from './nav/common';
-@@ -88,6 +89,8 @@ import { TOP_BAR_HEIGHT, TopTabs } from './nav/top-tabs';
+@@ -90,6 +91,8 @@ import { TOP_BAR_HEIGHT, TopTabs } from './nav/top-tabs';
   * transparent page shows nothing beneath it; the player hides it.
   */
  export function PageBackground({ router }: { router: AnyRouter }) {
@@ -331,7 +331,7 @@ index 300c7e71e..c72a27f70 100644
    const [pages] = useSetting(settings.theme.artBackground);
    const [glass] = useSetting(settings.theme.artGlass);
    const [surface] = useSetting(settings.theme.glassSurface);
-@@ -111,7 +114,9 @@ export function PageBackground({ router }: { router: AnyRouter }) {
+@@ -113,7 +116,9 @@ export function PageBackground({ router }: { router: AnyRouter }) {
        // The tallest the viewport gets: a browser's bars slide away mid-scroll before it grows to match.
        className="page-background pointer-events-none fixed inset-x-0 top-0 -z-10 h-screen bg-[--background]"
      >
@@ -343,18 +343,18 @@ index 300c7e71e..c72a27f70 100644
    );
  }
 diff --git a/packages/web/src/features/trailers/preview.tsx b/packages/web/src/features/trailers/preview.tsx
-index bb4d6e2a4..2fa7d06be 100644
+index e118a7d..fb52a16 100644
 --- a/packages/web/src/features/trailers/preview.tsx
 +++ b/packages/web/src/features/trailers/preview.tsx
-@@ -6,6 +6,7 @@ import { cn } from '@aiostreams/ui/core/styling';
- import { useSession } from '@/lib/jellyfin/session';
- import { useItem } from '@/lib/jellyfin/queries';
+@@ -10,6 +10,7 @@ import {
+   type PlaybackPrefs,
+ } from '@/lib/jellyfin/user-config';
  import { currentHost } from '@/lib/hosts';
 +import { appleTv } from '@/lib/hosts/shell/bridge';
  import { settings, useSetting, type TrailerSpot } from '@/lib/settings';
  import { usePageShown } from '@/lib/page-shown';
  import { usePlayback } from '@/lib/playback/session';
-@@ -218,6 +219,8 @@ function useVideoHole(box: Box | null, radius: number, soft: boolean) {
+@@ -222,6 +223,8 @@ function useVideoHole(box: Box | null, radius: number, soft: boolean) {
      /* eslint-enable lingui/no-unlocalized-strings */
      const mask = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
      for (const name of MASK) background.style.setProperty(name, mask);
@@ -363,7 +363,7 @@ index bb4d6e2a4..2fa7d06be 100644
      const html = document.documentElement;
      html.setAttribute('data-video-hole', '');
      return () => {
-@@ -230,6 +233,28 @@ function useVideoHole(box: Box | null, radius: number, soft: boolean) {
+@@ -234,6 +237,28 @@ function useVideoHole(box: Box | null, radius: number, soft: boolean) {
  /** How much of a soft trailer's height and width its bottom and start fade over. */
  const FADE = 0.5;
  
@@ -392,7 +392,7 @@ index bb4d6e2a4..2fa7d06be 100644
  /** Fades a soft trailer's hole at its bottom and start, for an element drawn over `frame`. */
  function fadeMask(frame: Box, hole: Box): React.CSSProperties {
    const rtl = pageRtl();
-@@ -255,6 +280,9 @@ function fadeMask(frame: Box, hole: Box): React.CSSProperties {
+@@ -259,6 +284,9 @@ function fadeMask(frame: Box, hole: Box): React.CSSProperties {
   * page beneath is cut away at once, which would bare its edges.
   */
  export function TrailerVeil({ shown }: { shown: boolean }) {
@@ -402,7 +402,7 @@ index bb4d6e2a4..2fa7d06be 100644
    return (
      <div
        className={cn(
-@@ -465,28 +493,45 @@ function PlayedPreview({
+@@ -474,28 +502,45 @@ function PlayedPreview({
      if (error) failed.current();
    }, [error, failed]);
  
@@ -470,7 +470,7 @@ index bb4d6e2a4..2fa7d06be 100644
    React.useEffect(
 diff --git a/packages/web/src/lib/hosts/shell/app-backdrop.ts b/packages/web/src/lib/hosts/shell/app-backdrop.ts
 new file mode 100644
-index 000000000..74754b031
+index 0000000..74754b0
 --- /dev/null
 +++ b/packages/web/src/lib/hosts/shell/app-backdrop.ts
 @@ -0,0 +1,348 @@

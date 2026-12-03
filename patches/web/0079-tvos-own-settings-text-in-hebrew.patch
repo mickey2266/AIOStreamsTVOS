@@ -1,8 +1,8 @@
 diff --git a/packages/web/src/lib/hosts/shell/tvos-text.ts b/packages/web/src/lib/hosts/shell/tvos-text.ts
-index 5789f9b73..0e29eb53f 100644
+index e98bcc1..793bbe0 100644
 --- a/packages/web/src/lib/hosts/shell/tvos-text.ts
 +++ b/packages/web/src/lib/hosts/shell/tvos-text.ts
-@@ -216,6 +216,32 @@ const TEXT = {
+@@ -208,6 +208,31 @@ const TEXT = {
      "toneMap.help": "Ramène les vidéos HDR10 masterisées plus lumineuses que votre téléviseur à sa luminosité maximale, afin que les hautes lumières gardent leurs détails au lieu d'être écrêtées. Choisissez la luminosité maximale que atteint votre téléviseur. Les vidéos Dolby Vision, HDR10+ et HLG, ainsi que celles déjà dans la limite de la luminosité maximale, restent inchangées. Une vidéo avec tone mapping n'a pas d'image dans l'image et lit le Dolby Digital Plus Atmos sans ses canaux de hauteur.",
      "toneMap.nits": "{n} nits",
    },
@@ -21,7 +21,6 @@ index 5789f9b73..0e29eb53f 100644
 +    "objectAudio.layoutLabel": "רמקולים",
 +    "objectAudio.layoutHelp": "הפריסה שעבורה מעובד השמע מבוסס האובייקטים. המקלט או מקרן הקול מתאימים אותה לרמקולים שמחוברים אליהם, ולכן יש לבחור 9.1.6 רק במערכת עם רמקולים רחבים ורמקולי גובה אמצעיים.",
 +    "objectAudio.layout714": "7.1.4, או פחות רמקולים",
-+    "subtitles.sizeSmaller": "קטן יותר",
 +    "subtitles.styledHelp": "כתוביות מעוצבות, הנפוצות באנימה, שומרות על הגופנים, הצבעים והמיקום שלהן, אלא אם אפשרות זו פועלת, ואז הן מוצגות כטקסט רגיל בסגנון שנבחר. כתוביות Blu-ray ו־DVD שומרות על המראה שלהן, בגודל שנבחר למעלה.",
 +    "upscaling.animeHelp": "משפר את הרזולוציה של אנימה עד 1080p לגודל המסך בזמן הניגון, עם רשתות הקווים של Anime4K, לקווים חדים יותר בסדרות ישנות וברזולוציה נמוכה. חל על כותרים שמסומנים כאנימה ודורש tvOS 26 ואילך. סרטוני HDR ו־Dolby Vision, סרטונים בערך בגודל המסך וערוצים חיים נשארים כפי שהם. נכבה מעצמו בסרטון ש־Apple TV לא מצליח לעמוד בקצב שלו. שינוי ההגדרה במהלך סרטון פותח אותו מחדש באותה נקודה.",
 +    "upscaling.otherLabel": "שיפור רזולוציה לווידאו אחר",

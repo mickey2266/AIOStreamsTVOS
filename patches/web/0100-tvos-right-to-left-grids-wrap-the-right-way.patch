@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/lib/input/focus.ts b/packages/web/src/lib/input/focus.ts
-index 1537541..ac349dd 100644
+index 6cd739a..4533c23 100644
 --- a/packages/web/src/lib/input/focus.ts
 +++ b/packages/web/src/lib/input/focus.ts
 @@ -617,8 +617,13 @@ function wrapped(from: HTMLElement, dir: Direction): HTMLElement | null {

@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/components/shell/page-stack.tsx b/packages/web/src/components/shell/page-stack.tsx
-index 64c3baf98..59687c72e 100644
+index 64c3baf..59687c7 100644
 --- a/packages/web/src/components/shell/page-stack.tsx
 +++ b/packages/web/src/components/shell/page-stack.tsx
 @@ -81,7 +81,13 @@ function settle(

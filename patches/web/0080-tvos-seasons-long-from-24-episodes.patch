@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/components/media/episodes.tsx b/packages/web/src/components/media/episodes.tsx
-index d0b337845..1172115bd 100644
+index d0b3378..1172115 100644
 --- a/packages/web/src/components/media/episodes.tsx
 +++ b/packages/web/src/components/media/episodes.tsx
 @@ -509,6 +509,11 @@ function EpisodeListItem({

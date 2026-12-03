@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/app/settings/browsing.tsx b/packages/web/src/app/settings/browsing.tsx
-index f9df7715e..6af78629e 100644
+index f9df771..6af7862 100644
 --- a/packages/web/src/app/settings/browsing.tsx
 +++ b/packages/web/src/app/settings/browsing.tsx
 @@ -11,12 +11,16 @@ import {
@@ -66,7 +66,7 @@ index f9df7715e..6af78629e 100644
          name="posters-and-grids"
          title={t`Posters and grids`}
 diff --git a/packages/web/src/components/shell/watch-next.tsx b/packages/web/src/components/shell/watch-next.tsx
-index c1b1ff4d6..8796eb282 100644
+index c1b1ff4..8796eb2 100644
 --- a/packages/web/src/components/shell/watch-next.tsx
 +++ b/packages/web/src/components/shell/watch-next.tsx
 @@ -2,7 +2,8 @@ import React from 'react';
@@ -105,10 +105,10 @@ index c1b1ff4d6..8796eb282 100644
    const { refetch: refetchNextUp } = nextUp;
    React.useEffect(() => {
 diff --git a/packages/web/src/lib/hosts/index.ts b/packages/web/src/lib/hosts/index.ts
-index 335e96d67..60a478ab0 100644
+index a74fac7..d047a87 100644
 --- a/packages/web/src/lib/hosts/index.ts
 +++ b/packages/web/src/lib/hosts/index.ts
-@@ -8,6 +8,7 @@ import { jellyfinDesktopHost } from './jellyfin-desktop';
+@@ -9,6 +9,7 @@ import { jellyfinDesktopHost } from './jellyfin-desktop';
  import { nativeShellHost } from './native-shell';
  import { shellHost } from './shell';
  import type { MediaKey } from './shell/bridge';
@@ -116,7 +116,7 @@ index 335e96d67..60a478ab0 100644
  import { tizenHost } from './tizen';
  import { keepScreenOn } from './wake-lock';
  import { webosHost } from './webos';
-@@ -34,6 +35,8 @@ export interface WatchNextItem {
+@@ -35,6 +36,8 @@ export interface WatchNextItem {
    description?: string;
    /** Landscape, which the row shows. */
    image?: string;
@@ -125,7 +125,7 @@ index 335e96d67..60a478ab0 100644
    positionMs: number;
    durationMs?: number;
    playedAt?: number;
-@@ -124,7 +127,12 @@ export interface Host {
+@@ -129,7 +132,12 @@ export interface Host {
     * Replaces what the system's row of what to watch next shows from this app; `merged` is the
     * home page's merge of Next Up into Continue Watching, as it renders (AIOStreamsTVOS).
     */
@@ -140,10 +140,10 @@ index 335e96d67..60a478ab0 100644
  
  const browserHost: Host = { name: 'browser', keepAwake: keepScreenOn };
 diff --git a/packages/web/src/lib/hosts/shell/android.ts b/packages/web/src/lib/hosts/shell/android.ts
-index aafad4127..4d0f3b4de 100644
+index 1b45632..10aaf8e 100644
 --- a/packages/web/src/lib/hosts/shell/android.ts
 +++ b/packages/web/src/lib/hosts/shell/android.ts
-@@ -105,12 +105,14 @@ const listen: NonNullable<Host['listen']> = ({ hearing, signal }) =>
+@@ -106,12 +106,14 @@ const listen: NonNullable<Host['listen']> = ({ hearing, signal }) =>
      bridge?.send({ type: 'voice-search' });
    });
  
@@ -160,10 +160,10 @@ index aafad4127..4d0f3b4de 100644
  
  /** Saves it and applies it to what plays next. */
 diff --git a/packages/web/src/lib/hosts/shell/tvos-text.ts b/packages/web/src/lib/hosts/shell/tvos-text.ts
-index 0e29eb53f..f3ff5ab79 100644
+index 793bbe0..bb889a3 100644
 --- a/packages/web/src/lib/hosts/shell/tvos-text.ts
 +++ b/packages/web/src/lib/hosts/shell/tvos-text.ts
-@@ -33,6 +33,11 @@ const TEXT = {
+@@ -32,6 +32,11 @@ const TEXT = {
      "toneMap.label": "HDR10 tone mapping",
      "toneMap.help": "Maps HDR10 videos mastered brighter than your TV down to its peak brightness, so highlights keep their detail instead of clipping. Choose the peak your TV reaches. Dolby Vision, HDR10+ and HLG videos, and videos already within the peak, stay as they are. A tone-mapped video has no picture-in-picture and plays Dolby Digital Plus Atmos without its heights.",
      "toneMap.nits": "{n} nits",
@@ -175,7 +175,7 @@ index 0e29eb53f..f3ff5ab79 100644
    },
    "ar": {
      "about.tvosApp": "تطبيق tvOS",
-@@ -59,6 +64,11 @@ const TEXT = {
+@@ -57,6 +62,11 @@ const TEXT = {
      "toneMap.label": "رسم نغمات HDR10",
      "toneMap.help": "يخفض سطوع فيديوهات HDR10 المُعدّة بسطوع أعلى من تلفزيونك إلى ذروة سطوعه، فتحتفظ المناطق الساطعة بتفاصيلها بدل أن تُقتطع. اختر الذروة التي يبلغها تلفزيونك. تبقى فيديوهات Dolby Vision وHDR10+ وHLG، والفيديوهات التي ضمن الذروة أصلًا، كما هي. لا تتوفر صورة داخل صورة مع الفيديو المعالَج، ويُشغَّل Dolby Digital Plus Atmos بدون الارتفاعات.",
      "toneMap.nits": "{n} nits",
@@ -187,7 +187,7 @@ index 0e29eb53f..f3ff5ab79 100644
    },
    "ca": {
      "about.tvosApp": "Aplicació de tvOS",
-@@ -85,6 +95,11 @@ const TEXT = {
+@@ -82,6 +92,11 @@ const TEXT = {
      "toneMap.label": "Mapatge de tons HDR10",
      "toneMap.help": "Adapta els vídeos HDR10 masteritzats amb més brillantor que el teu televisor a la brillantor màxima del televisor, perquè les llums altes conservin els detalls en lloc de retallar-se. Tria el màxim que assoleix el teu televisor. Els vídeos Dolby Vision, HDR10+ i HLG, i els que ja són dins del màxim, es queden tal com són. Un vídeo amb mapatge de tons no té imatge dins d'imatge i reprodueix Dolby Digital Plus Atmos sense els canals d'alçada.",
      "toneMap.nits": "{n} nits",
@@ -199,7 +199,7 @@ index 0e29eb53f..f3ff5ab79 100644
    },
    "de": {
      "about.tvosApp": "tvOS-App",
-@@ -111,6 +126,11 @@ const TEXT = {
+@@ -107,6 +122,11 @@ const TEXT = {
      "toneMap.label": "HDR10-Tone-Mapping",
      "toneMap.help": "Passt HDR10-Videos, die heller gemastert wurden als dein Fernseher darstellen kann, an dessen Spitzenhelligkeit an, damit Lichter ihre Details behalten, statt abgeschnitten zu werden. Wähle die Spitzenhelligkeit, die dein Fernseher erreicht. Dolby-Vision-, HDR10+- und HLG-Videos sowie Videos, die bereits innerhalb der Spitzenhelligkeit liegen, bleiben unverändert. Ein Video mit Tone-Mapping hat kein Bild-in-Bild und spielt Dolby Digital Plus Atmos ohne Höhenkanäle ab.",
      "toneMap.nits": "{n} nits",
@@ -211,7 +211,7 @@ index 0e29eb53f..f3ff5ab79 100644
    },
    "el": {
      "about.tvosApp": "Εφαρμογή tvOS",
-@@ -137,6 +157,11 @@ const TEXT = {
+@@ -132,6 +152,11 @@ const TEXT = {
      "toneMap.label": "Αντιστοίχιση τόνων HDR10",
      "toneMap.help": "Μειώνει τα βίντεο HDR10 που έχουν μαστερινγκ σε μεγαλύτερη φωτεινότητα από την τηλεόρασή σου στη μέγιστη φωτεινότητά της, ώστε τα φωτεινά σημεία να κρατούν τις λεπτομέρειές τους αντί να κόβονται. Επίλεξε τη μέγιστη φωτεινότητα της τηλεόρασής σου. Τα βίντεο Dolby Vision, HDR10+ και HLG, καθώς και τα βίντεο που είναι ήδη εντός αυτής, μένουν όπως είναι. Ένα βίντεο με αντιστοίχιση τόνων δεν έχει εικόνα μέσα σε εικόνα και παίζει το Dolby Digital Plus Atmos χωρίς τα ύψη.",
      "toneMap.nits": "{n} νιτ",
@@ -223,7 +223,7 @@ index 0e29eb53f..f3ff5ab79 100644
    },
    "es": {
      "about.tvosApp": "App de tvOS",
-@@ -163,6 +188,11 @@ const TEXT = {
+@@ -157,6 +182,11 @@ const TEXT = {
      "toneMap.label": "Mapeo de tonos HDR10",
      "toneMap.help": "Ajusta los videos HDR10 masterizados con más brillo que tu televisor al brillo máximo de este, para que las luces altas conserven su detalle en lugar de recortarse. Elige el brillo máximo que alcanza tu televisor. Los videos Dolby Vision, HDR10+ y HLG, y los que ya están dentro del brillo máximo, se quedan como están. Un video con mapeo de tonos no tiene imagen en imagen y reproduce Dolby Digital Plus Atmos sin sus alturas.",
      "toneMap.nits": "{n} nits",
@@ -235,7 +235,7 @@ index 0e29eb53f..f3ff5ab79 100644
    },
    "fi": {
      "about.tvosApp": "tvOS-sovellus",
-@@ -189,6 +219,11 @@ const TEXT = {
+@@ -182,6 +212,11 @@ const TEXT = {
      "toneMap.label": "HDR10-sävykartoitus",
      "toneMap.help": "Sovittaa HDR10-videot, jotka on masteroitu televisiotasi kirkkaammiksi, television huippukirkkauteen, jotta kirkkaat kohdat säilyttävät yksityiskohtansa eivätkä leikkaudu. Valitse huippu, jonka televisiosi saavuttaa. Dolby Vision-, HDR10+- ja HLG-videot sekä videot, jotka ovat jo huipun rajoissa, pysyvät ennallaan. Sävykartoitetulla videolla ei ole kuva kuvassa -toimintoa, ja se toistaa Dolby Digital Plus Atmosin ilman korkeuskanavia.",
      "toneMap.nits": "{n} nitiä",
@@ -247,7 +247,7 @@ index 0e29eb53f..f3ff5ab79 100644
    },
    "fr": {
      "about.tvosApp": "App tvOS",
-@@ -215,6 +250,11 @@ const TEXT = {
+@@ -207,6 +242,11 @@ const TEXT = {
      "toneMap.label": "Tone mapping HDR10",
      "toneMap.help": "Ramène les vidéos HDR10 masterisées plus lumineuses que votre téléviseur à sa luminosité maximale, afin que les hautes lumières gardent leurs détails au lieu d'être écrêtées. Choisissez la luminosité maximale que atteint votre téléviseur. Les vidéos Dolby Vision, HDR10+ et HLG, ainsi que celles déjà dans la limite de la luminosité maximale, restent inchangées. Une vidéo avec tone mapping n'a pas d'image dans l'image et lit le Dolby Digital Plus Atmos sans ses canaux de hauteur.",
      "toneMap.nits": "{n} nits",
@@ -259,7 +259,7 @@ index 0e29eb53f..f3ff5ab79 100644
    },
    "he": {
      "about.tvosApp": "אפליקציית tvOS",
-@@ -241,6 +281,11 @@ const TEXT = {
+@@ -232,6 +272,11 @@ const TEXT = {
      "toneMap.label": "מיפוי גוונים ל־HDR10",
      "toneMap.help": "מתאים סרטוני HDR10 שמוסטרו בהירים יותר מהטלוויזיה לבהירות השיא שלה, כך שהאזורים הבהירים שומרים על הפרטים במקום להישרף. יש לבחור את השיא שהטלוויזיה מגיעה אליו. סרטוני Dolby Vision,‏ HDR10+ ו־HLG, וסרטונים שכבר נמצאים בתוך השיא, נשארים כפי שהם. בסרטון עם מיפוי גוונים אין תמונה בתוך תמונה, ו־Dolby Digital Plus Atmos מתנגן בלי ערוצי הגובה.",
      "toneMap.nits": "{n} ניט",
@@ -271,7 +271,7 @@ index 0e29eb53f..f3ff5ab79 100644
    },
    "id": {
      "about.tvosApp": "Aplikasi tvOS",
-@@ -267,6 +312,11 @@ const TEXT = {
+@@ -257,6 +302,11 @@ const TEXT = {
      "toneMap.label": "Tone mapping HDR10",
      "toneMap.help": "Menurunkan video HDR10 yang dimaster lebih terang dari TV Anda ke kecerahan puncak TV, sehingga bagian terang tetap detail dan tidak terpotong. Pilih kecerahan puncak yang dicapai TV Anda. Video Dolby Vision, HDR10+, dan HLG, serta video yang sudah dalam batas puncak, tidak diubah. Video yang di-tone-map tidak mendukung picture-in-picture dan memutar Dolby Digital Plus Atmos tanpa kanal tinggi.",
      "toneMap.nits": "{n} nit",
@@ -283,7 +283,7 @@ index 0e29eb53f..f3ff5ab79 100644
    },
    "it": {
      "about.tvosApp": "App tvOS",
-@@ -293,6 +343,11 @@ const TEXT = {
+@@ -282,6 +332,11 @@ const TEXT = {
      "toneMap.label": "Tone mapping HDR10",
      "toneMap.help": "Adatta i video HDR10 masterizzati con una luminosità superiore a quella del tuo TV al picco di luminosità del TV, così le alte luci mantengono i dettagli invece di venire tagliate. Scegli il picco che raggiunge il tuo TV. I video Dolby Vision, HDR10+ e HLG, e quelli già entro il picco, restano invariati. Un video con tone mapping non ha picture-in-picture e riproduce Dolby Digital Plus Atmos senza i canali d'altezza.",
      "toneMap.nits": "{n} nit",
@@ -295,7 +295,7 @@ index 0e29eb53f..f3ff5ab79 100644
    },
    "ms": {
      "about.tvosApp": "Aplikasi tvOS",
-@@ -319,6 +374,11 @@ const TEXT = {
+@@ -307,6 +362,11 @@ const TEXT = {
      "toneMap.label": "Pemetaan ton HDR10",
      "toneMap.help": "Memetakan video HDR10 yang dimaster lebih cerah daripada TV anda kepada kecerahan puncaknya, supaya kawasan terang kekal berbutiran dan tidak terpotong. Pilih puncak yang dicapai TV anda. Video Dolby Vision, HDR10+ dan HLG, serta video yang sudah dalam had puncak, kekal seperti asal. Video yang dipetakan ton tiada Gambar dalam Gambar (PiP) dan memainkan Dolby Digital Plus Atmos tanpa ketinggiannya.",
      "toneMap.nits": "{n} nit",
@@ -307,7 +307,7 @@ index 0e29eb53f..f3ff5ab79 100644
    },
    "nb": {
      "about.tvosApp": "tvOS-app",
-@@ -345,6 +405,11 @@ const TEXT = {
+@@ -332,6 +392,11 @@ const TEXT = {
      "toneMap.label": "HDR10-tonekartlegging",
      "toneMap.help": "Tilpasser HDR10-videoer som er mastret lysere enn TV-en din til toppstyrken på TV-en, slik at høylys beholder detaljene i stedet for å klippes. Velg toppstyrken TV-en din klarer. Videoer i Dolby Vision, HDR10+ og HLG, og videoer som allerede ligger innenfor toppstyrken, forblir uendret. En tonekartlagt video har ikke bilde-i-bilde og spiller av Dolby Digital Plus Atmos uten høydekanalene.",
      "toneMap.nits": "{n} nits",
@@ -319,7 +319,7 @@ index 0e29eb53f..f3ff5ab79 100644
    },
    "nl": {
      "about.tvosApp": "tvOS-app",
-@@ -371,6 +436,11 @@ const TEXT = {
+@@ -357,6 +422,11 @@ const TEXT = {
      "toneMap.label": "HDR10-tone mapping",
      "toneMap.help": "Past HDR10-video's die helderder zijn gemasterd dan je tv aankan aan op de piekhelderheid van de tv, zodat hooglichten hun details behouden in plaats van weg te vallen. Kies de piek die je tv haalt. Dolby Vision-, HDR10+- en HLG-video's, en video's die al binnen de piek vallen, blijven ongewijzigd. Een video met tone mapping heeft geen beeld-in-beeld en speelt Dolby Digital Plus Atmos af zonder de hoogtekanalen.",
      "toneMap.nits": "{n} nits",
@@ -331,7 +331,7 @@ index 0e29eb53f..f3ff5ab79 100644
    },
    "pl": {
      "about.tvosApp": "Aplikacja tvOS",
-@@ -397,6 +467,11 @@ const TEXT = {
+@@ -382,6 +452,11 @@ const TEXT = {
      "toneMap.label": "Mapowanie tonów HDR10",
      "toneMap.help": "Mapuje wideo HDR10 przygotowane jaśniej, niż potrafi Twój telewizor, do jego jasności szczytowej, dzięki czemu światła zachowują szczegóły zamiast być ucinane. Wybierz jasność szczytową swojego telewizora. Wideo Dolby Vision, HDR10+ i HLG oraz wideo mieszczące się już w tej jasności pozostają bez zmian. Wideo z mapowaniem tonów nie ma obrazu w obrazie i odtwarza Dolby Digital Plus Atmos bez kanałów wysokości.",
      "toneMap.nits": "{n} nitów",
@@ -343,7 +343,7 @@ index 0e29eb53f..f3ff5ab79 100644
    },
    "pt": {
      "about.tvosApp": "App tvOS",
-@@ -423,6 +498,11 @@ const TEXT = {
+@@ -407,6 +482,11 @@ const TEXT = {
      "toneMap.label": "Mapeamento de tons HDR10",
      "toneMap.help": "Ajusta os vídeos HDR10 masterizados com mais brilho do que a sua TV ao brilho máximo desta, para que as luzes altas mantenham o detalhe em vez de serem cortadas. Escolha o brilho máximo que a sua TV atinge. Os vídeos Dolby Vision, HDR10+ e HLG, e os que já estão dentro do brilho máximo, ficam como estão. Um vídeo com mapeamento de tons não tem imagem na imagem e reproduz Dolby Digital Plus Atmos sem as alturas.",
      "toneMap.nits": "{n} nits",
@@ -355,7 +355,7 @@ index 0e29eb53f..f3ff5ab79 100644
    },
    "pt-BR": {
      "about.tvosApp": "App tvOS",
-@@ -449,6 +529,11 @@ const TEXT = {
+@@ -432,6 +512,11 @@ const TEXT = {
      "toneMap.label": "Mapeamento de tons HDR10",
      "toneMap.help": "Ajusta vídeos HDR10 masterizados com mais brilho do que sua TV ao brilho máximo dela, para que as luzes altas mantenham os detalhes em vez de serem cortadas. Escolha o brilho máximo que sua TV atinge. Vídeos Dolby Vision, HDR10+ e HLG, e os que já estão dentro do brilho máximo, permanecem como estão. Um vídeo com mapeamento de tons não tem picture-in-picture e reproduz Dolby Digital Plus Atmos sem as alturas.",
      "toneMap.nits": "{n} nits",
@@ -367,7 +367,7 @@ index 0e29eb53f..f3ff5ab79 100644
    },
    "ro": {
      "about.tvosApp": "Aplicația tvOS",
-@@ -475,6 +560,11 @@ const TEXT = {
+@@ -457,6 +542,11 @@ const TEXT = {
      "toneMap.label": "Mapare de tonuri HDR10",
      "toneMap.help": "Mapează videoclipurile HDR10 masterizate mai luminos decât televizorul tău la luminozitatea maximă a acestuia, astfel încât zonele luminoase își păstrează detaliile în loc să fie tăiate. Alege luminozitatea maximă a televizorului tău. Videoclipurile Dolby Vision, HDR10+ și HLG, precum și cele deja în limita acestei luminozități, rămân neschimbate. Un videoclip cu mapare de tonuri nu are imagine în imagine și redă Dolby Digital Plus Atmos fără canalele de înălțime.",
      "toneMap.nits": "{n} de niți",
@@ -379,7 +379,7 @@ index 0e29eb53f..f3ff5ab79 100644
    },
    "ru": {
      "about.tvosApp": "Приложение tvOS",
-@@ -501,6 +591,11 @@ const TEXT = {
+@@ -482,6 +572,11 @@ const TEXT = {
      "toneMap.label": "Тональное отображение HDR10",
      "toneMap.help": "Приводит видео HDR10, записанные ярче, чем может показать ваш телевизор, к его пиковой яркости, чтобы света сохраняли детали, а не обрезались. Выберите пиковую яркость вашего телевизора. Видео Dolby Vision, HDR10+ и HLG, а также видео в пределах этой яркости остаются без изменений. У видео с тональным отображением нет режима «картинка в картинке», а Dolby Digital Plus Atmos воспроизводится без каналов высоты.",
      "toneMap.nits": "{n} нит",
@@ -391,7 +391,7 @@ index 0e29eb53f..f3ff5ab79 100644
    },
    "sl": {
      "about.tvosApp": "Aplikacija tvOS",
-@@ -527,6 +622,11 @@ const TEXT = {
+@@ -507,6 +602,11 @@ const TEXT = {
      "toneMap.label": "Preslikava tonov HDR10",
      "toneMap.help": "Videe HDR10, masterirane svetleje od vašega televizorja, preslika na njegovo najvišjo svetlost, da svetle točke ohranijo podrobnosti in se ne porežejo. Izberite najvišjo svetlost svojega televizorja. Videi Dolby Vision, HDR10+ in HLG ter videi, ki so že znotraj te svetlosti, ostanejo nespremenjeni. Video s preslikavo tonov nima slike v sliki in predvaja Dolby Digital Plus Atmos brez višinskih kanalov.",
      "toneMap.nits": "{n} nitov",
@@ -403,7 +403,7 @@ index 0e29eb53f..f3ff5ab79 100644
    },
    "sv": {
      "about.tvosApp": "tvOS-app",
-@@ -553,6 +653,11 @@ const TEXT = {
+@@ -532,6 +632,11 @@ const TEXT = {
      "toneMap.label": "HDR10-tonmappning",
      "toneMap.help": "Anpassar HDR10-videor som är masterade ljusare än din tv till tv:ns toppljusstyrka, så att högdagrar behåller sina detaljer i stället för att klippas. Välj den toppnivå som din tv klarar. Videor i Dolby Vision, HDR10+ och HLG, och videor som redan ligger inom toppnivån, lämnas oförändrade. En tonmappad video har ingen bild-i-bild och spelar upp Dolby Digital Plus Atmos utan höjdkanalerna.",
      "toneMap.nits": "{n} nits",
@@ -415,7 +415,7 @@ index 0e29eb53f..f3ff5ab79 100644
    },
    "tr": {
      "about.tvosApp": "tvOS uygulaması",
-@@ -579,6 +684,11 @@ const TEXT = {
+@@ -557,6 +662,11 @@ const TEXT = {
      "toneMap.label": "HDR10 ton eşleme",
      "toneMap.help": "TV'nizden daha parlak hazırlanmış HDR10 videolarını TV'nizin tepe parlaklığına indirir; böylece parlak alanlar kırpılmak yerine ayrıntısını korur. TV'nizin ulaştığı tepe değerini seçin. Dolby Vision, HDR10+ ve HLG videolar ile zaten tepe değerin içindeki videolar olduğu gibi kalır. Ton eşlenmiş videoda küçük pencere (PiP) olmaz ve Dolby Digital Plus Atmos yükseklikler olmadan oynatılır.",
      "toneMap.nits": "{n} nit",
@@ -427,7 +427,7 @@ index 0e29eb53f..f3ff5ab79 100644
    },
    "zh-Hans": {
      "about.tvosApp": "tvOS 应用",
-@@ -605,6 +715,11 @@ const TEXT = {
+@@ -582,6 +692,11 @@ const TEXT = {
      "toneMap.label": "HDR10 色调映射",
      "toneMap.help": "将母带亮度高于你电视的 HDR10 视频映射到电视的峰值亮度，使高光保留细节而不是被截断。请选择你的电视能达到的峰值。Dolby Vision、HDR10+ 和 HLG 视频，以及已在峰值范围内的视频保持不变。经过色调映射的视频不支持画中画，播放 Dolby Digital Plus Atmos 时也没有高度声道。",
      "toneMap.nits": "{n} nits",
@@ -440,10 +440,10 @@ index 0e29eb53f..f3ff5ab79 100644
  } as const;
  /* eslint-enable lingui/no-unlocalized-strings */
 diff --git a/packages/web/src/lib/settings/index.ts b/packages/web/src/lib/settings/index.ts
-index 2d6e7360f..b81a1b88c 100644
+index 6acba88..6d8f548 100644
 --- a/packages/web/src/lib/settings/index.ts
 +++ b/packages/web/src/lib/settings/index.ts
-@@ -220,6 +220,13 @@ export const HDR_TONE_MAPS = [
+@@ -226,6 +226,13 @@ export const HDR_TONE_MAPS = [
  ] as const;
  export type HdrToneMap = (typeof HDR_TONE_MAPS)[number];
  
@@ -457,7 +457,7 @@ index 2d6e7360f..b81a1b88c 100644
  /** What plays versions inside the Android app. */
  /** `auto` is the browser's own player in a browser. */
  export const PLAYER_ENGINES = [
-@@ -434,6 +441,12 @@ export const settings = {
+@@ -457,6 +464,12 @@ export const settings = {
        }
      ),
      mergeNextUp: syncedFlag('mergeNextUp'),

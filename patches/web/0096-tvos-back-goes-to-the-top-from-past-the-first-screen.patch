@@ -61,7 +61,7 @@ index e200de1..6f68e4e 100644
        tabIndex={0}
        data-focus="own"
 diff --git a/packages/web/src/lib/input/focus.ts b/packages/web/src/lib/input/focus.ts
-index e14e82e..6ca8fea 100644
+index a2f709b..4cfdeb9 100644
 --- a/packages/web/src/lib/input/focus.ts
 +++ b/packages/web/src/lib/input/focus.ts
 @@ -1,4 +1,4 @@

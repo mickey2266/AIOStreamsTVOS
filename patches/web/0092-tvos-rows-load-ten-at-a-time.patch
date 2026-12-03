@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/components/media/items-row.tsx b/packages/web/src/components/media/items-row.tsx
-index 0c943b7a6..ca5148adc 100644
+index 0c943b7..ca5148a 100644
 --- a/packages/web/src/components/media/items-row.tsx
 +++ b/packages/web/src/components/media/items-row.tsx
 @@ -6,6 +6,7 @@ import { cardImages, cardShape, animatedPosterOf } from '@/lib/artwork/urls';

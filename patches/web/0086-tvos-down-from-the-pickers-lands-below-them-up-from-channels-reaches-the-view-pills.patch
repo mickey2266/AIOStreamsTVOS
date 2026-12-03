@@ -1,8 +1,8 @@
 diff --git a/packages/web/src/app/live-tv/page.tsx b/packages/web/src/app/live-tv/page.tsx
-index 3f29ebe19..209cdaaef 100644
+index 42821c8..8ebd08e 100644
 --- a/packages/web/src/app/live-tv/page.tsx
 +++ b/packages/web/src/app/live-tv/page.tsx
-@@ -294,6 +294,8 @@ export function LiveTvPage({
+@@ -303,6 +303,8 @@ export function LiveTvPage({
    // focused on the way would pick instead.
    const leaveUp = () => {
      const target =
@@ -12,10 +12,10 @@ index 3f29ebe19..209cdaaef 100644
        find('[data-ui=live-group-picker]');
      if (target) focusOn(target);
 diff --git a/packages/web/src/lib/input/focus.ts b/packages/web/src/lib/input/focus.ts
-index 46913e4d1..4c36b4030 100644
+index 10ebafc..1b1f1a1 100644
 --- a/packages/web/src/lib/input/focus.ts
 +++ b/packages/web/src/lib/input/focus.ts
-@@ -725,6 +725,41 @@ function pillsAbove(
+@@ -746,6 +746,41 @@ function pillsAbove(
    );
  }
  
@@ -55,9 +55,9 @@ index 46913e4d1..4c36b4030 100644
 +}
 +
  function enterAt(box: HTMLElement): HTMLElement | null {
-   const named = box.querySelector<HTMLElement>(box.dataset.navEnter!);
-   return named && canFocus(named) ? named : null;
-@@ -957,7 +992,7 @@ export function move(dir: Direction): boolean {
+   const named = box.querySelectorAll<HTMLElement>(box.dataset.navEnter!);
+   return [...named].find((el) => canFocus(el)) ?? null;
+@@ -979,7 +1014,7 @@ export function move(dir: Direction): boolean {
    const pageStart =
      downBox && startOf(downBox.closest('[data-page]') ?? document);
    if (downBox && pageStart && !downBox.contains(pageStart)) {

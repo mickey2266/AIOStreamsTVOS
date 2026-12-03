@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/lib/artwork/drawn.ts b/packages/web/src/lib/artwork/drawn.ts
-index cf184d58d..210f963b7 100644
+index cf184d5..210f963 100644
 --- a/packages/web/src/lib/artwork/drawn.ts
 +++ b/packages/web/src/lib/artwork/drawn.ts
 @@ -40,6 +40,11 @@ let drawnBytes = 0;
@@ -15,7 +15,7 @@ index cf184d58d..210f963b7 100644
    const src = newest.get(artworkKey(url));
    const entry = src ? drawn.get(src) : undefined;
 diff --git a/packages/web/src/lib/artwork/shrink.ts b/packages/web/src/lib/artwork/shrink.ts
-index e16a28a31..7af5fd780 100644
+index e16a28a..7af5fd7 100644
 --- a/packages/web/src/lib/artwork/shrink.ts
 +++ b/packages/web/src/lib/artwork/shrink.ts
 @@ -5,7 +5,14 @@

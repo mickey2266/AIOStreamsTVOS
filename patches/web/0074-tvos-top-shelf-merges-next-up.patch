@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/components/shell/watch-next.tsx b/packages/web/src/components/shell/watch-next.tsx
-index 56089715d..c1b1ff4d6 100644
+index 5608971..c1b1ff4 100644
 --- a/packages/web/src/components/shell/watch-next.tsx
 +++ b/packages/web/src/components/shell/watch-next.tsx
 @@ -10,6 +10,7 @@ import {
@@ -28,10 +28,10 @@ index 56089715d..c1b1ff4d6 100644
    const { refetch: refetchNextUp } = nextUp;
    React.useEffect(() => {
 diff --git a/packages/web/src/lib/hosts/index.ts b/packages/web/src/lib/hosts/index.ts
-index f7a92d495..335e96d67 100644
+index 8d161fc..a74fac7 100644
 --- a/packages/web/src/lib/hosts/index.ts
 +++ b/packages/web/src/lib/hosts/index.ts
-@@ -120,8 +120,11 @@ export interface Host {
+@@ -125,8 +125,11 @@ export interface Host {
    }): Promise<string | null>;
    /** Saves a file the page made, for a web view that drops download links. */
    saveFile?(name: string, type: string, text: string): void;
@@ -46,7 +46,7 @@ index f7a92d495..335e96d67 100644
  
  const browserHost: Host = { name: 'browser', keepAwake: keepScreenOn };
 diff --git a/packages/web/src/lib/hosts/shell/android.ts b/packages/web/src/lib/hosts/shell/android.ts
-index 8b5f16f13..aafad4127 100644
+index 0d9cd21..1b45632 100644
 --- a/packages/web/src/lib/hosts/shell/android.ts
 +++ b/packages/web/src/lib/hosts/shell/android.ts
 @@ -3,7 +3,7 @@ import { toast } from 'sonner';
@@ -56,9 +56,9 @@ index 8b5f16f13..aafad4127 100644
 -import { appBridge, ask } from './bridge';
 +import { appBridge, appleTv, ask } from './bridge';
  import { shellDownloads } from './downloads';
+ import { shellStreams } from './streams';
  import { appEngine, setEngine, shellFeatures } from './player';
- import { resolveYouTube } from './youtube';
-@@ -105,8 +105,13 @@ const listen: NonNullable<Host['listen']> = ({ hearing, signal }) =>
+@@ -106,8 +106,13 @@ const listen: NonNullable<Host['listen']> = ({ hearing, signal }) =>
      bridge?.send({ type: 'voice-search' });
    });
  

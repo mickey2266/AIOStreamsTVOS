@@ -1,6 +1,6 @@
 diff --git a/packages/web/src/app/test-video/page.tsx b/packages/web/src/app/test-video/page.tsx
 new file mode 100644
-index 00000000..eddd365e
+index 0000000..0359330
 --- /dev/null
 +++ b/packages/web/src/app/test-video/page.tsx
 @@ -0,0 +1,164 @@
@@ -169,10 +169,10 @@ index 00000000..eddd365e
 +  );
 +}
 diff --git a/packages/web/src/lib/app-links.ts b/packages/web/src/lib/app-links.ts
-index 94579d10..6bd5be9a 100644
+index 4cfb2c4..7a150e0 100644
 --- a/packages/web/src/lib/app-links.ts
 +++ b/packages/web/src/lib/app-links.ts
-@@ -76,6 +76,11 @@ export function parseAppLink(raw: string): AppLink | null {
+@@ -78,6 +78,11 @@ export function parseAppLink(raw: string): AppLink | null {
      }
      case 'search':
        return { kind: 'route', path: to.search(param(query, 'q') ?? undefined) };
@@ -181,27 +181,27 @@ index 94579d10..6bd5be9a 100644
 +      const url = param(query, 'url');
 +      return isAddress(url) ? { kind: 'route', path: to.testVideo(url) } : null;
 +    }
-     case 'party': {
-       const invite = parseInvite(raw);
-       return invite ? { kind: 'party', invite } : null;
+     case 'open': {
+       const url = param(query, 'url');
+       const start = Number(param(query, 'start'));
 diff --git a/packages/web/src/lib/paths.ts b/packages/web/src/lib/paths.ts
-index 822ae24c..3cbaa9ff 100644
+index a76e229..5cbcce7 100644
 --- a/packages/web/src/lib/paths.ts
 +++ b/packages/web/src/lib/paths.ts
-@@ -43,6 +43,8 @@ export const to = {
+@@ -52,6 +52,8 @@ export const to = {
      `/play/${itemId}?source=${sourceId}${startMs ? `&start=${Math.round(startMs)}` : ''}${playlist ? `&playlist=${playlist}` : ''}`,
    trailer: (itemId: string, index = 0) =>
      `/play/trailer/${itemId}${index ? `?trailer=${index}` : ''}`,
 +  testVideo: (url: string) =>
 +    `/play/test-video?url=${encodeURIComponent(url)}`,
- };
- 
- /** An episode has no page of its own; it opens its show at its season. */
+   /** A pasted address, magnet or info hash, played outside any title. */
+   link: (
+     text: string,
 diff --git a/packages/web/src/router.tsx b/packages/web/src/router.tsx
-index e93e049e..2d1e6ad3 100644
+index af1de80..e997987 100644
 --- a/packages/web/src/router.tsx
 +++ b/packages/web/src/router.tsx
-@@ -25,6 +25,7 @@ import { DownloadsPage } from './app/downloads/page';
+@@ -27,6 +27,7 @@ import { DownloadsPage } from './app/downloads/page';
  import { openPlayback } from './lib/playback/session';
  import { endNowPlaying } from './lib/playback/now-playing';
  import { TrailerPage } from './app/trailer/page';
@@ -209,7 +209,7 @@ index e93e049e..2d1e6ad3 100644
  import { Button } from '@aiostreams/ui/button';
  import { LuffyError } from '@aiostreams/ui/shared/luffy-error';
  import { SettingsPage } from './app/settings/page';
-@@ -227,6 +228,23 @@ const trailerRoute = createRoute({
+@@ -217,6 +218,23 @@ const trailerRoute = createRoute({
    component: TrailerRouteView,
  });
  
@@ -233,11 +233,11 @@ index e93e049e..2d1e6ad3 100644
  function TrailerRouteView(): React.ReactElement {
    const { itemId } = trailerRoute.useParams();
    const { trailer } = trailerRoute.useSearch();
-@@ -264,6 +282,7 @@ const routeTree = rootRoute.addChildren([
+@@ -275,6 +293,7 @@ const routeTree = rootRoute.addChildren([
      personRoute,
      playRoute,
      trailerRoute,
 +    testVideoRoute,
+     linkRoute,
    ]),
  ]);
- 

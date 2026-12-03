@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/app/settings/subtitles.tsx b/packages/web/src/app/settings/subtitles.tsx
-index 4d60e115f..bfce60092 100644
+index 019c117..8bafed4 100644
 --- a/packages/web/src/app/settings/subtitles.tsx
 +++ b/packages/web/src/app/settings/subtitles.tsx
 @@ -26,6 +26,7 @@ import {
@@ -29,11 +29,11 @@ index 4d60e115f..bfce60092 100644
          <Switch
            side="right"
            label={t`Apply to styled subtitles too`}
--          help={t`Styled subtitles, common in anime, keep their own fonts and colours unless this is on. Blu-ray and DVD subtitles always keep their look and size. Only in the desktop app.`}
+-          help={t`Styled subtitles, common in anime, keep their own fonts and colours unless this is on. Blu-ray and DVD subtitles always keep their look and never grow past their own size. Only in the desktop app.`}
 +          help={
 +            appleTv()
 +              ? TVOS_STYLED_HELP
-+              : t`Styled subtitles, common in anime, keep their own fonts and colours unless this is on. Blu-ray and DVD subtitles always keep their look and size. Only in the desktop app.`
++              : t`Styled subtitles, common in anime, keep their own fonts and colours unless this is on. Blu-ray and DVD subtitles always keep their look and never grow past their own size. Only in the desktop app.`
 +          }
            value={overrideStyled}
            onValueChange={setOverrideStyled}

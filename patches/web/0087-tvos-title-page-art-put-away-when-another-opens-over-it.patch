@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/app/item/_components/backdrop.tsx b/packages/web/src/app/item/_components/backdrop.tsx
-index d6fbaa34d..cef692403 100644
+index d6fbaa3..cef6924 100644
 --- a/packages/web/src/app/item/_components/backdrop.tsx
 +++ b/packages/web/src/app/item/_components/backdrop.tsx
 @@ -7,6 +7,7 @@ import { DrawnWash } from '@/components/drawn-wash';

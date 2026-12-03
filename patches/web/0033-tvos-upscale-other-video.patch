@@ -1,8 +1,8 @@
 diff --git a/packages/web/src/app/settings/player.tsx b/packages/web/src/app/settings/player.tsx
-index 34ce75a09..81dc1cc5a 100644
+index 986d35b..d0014fd 100644
 --- a/packages/web/src/app/settings/player.tsx
 +++ b/packages/web/src/app/settings/player.tsx
-@@ -487,6 +487,7 @@ function VideoCard() {
+@@ -481,6 +481,7 @@ function VideoCard() {
            onValueChange={setUpscaling}
          />
        )}
@@ -10,7 +10,7 @@ index 34ce75a09..81dc1cc5a 100644
        {info?.superResolution && (
          <Switch
            side="right"
-@@ -554,6 +555,23 @@ function VideoCard() {
+@@ -548,6 +549,23 @@ function VideoCard() {
    );
  }
  
@@ -35,7 +35,7 @@ index 34ce75a09..81dc1cc5a 100644
    ({
      mpv: {
 diff --git a/packages/web/src/lib/playback/upscaling.ts b/packages/web/src/lib/playback/upscaling.ts
-index 8ae6a20c0..16f93ee7f 100644
+index 8ae6a20..16f93ee 100644
 --- a/packages/web/src/lib/playback/upscaling.ts
 +++ b/packages/web/src/lib/playback/upscaling.ts
 @@ -1,6 +1,7 @@
@@ -64,10 +64,10 @@ index 8ae6a20c0..16f93ee7f 100644
  export function pickUpscaling(on: boolean): void {
    picked = on;
 diff --git a/packages/web/src/lib/settings/index.ts b/packages/web/src/lib/settings/index.ts
-index 73f25b7f9..60b98652b 100644
+index 4407aed..af6b518 100644
 --- a/packages/web/src/lib/settings/index.ts
 +++ b/packages/web/src/lib/settings/index.ts
-@@ -689,6 +689,8 @@ export const settings = {
+@@ -761,6 +761,8 @@ export const settings = {
      ),
      gpuSubtitles: device<boolean>('aiostreams-web-video-gpu-subtitles', true),
      upscaling: device<boolean>('aiostreams-web-video-upscaling', false),

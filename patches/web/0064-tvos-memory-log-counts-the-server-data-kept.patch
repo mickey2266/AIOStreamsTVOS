@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/main.tsx b/packages/web/src/main.tsx
-index 42c73322b..6e0757de0 100644
+index 42c7332..6e0757d 100644
 --- a/packages/web/src/main.tsx
 +++ b/packages/web/src/main.tsx
 @@ -34,6 +34,54 @@ const queryClient = new QueryClient({

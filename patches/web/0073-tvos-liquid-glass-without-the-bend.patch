@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/app/settings/theme.tsx b/packages/web/src/app/settings/theme.tsx
-index f71d23f71..bdc3d6033 100644
+index e54e44d..76509db 100644
 --- a/packages/web/src/app/settings/theme.tsx
 +++ b/packages/web/src/app/settings/theme.tsx
 @@ -22,7 +22,7 @@ import {
@@ -11,7 +11,7 @@ index f71d23f71..bdc3d6033 100644
  import { useServerInfo } from '@/lib/jellyfin/server-info';
  import { currentHost } from '@/lib/hosts';
  import { focusOn, keyboardFocus } from '@/lib/input';
-@@ -194,11 +194,13 @@ export function ThemeSection() {
+@@ -190,11 +190,13 @@ export function ThemeSection() {
            options={[
              { value: 'solid', label: t`Solid` },
              { value: 'frosted', label: t`Frosted glass` },
@@ -28,7 +28,7 @@ index f71d23f71..bdc3d6033 100644
          />
          {artBackground.length > 0 && surface !== 'solid' && (
 diff --git a/packages/web/src/components/shell/glass-surface.tsx b/packages/web/src/components/shell/glass-surface.tsx
-index 577cebac7..a872e4214 100644
+index 577ceba..a872e42 100644
 --- a/packages/web/src/components/shell/glass-surface.tsx
 +++ b/packages/web/src/components/shell/glass-surface.tsx
 @@ -1,5 +1,6 @@
@@ -74,10 +74,10 @@ index 577cebac7..a872e4214 100644
        style={
          map ? { ...style, backdropFilter: `blur(2px) url(#${id})` } : style
 diff --git a/packages/web/src/styles.css b/packages/web/src/styles.css
-index 0b15b968d..1bdf6ff08 100644
+index 44d50a3..51e723c 100644
 --- a/packages/web/src/styles.css
 +++ b/packages/web/src/styles.css
-@@ -480,6 +480,34 @@ html[data-art-wash][data-art-glass='liquid']:not(.playing)
+@@ -509,6 +509,34 @@ html[data-art-wash][data-art-glass='liquid']:not(.playing)
      inset -12px -12px 24px -16px rgb(0 0 0 / 0.32),
      0 12px 32px -12px rgb(0 0 0 / 0.6);
  }

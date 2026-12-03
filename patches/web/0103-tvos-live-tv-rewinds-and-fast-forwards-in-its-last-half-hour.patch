@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/features/player/controls.tsx b/packages/web/src/features/player/controls.tsx
-index 93af2f259..4b6a7e8f1 100644
+index 10da74b..706bb17 100644
 --- a/packages/web/src/features/player/controls.tsx
 +++ b/packages/web/src/features/player/controls.tsx
 @@ -19,6 +19,7 @@ import { cn } from '@aiostreams/ui/core/styling';
@@ -13,7 +13,7 @@ index 93af2f259..4b6a7e8f1 100644
 @@ -72,6 +73,7 @@ import { createLive, useLive, type LiveWriter } from '@/lib/live-value';
  const IDLE_MS = 5000;
  const BRIEF_IDLE_MS = 1500;
- const NO_SEGMENTS: Segment[] = [];
+ export const NO_SEGMENTS: Segment[] = [];
 +const NO_CHAPTERS: Chapter[] = [];
  
  /** Presses closer than this are a held key's repeats. */
@@ -116,7 +116,7 @@ index 93af2f259..4b6a7e8f1 100644
          ) : (
            <>
 diff --git a/packages/web/src/features/player/live.tsx b/packages/web/src/features/player/live.tsx
-index d8cb0b5cd..954cd2d7a 100644
+index d8cb0b5..954cd2d 100644
 --- a/packages/web/src/features/player/live.tsx
 +++ b/packages/web/src/features/player/live.tsx
 @@ -19,6 +19,7 @@ import { party } from '@/lib/party/party';
@@ -211,7 +211,7 @@ index d8cb0b5cd..954cd2d7a 100644
    );
  }
 diff --git a/packages/web/src/features/player/scrub-strip.tsx b/packages/web/src/features/player/scrub-strip.tsx
-index 6b84a767a..89b505dbd 100644
+index 6b84a76..89b505d 100644
 --- a/packages/web/src/features/player/scrub-strip.tsx
 +++ b/packages/web/src/features/player/scrub-strip.tsx
 @@ -15,11 +15,16 @@ export function ScrubStrip({
@@ -253,7 +253,7 @@ index 6b84a767a..89b505dbd 100644
              </div>
            );
 diff --git a/packages/web/src/features/player/seek-bar.tsx b/packages/web/src/features/player/seek-bar.tsx
-index 96bbc1313..379efc6d7 100644
+index 96bbc13..379efc6 100644
 --- a/packages/web/src/features/player/seek-bar.tsx
 +++ b/packages/web/src/features/player/seek-bar.tsx
 @@ -19,6 +19,8 @@ export const arrowDirection = (key: string) =>
@@ -351,10 +351,10 @@ index 96bbc1313..379efc6d7 100644
            )}
          </div>
 diff --git a/packages/web/src/lib/hosts/shell/bridge.ts b/packages/web/src/lib/hosts/shell/bridge.ts
-index ed78ca23e..b03c21a1c 100644
+index c6b0bf4..b7c5b7b 100644
 --- a/packages/web/src/lib/hosts/shell/bridge.ts
 +++ b/packages/web/src/lib/hosts/shell/bridge.ts
-@@ -48,6 +48,8 @@ export type ShellMessage =
+@@ -54,6 +54,8 @@ export type ShellMessage =
        subtitle?: string | null;
        fullscreen?: boolean;
        passthrough?: boolean;
@@ -364,7 +364,7 @@ index ed78ca23e..b03c21a1c 100644
      }
    | { type: 'player-tracks'; tracks: AppTrack[]; external?: boolean }
 diff --git a/packages/web/src/lib/hosts/shell/player.ts b/packages/web/src/lib/hosts/shell/player.ts
-index ce80e71a5..4502ad348 100644
+index ce80e71..4502ad3 100644
 --- a/packages/web/src/lib/hosts/shell/player.ts
 +++ b/packages/web/src/lib/hosts/shell/player.ts
 @@ -233,6 +233,11 @@ export const appEngine: EngineFactory = (emit, { launched }) => {
@@ -390,7 +390,7 @@ index ce80e71a5..4502ad348 100644
        external || appBridge()?.platform !== 'android'
          ? undefined
 diff --git a/packages/web/src/lib/playback/controller.ts b/packages/web/src/lib/playback/controller.ts
-index 5912d613f..0b3e84223 100644
+index 88821a9..b6ff8a4 100644
 --- a/packages/web/src/lib/playback/controller.ts
 +++ b/packages/web/src/lib/playback/controller.ts
 @@ -7,7 +7,7 @@ import type { SubtitleStyle, VideoFit } from '@/lib/settings';
@@ -402,7 +402,7 @@ index 5912d613f..0b3e84223 100644
  import type { Open, ThumbnailFeed } from './thumbnails';
  import type { PlannedSkip, StatsRow, VideoFrame } from './engine';
  import type { PlaybackPrefs } from '@/lib/jellyfin/user-config';
-@@ -55,6 +55,11 @@ export interface PlayerState {
+@@ -56,6 +56,11 @@ export interface PlayerState {
    stream?: { playSessionId: string | null; liveStreamId?: string };
    /** In the engine's own picture-in-picture window, not on the page. */
    pictureInPicture?: boolean;
@@ -415,7 +415,7 @@ index 5912d613f..0b3e84223 100644
  
  /** What some players add to what a browser's video can do. */
 diff --git a/packages/web/src/lib/playback/engine.ts b/packages/web/src/lib/playback/engine.ts
-index 29010aa14..649b6b724 100644
+index 29010aa..649b6b7 100644
 --- a/packages/web/src/lib/playback/engine.ts
 +++ b/packages/web/src/lib/playback/engine.ts
 @@ -88,6 +88,7 @@ export type EngineState = Partial<
@@ -436,10 +436,10 @@ index 29010aa14..649b6b724 100644
    skipAhead?(skips: PlannedSkip[]): void;
    setStyle?(style: EngineStyle): void;
 diff --git a/packages/web/src/lib/playback/use-player.ts b/packages/web/src/lib/playback/use-player.ts
-index 169e8cc34..a2b44df43 100644
+index 1cc1a4c..015e6b7 100644
 --- a/packages/web/src/lib/playback/use-player.ts
 +++ b/packages/web/src/lib/playback/use-player.ts
-@@ -489,11 +489,13 @@ export function usePlayer(
+@@ -510,11 +510,13 @@ export function usePlayer(
    React.useEffect(() => {
      const read = engine.thumbnails;
      // A live stream has no seek bar, and opening it again can take the
@@ -455,7 +455,7 @@ index 169e8cc34..a2b44df43 100644
        opts.thumbnails === false
      )
        return;
-@@ -610,6 +612,14 @@ export function usePlayer(
+@@ -634,6 +636,14 @@ export function usePlayer(
      sound: engine.sound,
      fit: engine.fits,
      retry,

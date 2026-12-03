@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/app/favourites/page.tsx b/packages/web/src/app/favourites/page.tsx
-index c429df2f6..b27c6f361 100644
+index c429df2..b27c6f3 100644
 --- a/packages/web/src/app/favourites/page.tsx
 +++ b/packages/web/src/app/favourites/page.tsx
 @@ -88,6 +88,8 @@ export function FavouritesPage({ kind }: { kind?: string }) {

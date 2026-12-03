@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/lib/hosts/shell/app-backdrop.ts b/packages/web/src/lib/hosts/shell/app-backdrop.ts
-index 1188b2bb8..63e47358a 100644
+index 1188b2b..63e4735 100644
 --- a/packages/web/src/lib/hosts/shell/app-backdrop.ts
 +++ b/packages/web/src/lib/hosts/shell/app-backdrop.ts
 @@ -130,6 +130,22 @@ export function useAppBackdrop(

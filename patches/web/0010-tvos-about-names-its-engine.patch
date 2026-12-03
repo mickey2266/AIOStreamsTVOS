@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/app/settings/about.tsx b/packages/web/src/app/settings/about.tsx
-index e41938f9..8a1d3e89 100644
+index 0e7b0ea..2afae1c 100644
 --- a/packages/web/src/app/settings/about.tsx
 +++ b/packages/web/src/app/settings/about.tsx
 @@ -9,6 +9,7 @@ import { chooseUsageStats, usageStatsOffered } from '@/lib/usage-stats';
@@ -24,7 +24,7 @@ index e41938f9..8a1d3e89 100644
              shell.app,
            ],
            ...(shell.player && !shell.mpv
-@@ -167,7 +173,8 @@ function credits(
+@@ -164,7 +170,8 @@ function credits(
        help: t`The API this app speaks.`,
        url: 'https://jellyfin.org',
      },
@@ -34,7 +34,7 @@ index e41938f9..8a1d3e89 100644
        ? [
            { name: 'mpv', help: t`Plays the video.`, url: 'https://mpv.io' },
            {
-@@ -188,3 +195,57 @@ function credits(
+@@ -185,3 +192,57 @@ function credits(
        : []),
    ];
  }
