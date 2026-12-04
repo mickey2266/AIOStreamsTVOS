@@ -25,7 +25,7 @@ lasts 7 days, with a paid developer account a year.
   Apple TV sideloader that reads AltStore-format sources (FlareStore, for one). It lists every
   release and offers each new one as an update. AltStore and SideStore can add it too, but neither
   installs to an Apple TV.
-- **By hand**: download the `.ipa` (named for its version, such as `aiostreams-v1.3.2.ipa`) from the latest
+- **By hand**: download the `.ipa` (named for its version, such as `aiostreams-v1.3.8.ipa`) from the latest
   [release](https://github.com/mickey2266/AIOStreamsTVOS/releases/latest), and open it in your
   sideloading tool. Builds of `main` and of branches are attached to their workflow run as an
   artifact instead (Actions, the run, Artifacts; downloading one needs a GitHub account).
@@ -482,8 +482,9 @@ kept that from happening while browsing:
   (`patches/web/0015-tvos-pictures-at-most-1920-wide.patch`), so a backdrop is 1920×1080 at most,
   8 MB, as tvOS's own apps draw them. The bridge script also reports a device pixel ratio of 1.
 - **Cards near the screen only.** Long rows and the Discover grid draw only the cards near the screen
-  and hold the others' places empty (patches 0001 and 0002); the grid draws within one screen's
-  height above and below. A grid is 10 or 12 posters across on a TV, so a wider margin kept 300 or
+  and hold the others' places empty, as the web app itself does since AIOStreams f9d76cc, so this
+  app's patches 0001 and 0002 for it were dropped; the grid draws within one screen's height above
+  and below. A grid is 10 or 12 posters across on a TV, so a wider margin kept 300 or
   more cards mounted. On a TV the grid now draws within 60% of a screen's height
   (`patches/web/0028-tvos-long-lists-draw-near-the-end.patch`), and an episode list set to the list
   layout draws 24 episodes at first and 24 more each time its end comes within a screen, rather
@@ -547,7 +548,7 @@ Back behaviour and the bundled-player path. It also means:
   player, with FFmpeg, dav1d, libdovi, LibTrueHD, libzvbi, libass and VideoToolbox, rather than mpv
   (`patches/web/0010-tvos-about-names-its-engine.patch`).
 - The settings the app adds or words its own way (the About lines above, Object audio and its
-  Speakers, the Smaller subtitle size, Apply to styled subtitles too's help,
+  Speakers, Apply to styled subtitles too's help,
   Anime upscaling's help, Upscale other video, Upscale 1080p video, Upscale live channels, Dolby Vision profile 7 FEL, HDR10
   tone mapping) are in the languages the web
   app has catalogs for, from the app's own catalog (`src/lib/hosts/shell/tvos-text.ts`,
@@ -560,9 +561,10 @@ Back behaviour and the bundled-player path. It also means:
   picture-in-picture button are in the same languages, following the page's language, which the
   bridge script reports as the web app sets it (`tvos-language`, `AppLanguage`). The Top Shelf and
   the button use the web app's own catalogs' words where they have them.
-- Settings → **Donate** lists the GitHub Sponsors and Ko-fi links as text
-  (`https://github.com/sponsors/Viren070`, `https://ko-fi.com/Viren070`) rather than buttons that
-  open them, as a TV has no browser to open them in (`patches/web/0011-tvos-donate-shows-links.patch`).
+- A web link the page opens, such as Settings → **Donate**'s GitHub Sponsors and Ko-fi buttons,
+  About's links and credits, or Account's configuration page, shows on the app's own screen as a QR
+  code for a phone's camera and as text (`LinkScreen`), as a TV has no browser to open it in. Done or
+  Menu closes it.
 - **Liquid glass** (Settings → Theme → Glass surface) is offered on the Apple TV, drawn without its
   bend (`patches/web/0073-tvos-liquid-glass-without-the-bend.patch`). Upstream's liquid glass bends
   what's behind its edges with an SVG filter in `backdrop-filter`, which only Chromium draws, so it
@@ -637,19 +639,15 @@ Back behaviour and the bundled-player path. It also means:
   skipping back to its name: going back from one name to another looks for the way again rather
   than retracing the last move, and a row's name is never where its posters resume
   (`patches/web/0034-tvos-title-to-title-looks-again.patch`).
-- In the player, Click while the controls are hidden brings them up, with Play focused, rather than
-  pausing or playing as the page does on other TVs; Play/Pause still pauses and plays
-  (`patches/web/0021-tvos-select-shows-hidden-controls.patch`). While the skip button shows, Click
-  still skips the intro or credits, and during a scrub it still plays from the picture.
+- In the player, Click while the controls are hidden plays or pauses, as the page does on other TVs,
+  and on a live stream that's playing it brings the controls up instead (upstream's own behaviour since
+  AIOStreams 28231d88d). While the skip button shows, Click skips the intro or credits, and during a
+  scrub it plays from the picture.
   When the controls come back, focus goes to the button or seek bar that had it when they hid, such
   as Subtitles, rather than to Play. Only the controls' own buttons and the seek bar count: after
   picking something in the Subtitles or Audio menu, or in what it opens, focus comes back to that
   menu's button. Play is the start for each new video, or when what had focus is gone or disabled
   (`patches/web/0022-tvos-controls-remember-focus.patch`).
-- Subtitle size has a **Smaller** step below Small, as far below it as Small is below Normal (0.64 of
-  Normal's size, where Small is 0.8), in Settings → Subtitles and in the player's subtitle options
-  (`patches/web/0023-tvos-smaller-subtitles.patch`). The size is a synced setting, so another device
-  of the same account without this patch reads Smaller as a size it doesn't know, and shows Normal.
 - With **Infuse** as the player (Settings → Playback → Player), the link names the video by its title,
   with the episode for an episode, rather than the file's name:
   `infuse://x-callback-url/play?x-success={returnUrl}&url={encodedUrl}&filename={title}&sub={subtitles}&position={position}`
@@ -705,7 +703,7 @@ to the page; the page saves where you stopped.
 ## Building
 
 The GitHub Actions workflow builds an unsigned `.ipa` for Apple TV hardware, named for the app's
-version (`aiostreams-v1.3.2.ipa`, from `project.yml`'s `MARKETING_VERSION`; a `v*` tag that doesn't
+version (`aiostreams-v1.3.8.ipa`, from `project.yml`'s `MARKETING_VERSION`; a `v*` tag that doesn't
 match it fails the build). Every run
 attaches it as an artifact, whether from a push to `main`, a pull request or a run started by hand (Actions → Build →
 Run workflow, on any branch), and a `v*` tag also publishes a release of its own. Sign it with your own Apple ID using a sideloading tool that
@@ -762,9 +760,8 @@ own, or it takes the engine's symbols.
 `AIOSTREAMS_DIR=/path/to/AIOStreams bash scripts/fetch-web.sh` builds from a checkout you already have
 instead, and `AIOSTREAMS_REF=<branch, tag or commit>` picks what to fetch (by default `6fb72823`, AIOStreams' `main` on 2026-12-03, with the apps' torrent and usenet engine, the commit the patches are made against; the build workflow takes the same unless run by hand with another). The script applies the patches in
 `patches/web/` for the build and takes them out again after it, so that repo is left as it was;
-`AIOSTREAMS_PATCHES=0` builds without them. They draw only the catalog cards near the screen, in long
-rows and in grids, so a long scroll doesn't keep every card it passed, and save only a catalog's first
-two pages on the device, so one scrolled far doesn't come back with every page at once. A collection
+`AIOSTREAMS_PATCHES=0` builds without them. They save only a catalog's first two pages on the device,
+so one scrolled far doesn't come back with every page at once. A collection
 without landscape art, and each server's card, get their blurred wash drawn once on a tiny canvas
 instead of through a CSS blur, which the TV would otherwise draw again on every frame anything over it
 moves. The rest are described above: the 1920-pixel artwork limit (Memory), and the TV's names,
@@ -781,10 +778,11 @@ the page.
 | `App/Bridge`   | JSON helpers                                                           |
 | `App/Player`   | AetherEngine, the audio session, the player messages, subtitles, seek-bar thumbnails, Now Playing and remote commands, YouTube trailers |
 | `App/Input`    | The window that takes the remote, the keys it becomes, the keyboard    |
+| `App/Fonts`    | Comic Neue and Dancing Script (SIL Open Font License), for the page's Casual and Cursive subtitle fonts, which tvOS doesn't have |
 | `App/Support`  | Identity, folders, the mpv.conf note, the app menu, the app's own answers, the Top Shelf list |
 | `TopShelf`     | The Top Shelf extension: Continue Watching and Next Up                 |
 | `Shared`       | What the app and the extension both read: the saved list               |
-| `Engine`       | AIOStreams' torrent and usenet engine (its `host` crate, pinned) behind C functions, in Rust |
+| `Engine`       | AIOStreams' torrent and usenet engine (its `host` crate at v1.2.2, with `Engine/patches/` applied) behind C functions, in Rust |
 | `Packages`     | `AetherHost`: AetherEngine at a pinned commit, for the app to link; `AIOEngine`: the engine's build and its Swift side |
 | `scripts`      | Building the web app into `WebBuild` and the engine into `Packages/AIOEngine` (both git-ignored); adding a release to the sideloading source |
 | `altstore`     | The AltStore-format sideloading source and its icon |
