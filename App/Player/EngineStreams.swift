@@ -36,8 +36,8 @@ final class EngineStreams {
     /**
      * Sends go to the host in order on a queue of their own: one can start a host, which waits up to
      * 5 s for the last to let go of its folders (a teardown tvOS may have frozen mid-way), and the main
-     * thread doesn't wait with it. Stopping takes its turn on the same queue (`leftScreen`), so nothing
-     * sent before it starts a host after it.
+     * thread doesn't wait with it. Stopping takes its turn on the same queue (`leftScreen`), also without
+     * the main thread waiting, so nothing sent before it starts a host after it.
      */
     private let queue = DispatchQueue(label: "io.github.aiostreams.tvos.engine")
 
@@ -75,9 +75,14 @@ final class EngineStreams {
 
     private func received(_ json: String) {
         if json.contains("\"stream-ready\""), let origin = Self.origin(ofReady: json) {
-            // A host serving again: whatever was gone before is behind it.
-            servedFrom = origin
-            stoppedFrom = nil
+            if away {
+                // From the host the queue is stopping: while away, no other can start.
+                stoppedFrom = origin
+            } else {
+                // A host serving again: whatever was gone before is behind it.
+                servedFrom = origin
+                stoppedFrom = nil
+            }
         }
         toPage?(json)
     }
@@ -87,9 +92,12 @@ final class EngineStreams {
     func leftScreen(playingInWindow: Bool) {
         guard isSetUp, !playingInWindow else { return }
         away = true
-        // After whatever was sent before; the app is off the screen, so the wait shows nowhere.
-        guard queue.sync(execute: { EngineHost.stop() }) else { return }
-        NSLog("[engine] %@", "stopped as the app left the screen")
+        // After whatever was sent before, without the main thread waiting on it: a send ahead may be a
+        // host starting, waiting out the last one's teardown. Taken as stopped at once, whether a host
+        // ran or not: with none, the page has no engine stream, and the restart it's told of does nothing.
+        queue.async {
+            if EngineHost.stop() { NSLog("[engine] %@", "stopped as the app left the screen") }
+        }
         stoppedWhileAway = true
         stoppedFrom = servedFrom ?? stoppedFrom
         servedFrom = nil
