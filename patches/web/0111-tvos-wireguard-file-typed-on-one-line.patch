@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/app/settings/streaming.tsx b/packages/web/src/app/settings/streaming.tsx
-index 58643a3..6cd2bb3 100644
+index 58643a3..abcd598 100644
 --- a/packages/web/src/app/settings/streaming.tsx
 +++ b/packages/web/src/app/settings/streaming.tsx
 @@ -9,7 +9,7 @@ import { TextInput } from '@aiostreams/ui/text-input';
@@ -37,7 +37,17 @@ index 58643a3..6cd2bb3 100644
  function WireguardModal({
    open,
    onClose,
-@@ -177,19 +196,22 @@ function WireguardModal({
+@@ -160,7 +179,8 @@ function WireguardModal({
+         <Textarea
+           label={t`File`}
+           value={text}
+-          onValueChange={setText}
++          // The keyboard hands the whole text back at once, so its lines show before it's saved.
++          onValueChange={(next) => setText(appleTv() ? wireguardLines(next) : next)}
+           rows={8}
+           spellCheck={false}
+           className="font-mono text-sm"
+@@ -177,19 +197,22 @@ function WireguardModal({
            }}
          />
          <div className="flex flex-wrap gap-3">
