@@ -367,6 +367,12 @@ enum AppAnswers {
             lines.append("Last \(stalls.count) stalls across videos, newest last:")
             lines += stalls
         }
+        let streams = EngineLogBook.recentStreams
+        if !streams.isEmpty {
+            lines.append("")
+            lines.append("Torrent and usenet engine log, newest last:")
+            lines += streams
+        }
         let audio = EngineLogBook.recentAudio
         if !audio.isEmpty {
             lines.append("")

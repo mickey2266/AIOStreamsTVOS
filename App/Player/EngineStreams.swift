@@ -46,9 +46,11 @@ final class EngineStreams {
         guard setUp() else { return }
         // Neither starts a host: settings are kept for the next, and a close with none running is done.
         if away, type != "engine-settings", type != "stream-close" {
-            NSLog("[engine] %@", "\(type) not sent while the app is away")
+            EngineLogBook.noteStreams("\(type) not sent while the app is away")
             return
         }
+        // The type alone: a stream-open carries the usenet servers' passwords and the NZB's address.
+        EngineLogBook.noteStreams("page sent \(type)")
         queue.async { EngineHost.send(json) }
     }
 
@@ -59,14 +61,14 @@ final class EngineStreams {
         let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("engine", isDirectory: true)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        EngineHost.log { line in NSLog("[engine] %@", line) }
+        EngineHost.log { line in EngineLogBook.noteStreams(line) }
         do {
             // The main queue keeps the host's order, a stream-ready before its stream-stats; a Task each needn't.
             try EngineHost.start(directory: folder, profile: .tv) { json in
                 DispatchQueue.main.async { MainActor.assumeIsolated { EngineStreams.shared.received(json) } }
             }
         } catch {
-            NSLog("[engine] %@", "\(error)")
+            EngineLogBook.noteStreams("not started: \(error)")
             return false
         }
         isSetUp = true
@@ -74,6 +76,8 @@ final class EngineStreams {
     }
 
     private func received(_ json: String) {
+        // Stats come every second or so and would push out the rest; a failure's reason is in its own message.
+        if !json.contains("\"stream-stats\"") { EngineLogBook.noteStreams("to the page: \(json)") }
         if json.contains("\"stream-ready\""), let origin = Self.origin(ofReady: json) {
             if away {
                 // From the host the queue is stopping: while away, no other can start.
@@ -96,7 +100,7 @@ final class EngineStreams {
         // host starting, waiting out the last one's teardown. Taken as stopped at once, whether a host
         // ran or not: with none, the page has no engine stream, and the restart it's told of does nothing.
         queue.async {
-            if EngineHost.stop() { NSLog("[engine] %@", "stopped as the app left the screen") }
+            if EngineHost.stop() { EngineLogBook.noteStreams("stopped as the app left the screen") }
         }
         stoppedWhileAway = true
         stoppedFrom = servedFrom ?? stoppedFrom

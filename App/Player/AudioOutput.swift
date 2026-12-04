@@ -380,6 +380,35 @@ enum EngineLogBook {
         return stalls
     }
 
+    /// The torrent and usenet host's lines and what the page traded with it (EngineStreams.swift),
+    /// apart from the audio and loading lines, which the memprobe would push them out of.
+    private static var streams: [String] = []
+    private static let keptStreams = 40
+
+    /// Called from the host's threads too.
+    static func noteStreams(_ line: String) {
+        NSLog("[engine] %@", line)
+        let stamped = "\(Self.clock.string(from: Date())) \(line.prefix(500))"
+        lock.lock()
+        streams.append(stamped)
+        if streams.count > keptStreams { streams.removeFirst(streams.count - keptStreams) }
+        lock.unlock()
+    }
+
+    static var recentStreams: [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        return streams
+    }
+
+    /// The time of day of an engine line, as a wait on it is counted in seconds.
+    private static let clock: DateFormatter = {
+        let format = DateFormatter()
+        format.locale = Locale(identifier: "en_US_POSIX")
+        format.dateFormat = "HH:mm:ss"
+        return format
+    }()
+
     private static func keep(_ line: String) {
         lock.lock()
         audio.append(String(line.prefix(400)))
