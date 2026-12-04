@@ -418,6 +418,9 @@ with a loopback address for the player.
   as the app leaves the screen, unless picture in picture keeps it playing. Back in the app, the page
   opens the version again where it was (`patches/web/0110`); the player doesn't reload the old address.
 - The page asks for no disk cache on a TV, so a version opened again fetches what it plays again.
+- A WireGuard file (**Settings → Player → Streaming**, VPN) is pasted, as tvOS has no files to import.
+  The Apple TV's keyboard takes it as one line, so the page puts its line breaks back before it saves it
+  (`patches/web/0111`); otherwise its `# Device:` comment would hide the settings after it from the engine.
 - The app ignores SIGPIPE, which a write to a closed socket would otherwise end it with, and the engine's
   C functions catch a panic rather than let it end the app.
 - The engine is built from its v1.2.2 tag with `Engine/patches/` applied. `0001` caps the usenet
