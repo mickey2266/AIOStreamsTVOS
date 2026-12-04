@@ -69,6 +69,13 @@ jobs:
           export PATH="$HOME/.cargo/bin:$PATH"
           bash scripts/build-engine.sh
 
+      # The crates the engine built with, for Engine/Cargo.lock while it isn't committed or changes.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine-cargo-lock
+          path: Engine/Cargo.lock
+          if-no-files-found: warn
+
       - name: Generate the Xcode project
         run: |
           brew install xcodegen

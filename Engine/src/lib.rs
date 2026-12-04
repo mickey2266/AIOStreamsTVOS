@@ -95,6 +95,10 @@ impl Stopped {
         let done = self.done.lock().unwrap_or_else(|e| e.into_inner());
         let _ = self.told.wait_timeout_while(done, longest, |done| !*done);
     }
+
+    fn is_done(&self) -> bool {
+        *self.done.lock().unwrap_or_else(|e| e.into_inner())
+    }
 }
 
 struct Gone(Arc<Stopped>);
@@ -112,15 +116,42 @@ fn state() -> MutexGuard<'static, State> {
 }
 
 impl State {
-    /// The running host, started again if it was stopped.
-    fn host(&mut self) -> Result<Arc<Host>, String> {
-        if let Some(running) = &self.running {
-            return Ok(running.host.clone());
+    /// No host, or one whose worker has ended, which takes nothing more.
+    fn idle(&self) -> bool {
+        self.running.as_ref().is_none_or(|r| r.stopped.is_done())
+    }
+}
+
+/// The running host, started again if it was stopped or its worker ended. A worker that panicked
+/// drops its `emit`, and its `Gone` with it, so a host nobody stopped can be dead: `Host::send`
+/// ignores a closed channel, and its streams would never open until the app next left the
+/// screen. The wait for a stopped host to let go is made without the lock, so a stop, or a send
+/// from another thread, isn't held up behind it.
+fn host() -> Result<Arc<Host>, String> {
+    let mut guard = state();
+    loop {
+        if let Some(running) = &guard.running {
+            if !running.stopped.is_done() {
+                return Ok(running.host.clone());
+            }
+            // Ended, so nothing to wait for; an older host still stopping is waited for below.
+            log::warn!("the engine host's worker ended; starting another");
+            guard.running = None;
         }
-        let setup = self.setup.as_ref().ok_or("the engine host isn't running")?;
-        if let Some(stopping) = self.stopping.take() {
-            stopping.wait(LET_GO);
-        }
+        let Some(stopping) = guard.stopping.take() else {
+            break;
+        };
+        drop(guard);
+        stopping.wait(LET_GO);
+        // Another thread may have started one meanwhile.
+        guard = state();
+    }
+    guard.start()
+}
+
+impl State {
+    fn start(&mut self) -> Result<Arc<Host>, String> {
+        let setup = self.setup.as_ref().ok_or("the engine host isn't set up")?;
         let profile = match setup.profile.as_str() {
             "lite" => Profile::Lite,
             "phone" => Profile::Phone,
@@ -285,22 +316,24 @@ pub unsafe extern "C" fn aio_engine_send(json: *const c_char) -> bool {
             let Some(json) = (unsafe { read(json) }) else {
                 return false;
             };
-            let mut state = state();
-            let idle = state.running.is_none();
-            match message_type(&json).as_deref() {
-                // Kept for every host; one that isn't running gets them as it starts.
-                Some("engine-settings") => {
-                    state.settings = Some(json.clone());
-                    if idle {
-                        return true;
+            {
+                let mut state = state();
+                let idle = state.idle();
+                match message_type(&json).as_deref() {
+                    // Kept for every host; one that isn't running gets them as it starts.
+                    Some("engine-settings") => {
+                        state.settings = Some(json.clone());
+                        if idle {
+                            return true;
+                        }
                     }
+                    // Nothing is open without a host: no need to start one to close it, as the
+                    // page does as it loads and as it lets go of what a stopped host served.
+                    Some("stream-close") if idle => return true,
+                    _ => {}
                 }
-                // Nothing is open without a host: no need to start one to close it, as the page
-                // does as it loads and as it lets go of what a stopped host served.
-                Some("stream-close") if idle => return true,
-                _ => {}
             }
-            match state.host() {
+            match host() {
                 Ok(host) => host.send_json(&json),
                 Err(reason) => {
                     log::warn!("{reason}");
@@ -337,8 +370,8 @@ pub unsafe extern "C" fn aio_engine_hold(
             let key = unsafe { read(key) }.ok_or("no key")?;
             let held = unsafe { read(held) }.ok_or("nothing to hold")?;
             let held: Held = serde_json::from_str(&held).map_err(|e| e.to_string())?;
-            // Not under the lock: the wait can be long, and the main thread sends meanwhile.
-            let host = state().host()?;
+            // Not under the lock: the wait can be long, and the app sends meanwhile.
+            let host = host()?;
             host.hold(&key, held, Duration::from_millis(timeout_ms))
         },
         || Err("the engine host panicked holding the file".into()),

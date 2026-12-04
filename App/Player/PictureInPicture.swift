@@ -479,7 +479,13 @@ extension PictureInPicture: AVPictureInPictureControllerDelegate {
             sentHome = false
             lostFocusAt = nil
             // In the app again, the video's mode comes back; closed out on the Home screen, it waits for the app.
-            if UIApplication.shared.applicationState != .background { putBackDisplayMode() }
+            if UIApplication.shared.applicationState != .background {
+                putBackDisplayMode()
+            } else {
+                // The window kept the engine running as the app left; closed out there, tvOS suspends the
+                // app now, and its sockets go. Stopped as on leaving, so the page opens it again on return.
+                EngineStreams.shared.leftScreen(playingInWindow: false)
+            }
             send(["type": "pip", "value": false])
             ended()
         }

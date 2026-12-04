@@ -29,12 +29,27 @@ final class EngineStreams {
     private var stoppedFrom: String?
     /// A host stopped as the app left the screen, which the page hasn't been told of yet.
     private var stoppedWhileAway = false
+    /// Stopped and not back on the screen: a message that would start a host isn't sent, as it would
+    /// die with the app's suspension.
+    private var away = false
+
+    /**
+     * Sends go to the host in order on a queue of their own: one can start a host, which waits up to
+     * 5 s for the last to let go of its folders (a teardown tvOS may have frozen mid-way), and the main
+     * thread doesn't wait with it. Stopping takes its turn on the same queue (`leftScreen`), so nothing
+     * sent before it starts a host after it.
+     */
+    private let queue = DispatchQueue(label: "io.github.aiostreams.tvos.engine")
 
     /// A page message for the host, which starts with the first that needs it (Engine/src/lib.rs).
-    @discardableResult
-    func send(_ json: String) -> Bool {
-        guard setUp() else { return false }
-        return EngineHost.send(json)
+    func send(_ json: String, type: String) {
+        guard setUp() else { return }
+        // Neither starts a host: settings are kept for the next, and a close with none running is done.
+        if away, type != "engine-settings", type != "stream-close" {
+            NSLog("[engine] %@", "\(type) not sent while the app is away")
+            return
+        }
+        queue.async { EngineHost.send(json) }
     }
 
     /// The host keeps its state and NZBs in Caches, which tvOS may empty when short of space; the
@@ -46,8 +61,9 @@ final class EngineStreams {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         EngineHost.log { line in NSLog("[engine] %@", line) }
         do {
+            // The main queue keeps the host's order, a stream-ready before its stream-stats; a Task each needn't.
             try EngineHost.start(directory: folder, profile: .tv) { json in
-                Task { @MainActor in EngineStreams.shared.received(json) }
+                DispatchQueue.main.async { MainActor.assumeIsolated { EngineStreams.shared.received(json) } }
             }
         } catch {
             NSLog("[engine] %@", "\(error)")
@@ -69,7 +85,10 @@ final class EngineStreams {
     /// The app left the screen. The picture-in-picture window keeps it running and playing, so the
     /// host goes on there.
     func leftScreen(playingInWindow: Bool) {
-        guard isSetUp, !playingInWindow, EngineHost.stop() else { return }
+        guard isSetUp, !playingInWindow else { return }
+        away = true
+        // After whatever was sent before; the app is off the screen, so the wait shows nowhere.
+        guard queue.sync(execute: { EngineHost.stop() }) else { return }
         NSLog("[engine] %@", "stopped as the app left the screen")
         stoppedWhileAway = true
         stoppedFrom = servedFrom ?? stoppedFrom
@@ -78,6 +97,7 @@ final class EngineStreams {
 
     /// Back on the screen: whether a host was stopped while the app was away, once.
     func takeStoppedWhileAway() -> Bool {
+        away = false
         defer { stoppedWhileAway = false }
         return stoppedWhileAway
     }

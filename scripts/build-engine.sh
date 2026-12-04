@@ -27,9 +27,15 @@ cargo --version
 # The app's own floor, for rustc and for the C that ring and others compile (cc reads it too).
 export TVOS_DEPLOYMENT_TARGET=18.0
 
+# Cargo ignores a git dependency's own lockfile, so without ours every crate under the engine floats
+# to its newest release on each build. Committed, it holds them; --locked fails rather than change it.
+locked=()
+if [ -f Cargo.lock ]; then locked=(--locked); else echo "No Engine/Cargo.lock: the crates resolve afresh" >&2; fi
+
 libraries=()
 for target in "${targets[@]}"; do
-  cargo build --release -Zbuild-std=std,panic_abort --target "$target"
+  # ${a[@]+...}: macOS's bash 3.2 calls an empty array unbound under set -u.
+  cargo build --release ${locked[@]+"${locked[@]}"} -Zbuild-std=std,panic_abort --target "$target"
   lib="$crate/target/$target/release/libaio_engine.a"
   ls -lh "$lib"
   # The header and module map sit in include/AIOEngineFFI/, not at the top: Xcode copies every static
