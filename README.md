@@ -341,11 +341,6 @@ the trailer player the app picks a track by the page's subtitle mode, again once
 its tracks; a trailer playing by itself shows none, with AVPlayer's own pick by the system's caption
 settings turned off too. Matroska, WebM and the like stay on the engine.
 
-The hero's trailer never started, here or in the official apps: the home page's copy of each title
-lists no trailers (`RemoteTrailers: []`), and the page took that empty list for the answer before
-the title's details, which do list them, had come. It now waits for the details unless the row's
-copy names some (`patches/web/0037-tvos-trailers-wait-for-the-details.patch`).
-
 ### Seek-bar thumbnails
 
 Seeking shows a picture of the keyframe at or before the position, over the seek bar and in the
@@ -407,17 +402,12 @@ the bridge script adds the button to the page's controls, in the look of the pag
 Torrent and usenet versions stream from the Apple TV itself, through the engine AIOStreams' Android
 and desktop apps run ([AIOStreams/engine](https://github.com/AIOStreams/engine)'s `host` crate,
 built from `Engine/` by `scripts/build-engine.sh`). The bridge offers both to the page, so it asks the
-server for those versions and plays them as those apps do: **Settings → Player → Streaming** turns
-them on (torrents ask first), and the page opens each with `stream-open`, which the engine answers
-with a loopback address for the player.
+server for those versions (**Settings → Player → Streaming** turns them on), and the page opens each
+with `stream-open`, which the engine answers with a loopback address for the player.
 
-- The engine starts with the first stream (or link check) and stops after 10 minutes with none.
-- The Apple TV connects to the peers and the usenet servers itself, and fetches the NZB from the
-  indexer itself, unless the server proxies it (upstream's usenet guide, Search IP vs. Grab IP).
 - tvOS takes a suspended app's sockets, the engine's loopback server among them, so the engine stops
   as the app leaves the screen, unless picture in picture keeps it playing. Back in the app, the page
   opens the version again where it was (`patches/web/0110`); the player doesn't reload the old address.
-- The page asks for no disk cache on a TV, so a version opened again fetches what it plays again.
 - A WireGuard file (**Settings → Player → Streaming**, VPN) is pasted, as tvOS has no files to import.
   The Apple TV's keyboard takes it as one line, so the page puts its line breaks back before it saves it
   (`patches/web/0111`); otherwise its `# Device:` comment would hide the settings after it from the engine.
@@ -481,11 +471,9 @@ kept that from happening while browsing:
   backdrops, 32 MB each once decoded. A TV now asks for no picture wider than 1920 pixels
   (`patches/web/0015-tvos-pictures-at-most-1920-wide.patch`), so a backdrop is 1920×1080 at most,
   8 MB, as tvOS's own apps draw them. The bridge script also reports a device pixel ratio of 1.
-- **Cards near the screen only.** Long rows and the Discover grid draw only the cards near the screen
-  and hold the others' places empty, as the web app itself does since AIOStreams f9d76cc, so this
-  app's patches 0001 and 0002 for it were dropped; the grid draws within one screen's height above
-  and below. A grid is 10 or 12 posters across on a TV, so a wider margin kept 300 or
-  more cards mounted. On a TV the grid now draws within 60% of a screen's height
+- **Cards near the screen only.** A grid is 10 or 12 posters across on a TV, so the page's margin
+  of a screen's height above and below kept 300 or more cards mounted. On a TV the grid draws within
+  60% of a screen's height
   (`patches/web/0028-tvos-long-lists-draw-near-the-end.patch`), and an episode list set to the list
   layout draws 24 episodes at first and 24 more each time its end comes within a screen, rather
   than every episode of a season at once.
@@ -639,11 +627,7 @@ Back behaviour and the bundled-player path. It also means:
   skipping back to its name: going back from one name to another looks for the way again rather
   than retracing the last move, and a row's name is never where its posters resume
   (`patches/web/0034-tvos-title-to-title-looks-again.patch`).
-- In the player, Click while the controls are hidden plays or pauses, as the page does on other TVs,
-  and on a live stream that's playing it brings the controls up instead (upstream's own behaviour since
-  AIOStreams 28231d88d). While the skip button shows, Click skips the intro or credits, and during a
-  scrub it plays from the picture.
-  When the controls come back, focus goes to the button or seek bar that had it when they hid, such
+- In the player, when the controls come back, focus goes to the button or seek bar that had it when they hid, such
   as Subtitles, rather than to Play. Only the controls' own buttons and the seek bar count: after
   picking something in the Subtitles or Audio menu, or in what it opens, focus comes back to that
   menu's button. Play is the start for each new video, or when what had focus is gone or disabled
@@ -760,8 +744,7 @@ own, or it takes the engine's symbols.
 `AIOSTREAMS_DIR=/path/to/AIOStreams bash scripts/fetch-web.sh` builds from a checkout you already have
 instead, and `AIOSTREAMS_REF=<branch, tag or commit>` picks what to fetch (by default `6fb72823`, AIOStreams' `main` on 2026-12-03, with the apps' torrent and usenet engine, the commit the patches are made against; the build workflow takes the same unless run by hand with another). The script applies the patches in
 `patches/web/` for the build and takes them out again after it, so that repo is left as it was;
-`AIOSTREAMS_PATCHES=0` builds without them. They save only a catalog's first two pages on the device,
-so one scrolled far doesn't come back with every page at once. A collection
+`AIOSTREAMS_PATCHES=0` builds without them. A collection
 without landscape art, and each server's card, get their blurred wash drawn once on a tiny canvas
 instead of through a CSS blur, which the TV would otherwise draw again on every frame anything over it
 moves. The rest are described above: the 1920-pixel artwork limit (Memory), and the TV's names,
