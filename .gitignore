@@ -7,6 +7,7 @@ WebBuild/
 
 # The engine's Rust build, and its xcframework, from scripts/build-engine.sh
 Engine/target/
+Engine/vendor/
 Packages/AIOEngine/AIOEngineFFI.xcframework/
 
 # Checkouts and build output

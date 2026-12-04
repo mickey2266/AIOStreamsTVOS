@@ -18,6 +18,33 @@ if ! command -v rustup >/dev/null 2>&1; then
   exit 1
 fi
 
+# The engine at its release with Engine/patches applied (Cargo.toml takes host from here). The commit
+# is checked, so a tag moved upstream fails the build. A checkout already at this commit with these
+# patches is kept: Cargo rebuilds a path crate whose files are newer, so a fresh one each build would
+# rebuild the whole engine.
+engine_tag=v1.2.2
+engine_commit=975010fd13dd3e858b8b20fe11a5d78a85085fb2
+vendor="$crate/vendor/engine"
+stamp="$engine_commit $(cat "$crate"/patches/*.patch 2>/dev/null | git hash-object --stdin)"
+if [ "$(cat "$vendor/.aio-checkout" 2>/dev/null)" != "$stamp" ]; then
+  rm -rf "$vendor"
+  git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$engine_tag" \
+    https://github.com/AIOStreams/engine.git "$vendor"
+  got="$(git -C "$vendor" rev-parse HEAD)"
+  if [ "$got" != "$engine_commit" ]; then
+    echo "The engine's $engine_tag is $got, not $engine_commit" >&2
+    exit 1
+  fi
+  for patch in "$crate"/patches/*.patch; do
+    [ -e "$patch" ] || continue
+    git -C "$vendor" apply --whitespace=nowarn "$patch"
+    echo "Applied $(basename "$patch")"
+  done
+  echo "$stamp" > "$vendor/.aio-checkout"
+else
+  echo "The engine's checkout is already $engine_tag with these patches"
+fi
+
 cd "$crate"
 # Newer rustup no longer installs a pinned toolchain on first use.
 channel="$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)"
@@ -47,4 +74,4 @@ done
 
 rm -rf "$out"
 xcodebuild -create-xcframework "${libraries[@]}" -output "$out"
-echo "Built $(basename "$out") with engine host $(sed -n 's/.*tag = "\(v[^"]*\)".*/\1/p' Cargo.toml) for ${targets[*]}"
+echo "Built $(basename "$out") with engine $engine_tag and $(ls "$crate"/patches/*.patch 2>/dev/null | wc -l | tr -d ' ') patches for ${targets[*]}"

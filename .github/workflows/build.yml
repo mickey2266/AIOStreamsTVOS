@@ -54,7 +54,8 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             Engine/target
-          key: engine-${{ hashFiles('Engine/Cargo.toml', 'Engine/Cargo.lock', 'Engine/rust-toolchain.toml', 'Engine/src/**') }}
+            Engine/vendor
+          key: engine-${{ hashFiles('Engine/Cargo.toml', 'Engine/Cargo.lock', 'Engine/rust-toolchain.toml', 'Engine/src/**', 'Engine/patches/**', 'scripts/build-engine.sh') }}
           restore-keys: engine-
 
       # Before the project is generated: SwiftPM won't resolve Packages/AIOEngine without its

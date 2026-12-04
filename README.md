@@ -420,6 +420,12 @@ with a loopback address for the player.
 - The page asks for no disk cache on a TV, so a version opened again fetches what it plays again.
 - The app ignores SIGPIPE, which a write to a closed socket would otherwise end it with, and the engine's
   C functions catch a panic rather than let it end the app.
+- The engine is built from its v1.2.2 tag with `Engine/patches/` applied. `0001` caps the usenet
+  reactor's idle wait at an hour: uncapped, it asked kqueue for a timeout Darwin refuses (`EINVAL`), and
+  the usenet engine stopped on its first idle turn, leaving streams on "Reading the release".
+- The app menu's report has a **Torrent and usenet engine log** section: the engine's own lines, the
+  type of each message the page sends (not its contents, which hold the usenet servers' passwords),
+  and each message the engine sends back, apart from its stats.
 
 ### Top Shelf
 
