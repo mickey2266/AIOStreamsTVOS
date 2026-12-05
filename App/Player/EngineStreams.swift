@@ -62,15 +62,12 @@ final class EngineStreams {
             .appendingPathComponent("engine", isDirectory: true)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         EngineHost.log { line in EngineLogBook.noteStreams(line) }
+        // Which size this Apple TV got and the memory it was picked by, for the report.
+        let memory = ProcessInfo.processInfo.physicalMemory
+        EngineLogBook.noteStreams("engine profile \(Self.profile.rawValue) (\(memory >> 20) MiB of memory)")
         do {
-            // The desktop app's profile rather than the TV one, which is sized for Android TV's sticks: its
-            // 48 MB of piece memory let the engine fetch only about 29 MB ahead of the player, 3 s of a
-            // remux and a piece or two at once, with 20 peers once steady, so a torrent fell behind its
-            // bitrate and buffered. An Apple TV has the memory and CPU for 128 MB and 100 then 40 peers.
-            // The disk cache and upload stay as the page sends them on a TV (none), which replace the
-            // profile's own as each host starts (`engine-settings`, Engine/src/lib.rs).
             // The main queue keeps the host's order, a stream-ready before its stream-stats; a Task each needn't.
-            try EngineHost.start(directory: folder, profile: .desktop) { json in
+            try EngineHost.start(directory: folder, profile: Self.profile) { json in
                 DispatchQueue.main.async { MainActor.assumeIsolated { EngineStreams.shared.received(json) } }
             }
         } catch {
@@ -125,6 +122,23 @@ final class EngineStreams {
         guard let stoppedFrom else { return false }
         return url.hasPrefix(stoppedFrom + "/")
     }
+
+    /**
+     * The engine's size for this Apple TV, by its memory. Not the TV profile, which is sized for Android
+     * TV's sticks: its 48 MB of piece memory let the engine fetch only about 29 MB ahead of the player,
+     * 3 s of a remux and a piece or two at once, with 20 peers once steady, so a torrent fell behind its
+     * bitrate and buffered. With 4 GB (the Apple TV 4K from 2022), the engine's largest: 512 MB of
+     * pieces, about 30 s of a remux ahead, with 120 then 50 peers. With less (the earlier 4K's 3 GB, the
+     * Apple TV HD's 2 GB), the desktop app's: 128 MB, with 100 then 40 peers. Usenet's article memory is
+     * 256 MB with either. The disk cache and upload stay as the page sends them on a TV (none), which
+     * replace the profile's own as each host starts (`engine-settings`, Engine/src/lib.rs).
+     */
+    private static var profile: EngineHost.Profile {
+        ProcessInfo.processInfo.physicalMemory >= largestFrom ? .server : .desktop
+    }
+
+    /// Past the 3 GB models, below what a 4 GB one reports.
+    private static let largestFrom: UInt64 = 3_500 << 20
 
     /// `http://127.0.0.1:<port>` of a stream-ready message's address.
     private static func origin(ofReady json: String) -> String? {

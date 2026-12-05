@@ -156,6 +156,7 @@ impl State {
             "lite" => Profile::Lite,
             "phone" => Profile::Phone,
             "desktop" => Profile::Desktop,
+            "server" => Profile::Server,
             _ => Profile::Tv,
         };
         let (sink, stopped) = (setup.sink, Arc::new(Stopped::default()));
@@ -246,10 +247,10 @@ pub extern "C" fn aio_engine_set_logger(on_line: Callback, context: *mut c_void)
 
 /// Sets up the host, which keeps the engine's state and disk cache in `dir` and calls
 /// `on_message` with each message for the page, as JSON. `profile` sizes its memory, peers and
-/// upload: "tv" (the default), "lite", "phone" or "desktop". The host itself starts with the first
-/// message that needs it, as every one after a stop does, so a page that never streams costs
-/// nothing. Once per process; later calls change nothing. Null once set up, else why not, for
-/// `aio_engine_free`.
+/// upload: "tv" (the default), "lite", "phone", "desktop" or "server". The host itself starts
+/// with the first message that needs it, as every one after a stop does, so a page that never
+/// streams costs nothing. Once per process; later calls change nothing. Null once set up, else why
+/// not, for `aio_engine_free`.
 ///
 /// # Safety
 /// `dir` and `profile` are null or NUL-terminated strings.

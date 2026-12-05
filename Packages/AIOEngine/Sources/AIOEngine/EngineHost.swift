@@ -13,6 +13,8 @@ public enum EngineHost {
         case lite
         /// The desktop app's: 128 MB of pieces, 100 then 40 peers, 64 dials at once.
         case desktop
+        /// The engine's largest: 512 MB of pieces, 120 then 50 peers, 96 dials at once.
+        case server
     }
 
     public struct Failure: Error, CustomStringConvertible, Sendable {

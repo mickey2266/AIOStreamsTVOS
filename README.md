@@ -417,11 +417,14 @@ with `stream-open`, which the engine answers with a loopback address for the pla
   (`patches/web/0111`); otherwise its `# Device:` comment would hide the settings after it from the engine.
 - The app ignores SIGPIPE, which a write to a closed socket would otherwise end it with, and the engine's
   C functions catch a panic rather than let it end the app.
-- The engine runs with the desktop app's profile (`EngineStreams.swift`): 128 MB of torrent pieces
-  in memory, 100 peers while a stream starts and 40 once steady. The TV profile the Android app gives
-  a TV is sized for Android TV's sticks: its 48 MB let the engine fetch only about 29 MB ahead of the
-  player, a few seconds of a remux, and torrents buffered where the desktop app played them through.
-  The disk cache and upload stay as the page sets them on a TV, none by default.
+- The engine is sized by the Apple TV's memory (`EngineStreams.profile`). With 4 GB (the Apple TV 4K
+  from 2022) it runs the engine's largest profile, `server`: 512 MB of torrent pieces in memory,
+  about 30 s of a remux ahead of the player, 120 peers while a stream starts and 50 once steady. With
+  less (the earlier 4K's 3 GB, the Apple TV HD's 2 GB) it runs the desktop app's: 128 MB, 100 then 40
+  peers. Usenet keeps 256 MB of articles with either. The TV profile the Android app gives a TV is
+  sized for Android TV's sticks: its 48 MB let the engine fetch only about 29 MB ahead of the player,
+  a few seconds of a remux, and torrents buffered where the desktop app played them through. The
+  disk cache and upload stay as the page sets them on a TV, none by default.
 - The engine is built from its v1.2.5 tag with `Engine/patches/` applied. v1.2.5 polls with no timeout
   while no timer is set; v1.2.4 asked kqueue for one Darwin refuses (`EINVAL`), which stopped the
   usenet engine on its first idle turn and left streams on "Reading the release", and patch `0001`,

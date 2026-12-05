@@ -21,7 +21,7 @@ const char *aio_engine_version(void);
 bool aio_engine_set_logger(aio_engine_callback on_line, void *context);
 
 /// Sets up the host, keeping its state and disk cache in `dir`, with each message for the page passed to
-/// `on_message` as JSON. `profile` is "tv" (the default), "lite", "phone" or "desktop". The host starts with
+/// `on_message` as JSON. `profile` is "tv" (the default), "lite", "phone", "desktop" or "server". The host starts with
 /// the first message that needs it, and again after aio_engine_stop. Once per process. NULL once set up,
 /// else why not.
 char *aio_engine_start(const char *dir, const char *profile, aio_engine_callback on_message, void *context);
