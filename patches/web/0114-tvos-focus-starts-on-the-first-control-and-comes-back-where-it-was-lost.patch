@@ -215,3 +215,19 @@ index 645dc7e..8ad0b64 100644
      leave();
      arrive();
      cancelAnimationFrame(frame);
+diff --git a/packages/web/src/styles.css b/packages/web/src/styles.css
+index f4ca90a..51368d0 100644
+--- a/packages/web/src/styles.css
++++ b/packages/web/src/styles.css
+@@ -358,6 +358,11 @@ html.dark {
+ body:focus-visible:not(#root) {
+   outline: none !important;
+ }
++/* A dialog holding focus itself, as one does while what it opens on loads, isn't something to
++   pick: the ring went round the whole box (AIOStreamsTVOS). */
++[role='dialog']:focus-visible:not(#root) {
++  outline: none !important;
++}
+ /* Focus that came from a pointer (markPointerFocus). */
+ html[data-pointer-focus] :focus-visible:not(input):not(textarea),
+ html[data-pointer-focus] :focus-visible:not(input):not(textarea)::before,
