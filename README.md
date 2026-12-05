@@ -413,9 +413,13 @@ with `stream-open`, which the engine answers with a loopback address for the pla
   (`patches/web/0111`); otherwise its `# Device:` comment would hide the settings after it from the engine.
 - The app ignores SIGPIPE, which a write to a closed socket would otherwise end it with, and the engine's
   C functions catch a panic rather than let it end the app.
-- The engine is built from its v1.2.2 tag with `Engine/patches/` applied. `0001` caps the usenet
-  reactor's idle wait at an hour: uncapped, it asked kqueue for a timeout Darwin refuses (`EINVAL`), and
-  the usenet engine stopped on its first idle turn, leaving streams on "Reading the release".
+- The engine is built from its v1.2.4 tag with `Engine/patches/` applied:
+  - `0001` caps the usenet reactor's idle wait at an hour. Uncapped, it asked kqueue for a timeout
+    Darwin refuses (`EINVAL`), and the usenet engine stopped on its first idle turn, leaving streams on
+    "Reading the release".
+  - `0002` reads the router's address from the routing table through `sysctl`, where the engine had
+    none on Apple systems, so it can ask the router for a port by NAT-PMP or PCP. It matters only with
+    **Incoming connections** on and no VPN; UPnP needs multicast, which a sideloaded app can't use.
 - The app menu's report has a **Torrent and usenet engine log** section: the engine's own lines, the
   type of each message the page sends (not its contents, which hold the usenet servers' passwords),
   and each message the engine sends back, apart from its stats.
@@ -765,7 +769,7 @@ the page.
 | `App/Support`  | Identity, folders, the mpv.conf note, the app menu, the app's own answers, the Top Shelf list |
 | `TopShelf`     | The Top Shelf extension: Continue Watching and Next Up                 |
 | `Shared`       | What the app and the extension both read: the saved list               |
-| `Engine`       | AIOStreams' torrent and usenet engine (its `host` crate at v1.2.2, with `Engine/patches/` applied) behind C functions, in Rust |
+| `Engine`       | AIOStreams' torrent and usenet engine (its `host` crate at v1.2.4, with `Engine/patches/` applied) behind C functions, in Rust |
 | `Packages`     | `AetherHost`: AetherEngine at a pinned commit, for the app to link; `AIOEngine`: the engine's build and its Swift side |
 | `scripts`      | Building the web app into `WebBuild` and the engine into `Packages/AIOEngine` (both git-ignored); adding a release to the sideloading source |
 | `altstore`     | The AltStore-format sideloading source and its icon |
