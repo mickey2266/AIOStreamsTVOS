@@ -417,6 +417,11 @@ with `stream-open`, which the engine answers with a loopback address for the pla
   (`patches/web/0111`); otherwise its `# Device:` comment would hide the settings after it from the engine.
 - The app ignores SIGPIPE, which a write to a closed socket would otherwise end it with, and the engine's
   C functions catch a panic rather than let it end the app.
+- The engine runs with the desktop app's profile (`EngineStreams.swift`): 128 MB of torrent pieces
+  in memory, 100 peers while a stream starts and 40 once steady. The TV profile the Android app gives
+  a TV is sized for Android TV's sticks: its 48 MB let the engine fetch only about 29 MB ahead of the
+  player, a few seconds of a remux, and torrents buffered where the desktop app played them through.
+  The disk cache and upload stay as the page sets them on a TV, none by default.
 - The engine is built from its v1.2.5 tag with `Engine/patches/` applied. v1.2.5 polls with no timeout
   while no timer is set; v1.2.4 asked kqueue for one Darwin refuses (`EINVAL`), which stopped the
   usenet engine on its first idle turn and left streams on "Reading the release", and patch `0001`,

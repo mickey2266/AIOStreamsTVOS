@@ -63,8 +63,14 @@ final class EngineStreams {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         EngineHost.log { line in EngineLogBook.noteStreams(line) }
         do {
+            // The desktop app's profile rather than the TV one, which is sized for Android TV's sticks: its
+            // 48 MB of piece memory let the engine fetch only about 29 MB ahead of the player, 3 s of a
+            // remux and a piece or two at once, with 20 peers once steady, so a torrent fell behind its
+            // bitrate and buffered. An Apple TV has the memory and CPU for 128 MB and 100 then 40 peers.
+            // The disk cache and upload stay as the page sends them on a TV (none), which replace the
+            // profile's own as each host starts (`engine-settings`, Engine/src/lib.rs).
             // The main queue keeps the host's order, a stream-ready before its stream-stats; a Task each needn't.
-            try EngineHost.start(directory: folder, profile: .tv) { json in
+            try EngineHost.start(directory: folder, profile: .desktop) { json in
                 DispatchQueue.main.async { MainActor.assumeIsolated { EngineStreams.shared.received(json) } }
             }
         } catch {

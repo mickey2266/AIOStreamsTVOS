@@ -7,9 +7,12 @@ import Foundation
 public enum EngineHost {
     /// Sizes the engine's memory, peers and upload.
     public enum Profile: String, Sendable {
+        /// Android TV's sticks and boxes: 48 MB of pieces, 40 then 20 peers.
         case tv
         /// For a device short of memory.
         case lite
+        /// The desktop app's: 128 MB of pieces, 100 then 40 peers, 64 dials at once.
+        case desktop
     }
 
     public struct Failure: Error, CustomStringConvertible, Sendable {
