@@ -95,8 +95,9 @@ page the same way:
 - **The player** is [AetherEngine](https://github.com/superuser404notfound/AetherEngine) (LGPL),
   added through Swift Package Manager by the local package `Packages/AetherHost`. FFmpeg reads the
   file and repackages it for AVPlayer, so VideoToolbox decodes and tvOS presents the video and sound
-  as it does for its own apps; what AVPlayer can't decode (AV1 without hardware, VP9, MPEG-2, VC-1)
-  the engine decodes itself. `AetherPlayer` and `PlayerChannel` follow AIOStreams' Android
+  as it does for its own apps. What AVPlayer can't decode (VP9, MPEG-2, VC-1) the engine decodes
+  itself, and so is AV1, with dav1d, even on an Apple TV that decodes AV1 in hardware, where AVPlayer
+  showed a black picture (AE#1144). `AetherPlayer` and `PlayerChannel` follow AIOStreams' Android
   `PlayerChannel`: the same messages, so the page is unchanged.
 - **`Packages/AetherHost`** pins the engine's version and re-exports it. The engine's optional
   components are package traits, which XcodeGen can't set, so they're turned on there: TrueHD
@@ -137,8 +138,8 @@ PCM and never Atmos.
   than Atmos for the window. Not yet tried on a receiver.
 - **What turns Atmos off**: the page's Audio channels set to Stereo or 5.1 (the engine decodes the
   sound to fit), and any output but HDMI, which alone carries Dolby MAT: Bluetooth gets a stereo
-  mix, AirPods a spatial render. So does video the engine decodes itself (AV1, which no Apple TV
-  decodes in hardware, VP9, or anything with Hardware decoding off): it plays an E-AC-3 Atmos
+  mix, AirPods a spatial render. So does video the engine decodes itself (AV1, which it decodes itself
+  on every Apple TV, VP9, or anything with Hardware decoding off): it plays an E-AC-3 Atmos
   track's 5.1 or 7.1 bed as PCM.
 - **The audio session** is only activated when a video starts. Activating it at launch, as the mpv
   build did, fixes the HDMI route at what the link reported then, which with Continuous Audio
@@ -727,9 +728,9 @@ xcodegen generate               # writes AIOStreamsTV.xcodeproj from project.yml
 open AIOStreamsTV.xcodeproj     # Xcode fetches AetherEngine and its FFmpeg build through SwiftPM
 ```
 
-The engine is pinned to one commit in `Packages/AetherHost/Package.swift`: upstream AetherEngine 7.77.0
+The engine is pinned to one commit in `Packages/AetherHost/Package.swift`: upstream AetherEngine 7.78.0
 plus the app's fork's own commits ([mickey2266/AetherEngine](https://github.com/mickey2266/AetherEngine),
-branch `aiostreams-7.77.0`, each described there):
+branch `aiostreams-7.78.0`, each described there):
 - the engine's software player, which plays interlaced H.264 among others, labels its 7.1 as
   CoreAudio's WAVE_7_1, so the side and rear surrounds play from their own speakers instead of each
   other's;
