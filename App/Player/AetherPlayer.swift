@@ -169,7 +169,7 @@ final class AetherPlayer {
         // The app plays no other sound, so the session goes when playback does; otherwise a
         // receiver can keep repeating the last Atmos frame after the player is gone.
         engine.deactivatesAudioSessionOnStop = true
-        // A video paused on the way to the Home screen (the app pauses it as it loses focus) keeps its session
+        // A video paused on the way to the Home screen (the app pauses it as it goes to the background) keeps its session
         // through the background, so coming back doesn't open it again (`becameActive`). It doesn't play in the
         // background. Where tvOS took the decoder all the same, the engine says so (`needsForegroundVideoRestore`)
         // and the video is opened again as before.

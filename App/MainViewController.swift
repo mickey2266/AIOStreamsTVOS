@@ -854,16 +854,20 @@ final class MainViewController: UIViewController, RemoteReceiver {
         // Presses down now end out of the app's sight.
         input.forgetPresses()
         pip?.appWillResignActive()
-        // The picture-in-picture window keeps playing over the Home screen.
+        // The video plays on under what tvOS draws over the app: Control Center, Siri. It used to pause
+        // here, as the app lost its focus; it pauses as the app goes to the background instead, which
+        // Control Center and Siri don't send it to (`appDidEnterBackground`).
         if pip?.active != true {
-            player?.change(Change(paused: true))
             pausedForOverlay = player?.playing == true
             overlayGeneration += 1
         }
     }
 
     func appDidEnterBackground() {
-        // Gone to the Home screen or another app, not Siri over the video: it stays paused.
+        // Gone to the Home screen or another app: the video pauses there. The picture-in-picture window
+        // keeps playing over the Home screen. The engine decides what to keep of a backgrounded video on
+        // the next turn, and again on a pause while backgrounded, so a video paused here keeps its session.
+        if pip?.active != true { player?.change(Change(paused: true)) }
         pausedForOverlay = false
         pip?.appDidEnterBackground()
         // tvOS takes a suspended app's sockets; the picture-in-picture window keeps the app awake.
@@ -888,11 +892,11 @@ final class MainViewController: UIViewController, RemoteReceiver {
     }
 
     /**
-     * Siri, or anything else tvOS draws over the app, takes the app's focus, which pauses the video
-     * (`appWillResignActive`), and a seek Siri was asked for ("go to 30 minutes") then landed paused.
-     * This is set while a video is loaded and the app hasn't gone to the background since it lost its
-     * focus, and a seek from the system then plays the video once the page has seeked
-     * (`seekedFromSystem`), whether it played or was paused before Siri.
+     * Siri, or anything else tvOS draws over the app, takes the app's focus. The app paused the video
+     * then, and a seek Siri was asked for ("go to 30 minutes") landed paused; it no longer pauses there,
+     * but tvOS may still stop the sound for Siri itself. This is set while a video is loaded and the
+     * app hasn't gone to the background since it lost its focus, and a seek from the system then plays
+     * the video once the page has seeked (`seekedFromSystem`), whether it played or was paused before Siri.
      */
     private var pausedForOverlay = false
     private var overlayGeneration = 0
