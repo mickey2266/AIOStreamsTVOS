@@ -29,6 +29,24 @@ final class SubtitleOverlay: UIView {
         didSet { if delay != oldValue { refresh() } }
     }
 
+    /**
+     * The share of their light subtitles are drawn with, 1 for all of it: the page's subtitle brightness in
+     * HDR while the TV shows the video in HDR (patches/web/0126, `AetherPlayer.applySubtitleBrightness`).
+     * White text drawn at the SDR white tvOS maps the page's UI to can glare against a dark HDR picture.
+     * Text, Blu-ray and DVD pictures and libass's drawing all dim, keeping their transparency.
+     */
+    var brightness: CGFloat = 1 {
+        didSet {
+            guard brightness != oldValue else { return }
+            redraw()
+            if assLoaded, let last = lastASS { showASS(last.image, rect: last.rect, scale: last.scale) }
+        }
+    }
+
+    /// What each colour component is multiplied by for `brightness`: the components are gamma-encoded, so
+    /// half their value is a fifth of the light, and the slider's percent is of the light.
+    private var dimming: CGFloat { brightness >= 1 ? 1 : pow(max(0, brightness), 1 / 2.2) }
+
     private var cues: [SubtitleCue] = []
     private var time: Double = 0
     private var look: SubtitleLook?
@@ -142,6 +160,7 @@ final class SubtitleOverlay: UIView {
             givenIDs.removeAll()
             ass.unload()
         }
+        lastASS = nil
         assView.image = nil
         assView.isHidden = true
         clearText()
@@ -255,18 +274,60 @@ final class SubtitleOverlay: UIView {
         case .unchanged:
             break
         case .empty:
+            lastASS = nil
             assView.image = nil
             assView.isHidden = true
         case .frame(let image, let rect):
-            assView.image = UIImage(cgImage: image, scale: scale, orientation: .up)
-            assView.frame = CGRect(
-                x: bounds.minX + rect.minX / scale,
-                y: bounds.minY + rect.minY / scale,
-                width: rect.width / scale,
-                height: rect.height / scale
-            )
-            assView.isHidden = false
+            lastASS = (image, rect, scale)
+            showASS(image, rect: rect, scale: scale)
         }
+    }
+
+    /// libass's last picture as it drew it, so a change of `brightness` dims it again without a new render.
+    private var lastASS: (image: CGImage, rect: CGRect, scale: CGFloat)?
+
+    private func showASS(_ image: CGImage, rect: CGRect, scale: CGFloat) {
+        assView.image = UIImage(cgImage: Self.dimmed(image, by: dimming), scale: scale, orientation: .up)
+        assView.frame = CGRect(
+            x: bounds.minX + rect.minX / scale,
+            y: bounds.minY + rect.minY / scale,
+            width: rect.width / scale,
+            height: rect.height / scale
+        )
+        assView.isHidden = false
+    }
+
+    /**
+     * `image` with each colour at `factor` of its own and its transparency kept: black laid over only what
+     * it draws (source-atop), which in premultiplied pixels scales the colours and leaves the alpha.
+     */
+    static func dimmed(_ image: CGImage, by factor: CGFloat) -> CGImage {
+        guard factor < 1, image.width > 0, image.height > 0,
+              let context = CGContext(
+                data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0,
+                space: image.colorSpace ?? CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+              ) ?? CGContext(
+                data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+              )
+        else { return image }
+        let rect = CGRect(x: 0, y: 0, width: image.width, height: image.height)
+        context.draw(image, in: rect)
+        context.setBlendMode(.sourceAtop)
+        context.setFillColor(red: 0, green: 0, blue: 0, alpha: 1 - max(0, factor))
+        context.fill(rect)
+        return context.makeImage() ?? image
+    }
+
+    /// `color` at the overlay's `brightness`, its alpha kept.
+    private func dimmed(_ color: UIColor) -> UIColor {
+        let factor = dimming
+        guard factor < 1 else { return color }
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        guard color.getRed(&red, green: &green, blue: &blue, alpha: &alpha) else { return color }
+        return UIColor(red: red * factor, green: green * factor, blue: blue * factor, alpha: alpha)
     }
 
     /**
@@ -370,7 +431,7 @@ final class SubtitleOverlay: UIView {
             }
         }
         for (image, frame) in placed {
-            let view = UIImageView(image: UIImage(cgImage: image.cgImage))
+            let view = UIImageView(image: UIImage(cgImage: Self.dimmed(image.cgImage, by: dimming)))
             view.contentMode = .scaleToFill
             view.frame = frame.rect
             addSubview(view)
@@ -507,8 +568,8 @@ final class SubtitleOverlay: UIView {
     private func attributed(_ runs: [SubtitleRun]) -> CueText {
         let look = look
         let size = max(12, Self.fontUnits * CGFloat(look?.scale ?? 1) * unit)
-        let fill = look.flatMap { Self.parseColor($0.color) } ?? .white
-        let outlineColor = look.flatMap { Self.parseColor($0.outlineColor) } ?? .black
+        let fill = dimmed(look.flatMap { Self.parseColor($0.color) } ?? .white)
+        let outlineColor = dimmed(look.flatMap { Self.parseColor($0.outlineColor) } ?? .black)
         let outline = CGFloat(look?.outlineSize ?? 1.65) * unit
         let shadowSize = CGFloat(look?.shadowSize ?? 0) * unit
         let forced = look?.forceStyle == true
@@ -544,7 +605,7 @@ final class SubtitleOverlay: UIView {
             }
             // The cue's own colour, unless the page's style overrides the file's.
             var color = fill
-            if !forced, let own = run.color { color = Self.uiColor(own) }
+            if !forced, let own = run.color { color = dimmed(Self.uiColor(own)) }
             var attributes: [NSAttributedString.Key: Any] = [
                 .font: font,
                 .foregroundColor: color,
@@ -606,7 +667,7 @@ final class SubtitleOverlay: UIView {
             return outline
         }
         // Wrapped lines leave this much room on both sides, so a line's background never touches the edge.
-        let boxed = look?.box == true ? look.flatMap({ Self.parseColor($0.backColor) }) : nil
+        let boxed = look?.box == true ? look.flatMap({ Self.parseColor($0.backColor) }).map { dimmed($0) } : nil
         let pad: CGFloat = boxed != nil ? Self.linePadding * Self.fontUnits * CGFloat(look?.scale ?? 1) * unit : 0
         let maxWidth = rect.width - 2 * margin - 2 * pad
         var size: CGSize

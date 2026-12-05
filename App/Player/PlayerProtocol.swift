@@ -146,6 +146,14 @@ struct PlayerSettings: Equatable {
     /// stages, super resolution below 1080p and Lanczos-3 at 1080p, whatever the other upscaling switches say,
     /// from the next channel tuned to (`AetherPlayer.options`).
     var upscalingLive = false
+    /// The page's subtitle brightness in HDR (patches/web/0126), this device's own: how bright subtitles are
+    /// drawn, in percent, while the TV shows the video in HDR10, HDR10+, HLG or Dolby Vision. 100 changes
+    /// nothing; SDR videos always keep their subtitles at full brightness (`AetherPlayer.applySubtitleBrightness`).
+    var hdrSubtitleBrightness = 100.0
+    /// The page's Live TV rewind (patches/web/0127), this device's own: how far back a live channel is kept
+    /// from when it was tuned to, in minutes, to rewind and fast forward in; 0 keeps none. From the next
+    /// channel tuned to (`AetherPlayer.options`).
+    var liveRewindMinutes = 30.0
 }
 
 enum PlayerProtocol {
@@ -240,6 +248,12 @@ enum PlayerProtocol {
         settings.hdrToneMapNits = hdrToneMapPeaks.contains(toneMapNits) ? toneMapNits : 0
         settings.upscalingFullHD = message.flag("upscalingFullHD") == true
         settings.upscalingLive = message.flag("upscalingLive") == true
+        // The page's slider runs from 20 to 100: never so dim the text can't be read.
+        let brightness = message.number("hdrSubtitleBrightness") ?? 100
+        settings.hdrSubtitleBrightness = brightness.isFinite ? min(100, max(20, brightness)) : 100
+        // Only the page's own choices (`LIVE_REWIND_MINUTES`); anything else is its default half hour.
+        let rewind = message.number("liveRewindMinutes") ?? 30
+        settings.liveRewindMinutes = liveRewindChoices.contains(rewind) ? rewind : 30
         // The page still sends its Cache size (`cacheMb`); the player always buffers as Automatic.
         return settings
     }
@@ -255,6 +269,8 @@ enum PlayerProtocol {
     private static let passthroughFormats: Set<String> = ["ac3", "eac3", "dts", "dts-hd", "truehd"]
     /// The peaks the page's HDR10 tone mapping offers (`HDR_TONE_MAPS` in patches/web/0072).
     private static let hdrToneMapPeaks: Set<Double> = [200, 300, 400, 600, 800, 1000, 1500, 2000]
+    /// The minutes the page's Live TV rewind offers (`LIVE_REWIND_MINUTES` in patches/web/0127).
+    private static let liveRewindChoices: Set<Double> = [0, 15, 30, 60]
     private static let headerNameCharacters = CharacterSet(
         charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&'*+-.^_`|~"
     )

@@ -99,11 +99,18 @@ final class AetherPlayer {
     private var shownSeconds: Double = 0
     /// A live channel's rewind window, in whole seconds, as the page was last told (`liveRangeChanged`).
     private var lastLiveRange: (start: Int, end: Int)?
-    /// How far behind its edge a live channel keeps, to rewind into: the engine's suggested half hour,
-    /// within its disk budget (a quarter of the free space, at most 2 GB).
-    private static let liveRewindSeconds: Double = 1800
-    /// A window shorter than this isn't offered to the page: just tuned in, there's nothing to seek in.
-    private static let liveRangeLeast = 15
+    /// Asked for a live channel's rewind history: more than any Apple TV holds, so only the engine's quarter
+    /// of the free space bounds it; 1 TiB rather than Int.max, so nothing the engine adds to it can overflow.
+    private static let liveRewindByteBudget = 1 << 40
+    /**
+     * A window shorter than this isn't offered to the page. A second, so the seek bar is there as soon as
+     * the channel is: it waited for 15 s of history before, which hid the rewind for the first seconds of
+     * every channel, and a press back then lands on what there is, as the engine keeps a seek inside it.
+     */
+    private static let liveRangeLeast = 1
+    /// The live channel playing was loaded with a rewind window (the page's Live TV rewind wasn't Off).
+    /// Off, no window goes to the page, not even the playlist's own that AVPlayer reads a channel with.
+    private var rewindsLive = false
     /**
      * The live channel is loading, or playing, again on AVPlayer (`LoadOptions.nativeRemoteHLS`) because the
      * engine's live-ingest reader identified none of its audio (`loaded`), so it isn't again. Seen on an IPTV
@@ -294,6 +301,8 @@ final class AetherPlayer {
         endLineWatch()
         health = PlaybackHealth()
         subtitles.reset()
+        // Full brightness until the new file's first picture says what the TV shows it in.
+        subtitles.brightness = 1
         listener?.playerEvent("start")
         // A new file starts with no subtitle, and the page is told so. The engine let go of the last file's
         // with `stop()` already gone, which reports nothing, and a file that picks none never changes it
@@ -380,9 +389,20 @@ final class AetherPlayer {
         options.isLive = live
         // Loaded again for its sound (`liveOnAVPlayer`): AVPlayer reads the live playlist itself.
         if live && liveOnAVPlayer { options.nativeRemoteHLS = true }
-        // The last half hour of a live channel, from when it was tuned in, kept to rewind and fast forward in
-        // (`liveRangeChanged`). On AVPlayer's own reading of a playlist the playlist's window is what there is.
-        if live { options.dvrWindowSeconds = Self.liveRewindSeconds }
+        // As much of a live channel as the page's Live TV rewind asks for (patches/web/0127, a half hour by
+        // default), from when it was tuned in, kept to rewind and fast forward in (`liveRangeChanged`); Off
+        // keeps none, and the page shows no seek bar. Bounded by the disk alone: the engine keeps its live
+        // history within a quarter of the free space, and an explicit budget lifts the 2 GiB it would also
+        // cap it at, which an hour of an HD channel passes (about 3.6 GB at 8 Mbit/s). A channel with a high
+        // bitrate, or a fuller Apple TV, keeps less than it asks for, and the window shows what it holds.
+        // On AVPlayer's own reading of a playlist the playlist's window is what there is.
+        rewindsLive = live && settings.liveRewindMinutes > 0
+        if rewindsLive {
+            options.dvrWindowSeconds = settings.liveRewindMinutes * 60
+            // The loopback route's history is the session's disk budget; the software player's, its ring's.
+            options.sessionCacheByteBudget = Self.liveRewindByteBudget
+            options.liveDVRByteBudget = Self.liveRewindByteBudget
+        }
         // A trailer AVPlayer can open plays on AVPlayer from its own address, as another player would:
         // remuxed by the engine, a trailer's closed captions (CEA-608 in the video, or a caption track)
         // never reached AVPlayer, as the engine's playlist declares none, and the stream showed no track.
@@ -773,6 +793,7 @@ final class AetherPlayer {
         engine.stop()
         AudioOutput.stopPrimer(after: 0)
         subtitles.reset()
+        subtitles.brightness = 1
         if wasPlaying { listener?.playerEnded(reason: "stop", error: nil, cause: nil, status: nil) }
         listener?.playerState(["idle": true, "buffering": false, "seeking": false])
     }
@@ -1186,11 +1207,13 @@ final class AetherPlayer {
     /**
      * A live channel's rewind window, for the page's seek bar over it (patches/web/0103), in whole seconds
      * on the position's axis. Sent as it changes; none while it's shorter than `liveRangeLeast`, which is
-     * also when AVPlayer reads a playlist with no window of its own.
+     * also when AVPlayer reads a playlist with no window of its own, nor for a channel loaded with the
+     * page's Live TV rewind Off (`rewindsLive`).
      */
     private func liveRangeChanged(_ range: ClosedRange<Double>?) {
         guard current != nil, !ended, engine.isLive else { return }
         let next = range.flatMap { r -> (start: Int, end: Int)? in
+            guard rewindsLive else { return nil }
             guard r.lowerBound.isFinite, r.upperBound.isFinite else { return nil }
             let start = Int(r.lowerBound.rounded(.up)), end = Int(r.upperBound.rounded(.down))
             return end - start >= Self.liveRangeLeast ? (start, end) : nil
@@ -1238,6 +1261,7 @@ final class AetherPlayer {
     func setSettings(_ next: PlayerSettings) {
         let old = settings
         settings = next
+        applySubtitleBrightness()
         guard current != nil, !ended else { return }
         // The rest is read at the next load.
         if next.audioDelayMs != old.audioDelayMs { engine.setAudioDelay(next.audioDelayMs / 1000) }
@@ -1247,6 +1271,17 @@ final class AetherPlayer {
         }
         // Before the load returns, `loaded` takes it up.
         if loadedAt != nil { applyUpscaling() }
+    }
+
+    /**
+     * The page's subtitle brightness in HDR (patches/web/0126) on the overlay while the TV shows the video
+     * in HDR10, HDR10+, HLG or Dolby Vision (`hdrType`, as the TV's mode, so an HDR10 video tone mapped or a
+     * Dolby Vision one played as its base layer still counts); full brightness for SDR and with nothing
+     * playing. Read again as the route or the first picture changes, and with each `player-settings`.
+     */
+    private func applySubtitleBrightness() {
+        let hdr = current != nil && !ended && Self.hdrType(engine.videoFormat) != nil
+        subtitles.brightness = hdr ? CGFloat(settings.hdrSubtitleBrightness / 100) : 1
     }
 
     /// What the playing video was loaded with for `upscalesLowResolutionVideo`.
@@ -1615,7 +1650,13 @@ final class AetherPlayer {
             engine.$softwareDisplaySize.map { _ in () },
             engine.$hasFirstFrameReadyForDisplay.map { _ in () }
         )
-        .sink { [weak self] in DispatchQueue.main.async { self?.subtitles.setNeedsLayout() } }
+        .sink { [weak self] in
+            DispatchQueue.main.async {
+                self?.subtitles.setNeedsLayout()
+                // The TV's mode is known with the first picture, and can change with the route.
+                self?.applySubtitleBrightness()
+            }
+        }
         .store(in: &watching)
     }
 

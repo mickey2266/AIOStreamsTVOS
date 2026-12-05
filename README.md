@@ -548,6 +548,13 @@ Back behaviour and the bundled-player path. It also means:
     (`patches/web/0030-tvos-hides-cache-size.patch`).
   - **Pass surround audio through** and its formats: an Apple TV copies Dolby Digital (Plus) and
     decodes the rest to PCM whatever is asked.
+- Settings → Subtitles has an **HDR** card, kept on this Apple TV only, with a **Brightness in HDR**
+  slider (20% to 100%, by default 100%): how much of their light subtitles keep while the TV shows a
+  video in HDR10, HDR10+, HLG or Dolby Vision, where white text drawn at the white tvOS maps the
+  app's picture to can glare against a dark scene. SDR videos keep full brightness. Text subtitles,
+  Blu-ray and DVD pictures and styled (ASS) subtitles all dim, keeping their transparency; the
+  percent is of the light, not of the colour values (`SubtitleOverlay.brightness`,
+  `patches/web/0126-tvos-subtitle-brightness-in-hdr.patch`). Its text is in the app's own catalog.
 - Settings → About names the app's version **tvOS app**, and its Credits list AetherEngine as the
   player, with FFmpeg, dav1d, libdovi, LibTrueHD, libzvbi, libass and VideoToolbox, rather than mpv
   (`patches/web/0010-tvos-about-names-its-engine.patch`). Its **Source code** link opens this
@@ -612,6 +619,16 @@ Back behaviour and the bundled-player path. It also means:
   seconds pass through while the super resolution model loads (about 4 s cold). A channel the app plays
   on AVPlayer itself, or one with its audio in a stream of its own, keeps its route. It's read as a
   channel loads, so a change takes effect from the next channel tuned to.
+- A live channel can be rewound and fast forwarded as soon as it plays: the seek bar over its rewind
+  window shows once there is a second of it, where it waited for 15 s before. How far back it reaches
+  is Settings → Player → Live TV → **Rewind**, kept on this Apple TV only: Off, 15 minutes, 30 minutes
+  (the default) or 1 hour, from when the channel was tuned to. The history is kept on disk, bounded by
+  the free space alone (a quarter of it at most, the engine's rule): the 2 GiB the engine would also cap
+  it at is lifted, as an hour of an HD channel passes it, so a channel with a high bitrate or a fuller
+  Apple TV keeps less than it asks for, and the seek bar shows what it holds. Off keeps none and shows
+  no seek bar, even for a channel whose playlist AVPlayer reads with a window of its own. A change takes
+  effect from the next channel tuned to (`AetherPlayer.options`,
+  `patches/web/0127-tvos-live-tv-rewind-setting.patch`). Its text is in the app's own catalog.
 - The player's Chapters list keeps each chapter's picture as a data URL rather than a blob URL,
   which tvOS's WebKit draws as a broken picture (`patches/web/0031-tvos-chapter-pictures-as-data-urls.patch`).
 - With Autoplay next episode on, once the countdown to the next episode (or the playlist's next
