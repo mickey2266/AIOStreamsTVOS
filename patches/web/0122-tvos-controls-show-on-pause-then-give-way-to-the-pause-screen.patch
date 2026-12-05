@@ -1,0 +1,21 @@
+diff --git a/packages/web/src/features/player/controls.tsx b/packages/web/src/features/player/controls.tsx
+index 706bb17..3bba904 100644
+--- a/packages/web/src/features/player/controls.tsx
++++ b/packages/web/src/features/player/controls.tsx
+@@ -203,9 +203,14 @@ export function PlayerControls({
+     if (!ready) return;
+     if (wasPaused.current && !state.paused) soon(BRIEF_IDLE_MS);
+     // The pause screen waits from the pause, which can leave the controls as they were.
+-    if (wasPaused.current === false && state.paused) rest.stir();
++    if (wasPaused.current === false && state.paused) {
++      // On a TV the controls come up with the pause, and give way to the pause screen once it has
++      // waited its few seconds, rather than leaving the video bare until then (AIOStreamsTVOS).
++      if (tv) wake();
++      else rest.stir();
++    }
+     wasPaused.current = state.paused;
+-  }, [ready, state.paused, soon, rest]);
++  }, [ready, state.paused, soon, rest, wake, tv]);
+ 
+   const [flash, showFlash] = useToggleFlash();
+   const [seekFlash, showSeekFlash] = useSeekFlash();

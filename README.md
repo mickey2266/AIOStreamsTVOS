@@ -323,8 +323,11 @@ YouTube trailers play in the player. The app asks YouTube's player API for the v
 AIOStreams' desktop and Android apps do (`App/Player/YouTube.swift`). Where YouTube gives none,
 the page opens the trailer's link, which goes to the YouTube app if it's installed.
 
-Trailers also **play by themselves** in a card you rest on, the hero and title pages (Settings →
-Interface → Trailers), and the **mini player** plays on in a page's preview. Both draw the app's
+Trailers can also **play by themselves** in a card you rest on, the hero and title pages (Settings →
+Interface → Trailers, **Play by themselves**). They are off by default on a new install; an install
+that already had a server saved when it updated keeps them as they were
+(`patches/web/0121-tvos-trailers-dont-play-by-themselves-on-a-new-install.patch`). The **mini player**
+plays on in a page's preview. Both draw the app's
 video in a box of the page: the page sends the box (`player-frame`), the app moves the video and its
 subtitles there under the page, and cuts a rounded hole through the page where it should show
 (`App/Player/VideoStage.swift`), as the Android app does. The bridge says it can (`miniPlayer`);
@@ -539,7 +542,9 @@ Back behaviour and the bundled-player path. It also means:
     decodes the rest to PCM whatever is asked.
 - Settings → About names the app's version **tvOS app**, and its Credits list AetherEngine as the
   player, with FFmpeg, dav1d, libdovi, LibTrueHD, libzvbi, libass and VideoToolbox, rather than mpv
-  (`patches/web/0010-tvos-about-names-its-engine.patch`).
+  (`patches/web/0010-tvos-about-names-its-engine.patch`). Its **Source code** link opens this
+  repository, `mickey2266/AIOStreamsTVOS`, rather than AIOStreams'
+  (`patches/web/0120-tvos-source-code-link-is-the-apps-repo.patch`).
 - The settings the app adds or words its own way (the About lines above, Object audio and its
   Speakers, Apply to styled subtitles too's help,
   Anime upscaling's help, Upscale other video, Upscale 1080p video, Upscale live channels, Dolby Vision profile 7 FEL, HDR10
@@ -641,19 +646,33 @@ Back behaviour and the bundled-player path. It also means:
   its scroll and focus as they were. From past the page's first screen, the first Back still goes to
   the top. Back stops in the navigation first only for a page opened from the navigation itself
   (`patches/web/0117-tvos-back-from-a-page-a-link-opened-skips-the-navigation.patch`).
-- A page opens with focus on its first control: Home on the hero's Play button, a page with a grid
-  (Discover, Favourites, Live TV, Activity) on the grid's first item once it has loaded, and a page
-  with no start of its own on its first thing on screen, once what loads there has come (1.5 s at most).
-  A dialog with no start, such as Playlists with none yet, opens on its first control rather than on
-  itself, which drew the focus ring round the whole box. When the focused control goes, as a details
-  page's Play button turning into Trailers, focus moves to what is nearest where it was, rather than
-  to nothing until the next key took it to the page's top. The player's controls are left out, as they
-  come back on what had focus (`patches/web/0114-tvos-focus-starts-on-the-first-control-and-comes-back-where-it-was-lost.patch`).
+- When the focused control goes, as a details page's Play button turning into Trailers, focus moves
+  to what is nearest where it was, rather than to nothing until the next key took it to the page's
+  top. The player's controls are left out, as they come back on what had focus
+  (`patches/web/0114-tvos-focus-comes-back-where-it-was-lost.patch`).
+- The dialogs in Settings that open from code, not from a trigger, give focus back to where it was
+  when they close: Streaming's Play torrent versions question to its switch and its WireGuard file to
+  the Add or Replace button, Account's Quick Connect to Enter a code and Cancel on Sign out to Sign
+  out, and the Donate dialog to its button. Radix returned it to the dialog's trigger, which they
+  have none of, so focus was lost
+  (`patches/web/0118-tvos-settings-dialogs-opened-from-code-give-focus-back.patch`).
+- While a channel plays in Live TV's preview, the guide's and the channel list's scrolling no longer
+  makes the page measure the preview's place on every frame of the scroll, which stuttered the rows
+  as Up and Down slid them. The preview is measured again only when what holds it scrolls or
+  resizes (`patches/web/0119-tvos-docked-preview-measures-only-for-scrolls-that-move-it.patch`).
 - In the player, when the controls come back, focus goes to the button or seek bar that had it when they hid, such
   as Subtitles, rather than to Play. Only the controls' own buttons and the seek bar count: after
   picking something in the Subtitles or Audio menu, or in what it opens, focus comes back to that
   menu's button. Play is the start for each new video, or when what had focus is gone or disabled
   (`patches/web/0022-tvos-controls-remember-focus.patch`).
+- A live programme played **From the start** (Live TV) goes on to its channel's live edge when its
+  catch-up ends, rather than stopping there: the archive plays behind the channel, so where it ends
+  is what the channel is showing. An earlier programme, over before it was opened, stops at its end
+  as before (`patches/web/0123-tvos-catch-up-from-the-start-goes-on-to-the-live-channel.patch`).
+- Pausing a video brings the controls up if they were hidden, and after 5 seconds without a press the
+  pause screen takes their place. Before, the video stood bare for those 5 seconds when the controls
+  had gone before the pause
+  (`patches/web/0122-tvos-controls-show-on-pause-then-give-way-to-the-pause-screen.patch`).
 - With **Infuse** as the player (Settings → Playback → Player), the link names the video by its title,
   with the episode for an episode, rather than the file's name:
   `infuse://x-callback-url/play?x-success={returnUrl}&url={encodedUrl}&filename={title}&sub={subtitles}&position={position}`
