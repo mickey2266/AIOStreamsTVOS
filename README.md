@@ -650,6 +650,18 @@ Back behaviour and the bundled-player path. It also means:
   to what is nearest where it was, rather than to nothing until the next key took it to the page's
   top. The player's controls are left out, as they come back on what had focus
   (`patches/web/0114-tvos-focus-comes-back-where-it-was-lost.patch`).
+- A page opens with focus on its first item, where nothing else has it: Home on the hero's Play
+  button, and Discover, Favourites, Live TV and Activity on their grid's or list's first item. A
+  page still loading waits for it (15 s at most) while anything on its first screen is still a
+  placeholder or a spinner, rather than taking the first picker or pill in its header; a page with
+  no start of its own opens on its first thing on screen once nothing there is loading. With the
+  navigation across the top, the app opens on it, and a page opened from it keeps the focus on its
+  entry there; only a page opened by a link, as a title or a row's See all, moves the focus into
+  the page. Who's watching opens on the first profile, Choose a server on the first server, Can't
+  reach the server on Try again, and Quick Connect on its first button (New code once a code has
+  expired, else Back). The
+  remote counts as in use from the app's start, so the first focus shows its ring
+  (`patches/web/0125-tvos-focus-starts-on-the-first-item-once-the-page-has-loaded.patch`).
 - The dialogs in Settings that open from code, not from a trigger, give focus back to where it was
   when they close: Streaming's Play torrent versions question to its switch and its WireGuard file to
   the Add or Replace button, Account's Quick Connect to Enter a code and Cancel on Sign out to Sign
@@ -660,6 +672,11 @@ Back behaviour and the bundled-player path. It also means:
   makes the page measure the preview's place on every frame of the scroll, which stuttered the rows
   as Up and Down slid them. The preview is measured again only when what holds it scrolls or
   resizes (`patches/web/0119-tvos-docked-preview-measures-only-for-scrolls-that-move-it.patch`).
+  The docked preview's video also goes over the page rather than through a hole cut in it
+  (`patches/web/0124-tvos-docked-preview-video-goes-over-the-page.patch`, the frame's `over`, and
+  `VideoStage`): the hole is a mask on the web view, which had Core Animation draw the whole page off
+  screen again on every frame the guide moved. Trailers in cards, the hero and title pages, which the
+  page draws over, keep the hole, and a dialog over the preview puts the video back under the page.
 - In the player, when the controls come back, focus goes to the button or seek bar that had it when they hid, such
   as Subtitles, rather than to Play. Only the controls' own buttons and the seek bar count: after
   picking something in the Subtitles or Audio menu, or in what it opens, focus comes back to that
@@ -669,8 +686,9 @@ Back behaviour and the bundled-player path. It also means:
   catch-up ends, rather than stopping there: the archive plays behind the channel, so where it ends
   is what the channel is showing. An earlier programme, over before it was opened, stops at its end
   as before (`patches/web/0123-tvos-catch-up-from-the-start-goes-on-to-the-live-channel.patch`).
-- Pausing a video brings the controls up if they were hidden, and after 5 seconds without a press the
-  pause screen takes their place. Before, the video stood bare for those 5 seconds when the controls
+- Pausing a video brings the controls up if they were hidden, with the Play button highlighted (the
+  remote's focus is wherever it was already if it was on a control or in a menu), and after 5 seconds
+  without a press the pause screen takes their place. Before, the video stood bare for those 5 seconds when the controls
   had gone before the pause
   (`patches/web/0122-tvos-controls-show-on-pause-then-give-way-to-the-pause-screen.patch`).
 - With **Infuse** as the player (Settings → Playback → Player), the link names the video by its title,
