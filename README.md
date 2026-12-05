@@ -632,6 +632,13 @@ Back behaviour and the bundled-player path. It also means:
   skipping back to its name: going back from one name to another looks for the way again rather
   than retracing the last move, and a row's name is never where its posters resume
   (`patches/web/0034-tvos-title-to-title-looks-again.patch`).
+- A page opens with focus on its first control: Home on the hero's Play button, and a page with no
+  start of its own on its first thing on screen, once what loads there has come (1.5 s at most).
+  A dialog with no start, such as Playlists with none yet, opens on its first control rather than on
+  itself, which drew the focus ring round the whole box. When the focused control goes, as a details
+  page's Play button turning into Trailers, focus moves to what is nearest where it was, rather than
+  to nothing until the next key took it to the page's top. The player's controls are left out, as they
+  come back on what had focus (`patches/web/0114-tvos-focus-starts-on-the-first-control-and-comes-back-where-it-was-lost.patch`).
 - In the player, when the controls come back, focus goes to the button or seek bar that had it when they hid, such
   as Subtitles, rather than to Play. Only the controls' own buttons and the seek bar count: after
   picking something in the Subtitles or Audio menu, or in what it opens, focus comes back to that
