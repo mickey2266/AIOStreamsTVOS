@@ -14,6 +14,9 @@ struct VideoFrame: Equatable {
     var bottomRadius: CGFloat
     /// Subtitles show in the box; trailer previews have none.
     var subtitles: Bool
+    /// Nothing of the page draws over the box while it shows (the mini player docked in a page's
+    /// preview, patches/web/0124): the video goes over the page rather than through a hole in it.
+    var over = false
     /// A trailer behind the page: the part of the box the page's hole shows (patches/web/0050). Over the
     /// app's own wash the page's background is clear, so the video is clipped to it here, and with
     /// `fade` its bottom and start fade out over that fraction of it, as the hole's edges did.
@@ -47,6 +50,7 @@ struct VideoFrame: Equatable {
             bottomRadius: max(0, number("bottomRadius")),
             subtitles: frame.flag("subtitles") != false
         )
+        placed.over = frame.flag("over") == true
         if let clip = frame.object("clip") {
             func value(_ key: String) -> CGFloat {
                 guard let v = clip.number(key), v.isFinite else { return 0 }
@@ -208,7 +212,18 @@ final class VideoStage {
                 view.alpha = alpha
             }
         }
-        cutHole(shown, animated: animated)
+        // A box nothing of the page covers goes over the page, with no hole cut. The hole is a mask on
+        // the web view, which has Core Animation draw the whole page off screen again every frame
+        // anything in it moves: Live TV's guide scrolling beside a playing channel stuttered with it.
+        let onTop = shown.map { $0.over && !$0.hidden } ?? false
+        if let web, web.superview === container {
+            let above = container.subviews.firstIndex(of: view).flatMap { at in
+                container.subviews.firstIndex(of: web).map { at > $0 }
+            }
+            if onTop, above != true { container.insertSubview(view, aboveSubview: web) }
+            if !onTop, above != false { container.insertSubview(view, belowSubview: web) }
+        }
+        cutHole(onTop ? nil : shown, animated: animated)
     }
 
     /// The corners the radius applies to: the bar's video has a bottom radius of its own, a docked
