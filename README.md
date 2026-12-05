@@ -851,15 +851,21 @@ the page.
 | `Shared`       | What the app and the extension both read: the saved list               |
 | `Engine`       | AIOStreams' torrent and usenet engine (its `host` crate at v1.2.5, with `Engine/patches/` applied) behind C functions, in Rust |
 | `Packages`     | `AetherHost`: AetherEngine at a pinned commit, for the app to link; `AIOEngine`: the engine's build and its Swift side |
-| `scripts`      | Building the web app into `WebBuild` and the engine into `Packages/AIOEngine` (both git-ignored); adding a release to the sideloading source |
+| `scripts`      | Building the web app into `WebBuild` and the engine into `Packages/AIOEngine` (both git-ignored); the engine's crates for the Licences list; adding a release to the sideloading source |
 | `altstore`     | The AltStore-format sideloading source and its icon |
 | `patches/web`  | Changes to the AIOStreams web app, applied only for this app's build |
 
 ## Licences
 
+This repository's own code and patches are under the GNU Affero General Public License, version 3
+([`LICENSE`](LICENSE)).
+
 AetherEngine is LGPL-3.0 with an app store exception, and its FFmpeg build is LGPL-2.1, linked
 dynamically. LibTrueHD, linked for TrueHD Atmos object rendering, is MIT, with truehdd's `truehd`
 and `oamd` crates under Apache-2.0 (its `NOTICE` is in the app's Licences list). `App/Player/silent-atmos.mp4` is AetherEngine's, written by its
 `Scripts/make-silent-atmos.swift` (from SpatialAudioBridge, Apache-2.0). AIOStreams' engine, linked
-statically from `Engine/`, is AGPL-3.0-only, apart from its `yenc` and `gf16` crates (MIT). Builds of this app are for personal use. The web app is AIOStreams', under its
-licence.
+statically from `Engine/`, is AGPL-3.0-only, apart from its `yenc` and `gf16` crates (MIT). The
+crates.io crates it builds with are each listed in the app's Licences list with their own licence,
+from `App/Support/EngineLicences.swift`, which `scripts/engine-licences.py` writes from
+`Engine/Cargo.lock` (`cargo metadata`, or `--crates-io` without cargo); run it again after the lock
+changes. The web app is AIOStreams', under its licence.

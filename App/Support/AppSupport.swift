@@ -425,10 +425,19 @@ enum AppAnswers {
             "Fontconfig licence (MIT style): https://gitlab.freedesktop.org/fontconfig/fontconfig/-/blob/main/COPYING",
             "Apache License, version 2.0: https://www.apache.org/licenses/LICENSE-2.0 (LibTrueHD's NOTICE: https://github.com/superuser404notfound/LibTrueHD/blob/main/NOTICE)",
             "GNU Affero General Public License, version 3: https://www.gnu.org/licenses/agpl-3.0.html",
+            // The engine's crates.io crates also use these (`licenceTexts`). (AIOStreamsTVOS)
+            "Apache License, version 2.0: https://www.apache.org/licenses/LICENSE-2.0",
+            "Zero-Clause BSD License: https://opensource.org/license/0bsd",
+            "The Unlicense: https://unlicense.org",
+            "BSD 3-Clause License: https://opensource.org/license/bsd-3-clause",
+            "BSD 1-Clause License: https://opensource.org/license/bsd-1-clause",
+            "zlib License: https://opensource.org/license/zlib",
+            "Unicode License v3: https://www.unicode.org/license.txt",
+            "Community Data License Agreement, Permissive, version 2.0: https://cdla.dev/permissive-2-0/",
         ],
-        "libraries": [
+        "libraries": ([
             ["name": "AetherEngine", "licence": "LGPL-3.0", "url": "https://github.com/superuser404notfound/AetherEngine", "texts": [0]],
-            // Its yenc and gf16 crates are MIT; it builds in rustls, ring and others from crates.io (Engine/Cargo.lock).
+            // Its yenc and gf16 crates are MIT; the crates.io crates it builds in follow, each its own (`engineCrates`).
             ["name": "AIOStreams engine", "version": EngineHost.version, "licence": "AGPL-3.0-only", "url": "https://github.com/AIOStreams/engine", "texts": [11, 2]],
             ["name": "FFmpeg (FFmpegBuild)", "licence": "LGPL-2.1-or-later", "url": "https://github.com/superuser404notfound/FFmpegBuild", "texts": [1]],
             ["name": "dav1d (FFmpegBuild)", "licence": "BSD-2-Clause", "url": "https://code.videolan.org/videolan/dav1d", "texts": [3]],
@@ -444,8 +453,27 @@ enum AppAnswers {
             ["name": "HarfBuzz", "version": "8.5.0", "licence": "MIT", "url": "https://github.com/harfbuzz/harfbuzz", "texts": [2]],
             ["name": "fontconfig", "version": "2.15.0", "url": "https://www.freedesktop.org/wiki/Software/fontconfig/", "texts": [9]],
             ["name": "libpng", "version": "1.6.43", "licence": "libpng-2.0", "url": "http://www.libpng.org/pub/png/libpng.html", "texts": [8]],
-        ] as [Message],
+        ] as [Message]) + engineCrates.map { crate -> Message in
+            ["name": crate.name, "version": crate.version, "licence": crate.licence, "url": crate.url,
+             "texts": AppAnswers.texts(of: crate.licence)]
+        },
     ]
+
+    /// Each SPDX licence the engine's crates name, by its text's place in `licenses`' texts.
+    private static let licenceTexts: [String: Int] = [
+        "LGPL-2.1": 1, "LGPL-2.1-or-later": 1, "MIT": 2, "BSD-2-Clause": 3, "WTFPL": 4, "ISC": 6,
+        "AGPL-3.0-only": 11, "AGPL-3.0": 11, "Apache-2.0": 12, "0BSD": 13, "Unlicense": 14,
+        "BSD-3-Clause": 15, "BSD-1-Clause": 16, "Zlib": 17, "Unicode-3.0": 18, "CDLA-Permissive-2.0": 19,
+    ]
+
+    /// The texts of each licence an SPDX expression names, as "MIT OR Apache-2.0", in its order and once each.
+    private static func texts(of expression: String) -> [Int] {
+        var found: [Int] = []
+        for id in expression.components(separatedBy: CharacterSet(charactersIn: " ()/")) {
+            if let text = licenceTexts[id], !found.contains(text) { found.append(text) }
+        }
+        return found
+    }
 
     /// This app doesn't update itself; it's built and installed from Xcode.
     static let updateState: Message = [
