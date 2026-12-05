@@ -196,7 +196,7 @@ index 645dc7e..8ad0b64 100644
 +        if (!el && !spot) {
 +          const page = pageShown();
 +          if (
-+            page &&
++            page && !page.querySelector('[data-nav-start]') &&
 +            (!loadingOnScreen(page) ||
 +              performance.now() - arrived > FIRST_WAIT_MS)
 +          )

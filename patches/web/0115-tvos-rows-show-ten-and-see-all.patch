@@ -297,3 +297,21 @@ index c9025b4..9eb14a7 100644
      "about.tvosApp": "tvOS 应用",
      "credit.ffmpeg": "读取所有文件，并解码 Apple TV 没有解码器的格式。",
      "credit.dav1d": "在 FFmpeg 中解码 AV1。",
+diff --git a/packages/web/src/styles.css b/packages/web/src/styles.css
+index 51368d0..b862e8d 100644
+--- a/packages/web/src/styles.css
++++ b/packages/web/src/styles.css
+@@ -13,8 +13,11 @@
+   :root:not([data-nav='bar']) {
+     --nav-bar: 0px;
+   }
+-  /* Home's row buttons open pages the bar keeps in a menu but other navs list. */
+-  :root:not([data-nav='bar']) [data-page='home'] [data-ui='media-row-action'] {
++  /* Home's row buttons open pages the bar keeps in a menu but other navs list. A row's See all
++     opens its own list, which no nav does (AIOStreamsTVOS). */
++  :root:not([data-nav='bar'])
++    [data-page='home']
++    [data-ui='media-row-action']:not(:has([data-ui='media-row-see-all'])) {
+     display: none;
+   }
+ }

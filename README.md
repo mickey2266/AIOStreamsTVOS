@@ -630,8 +630,9 @@ Back behaviour and the bundled-player path. It also means:
   Calendar, Live TV's All channels), and its text is in the app's own catalog. The row's name is
   skipped by the remote, as upstream has it, and shows no chevron on a TV
   (`patches/web/0115-tvos-rows-show-ten-and-see-all.patch`).
-- A page opens with focus on its first control: Home on the hero's Play button, and a page with no
-  start of its own on its first thing on screen, once what loads there has come (1.5 s at most).
+- A page opens with focus on its first control: Home on the hero's Play button, a page with a grid
+  (Discover, Favourites, Live TV, Activity) on the grid's first item once it has loaded, and a page
+  with no start of its own on its first thing on screen, once what loads there has come (1.5 s at most).
   A dialog with no start, such as Playlists with none yet, opens on its first control rather than on
   itself, which drew the focus ring round the whole box. When the focused control goes, as a details
   page's Play button turning into Trailers, focus moves to what is nearest where it was, rather than
