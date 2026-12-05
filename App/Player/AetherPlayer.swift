@@ -99,6 +99,16 @@ final class AetherPlayer {
     private var shownSeconds: Double = 0
     /// A live channel's rewind window, in whole seconds, as the page was last told (`liveRangeChanged`).
     private var lastLiveRange: (start: Int, end: Int)?
+    /**
+     * A live channel's window and length while it plays in a box of the page (`boxed`), as Live TV's preview
+     * is: they move every second, and each move drew the page's player again, which stuttered the guide's
+     * scroll beside it. Only the seek bar on the whole screen shows them, so a box holds them here and
+     * `framed` sends them as the video goes onto the whole screen. Whether there is a window at all still
+     * goes at once. (AIOStreamsTVOS)
+     */
+    private var heldWhileBoxed: Message = [:]
+    /// The page has the file's length (`durationMs`), so a boxed live channel's later ones can wait.
+    private var durationSent = false
     /// Asked for a live channel's rewind history: more than any Apple TV holds, so only the engine's quarter
     /// of the free space bounds it; 1 TiB rather than Int.max, so nothing the engine adds to it can overflow.
     private static let liveRewindByteBudget = 1 << 40
@@ -277,6 +287,8 @@ final class AetherPlayer {
             lastLiveRange = nil
             listener?.playerState(["liveRange": NSNull()])
         }
+        heldWhileBoxed = [:]
+        durationSent = false
         // The page names the new video once it starts (`now-playing`).
         if !asLive && !onAVPlayer && !sequential { title = nil }
         flushStartTiming()
@@ -1222,8 +1234,15 @@ final class AetherPlayer {
         let had = lastLiveRange != nil
         lastLiveRange = next
         if let next {
-            listener?.playerState(["liveRange": ["startMs": Double(next.start) * 1000, "endMs": Double(next.end) * 1000]])
+            let update: Message = ["liveRange": ["startMs": Double(next.start) * 1000, "endMs": Double(next.end) * 1000]]
+            if boxed && had {
+                heldWhileBoxed.merge(update) { _, new in new }
+            } else {
+                heldWhileBoxed.removeValue(forKey: "liveRange")
+                listener?.playerState(update)
+            }
         } else if had {
+            heldWhileBoxed.removeValue(forKey: "liveRange")
             listener?.playerState(["liveRange": NSNull()])
         }
     }
@@ -1413,6 +1432,11 @@ final class AetherPlayer {
     func framed(_ isBoxed: Bool) {
         guard isBoxed != boxed else { return }
         boxed = isBoxed
+        if !isBoxed, !heldWhileBoxed.isEmpty {
+            let held = heldWhileBoxed
+            heldWhileBoxed = [:]
+            if current != nil, !ended { listener?.playerState(held) }
+        }
         guard let request = current, request.isTrailer, !ended else { return }
         EngineLogBook.note("[player] trailer moved \(isBoxed ? "into a box" : "onto the whole screen")"
             + "\(loadedAt == nil ? " while loading" : "")\(fullScreenPick.map { ", the page's pick there was \($0)" } ?? "")")
@@ -1567,7 +1591,15 @@ final class AetherPlayer {
             .removeDuplicates()
             .sink { [weak self] duration in
                 guard let self, self.current != nil, !self.ended, duration > 0 else { return }
-                self.listener?.playerState(["durationMs": self.shownDurationMs(duration)])
+                let update: Message = ["durationMs": self.shownDurationMs(duration)]
+                // A boxed live channel's length grows with it (`heldWhileBoxed`).
+                if self.boxed && self.engine.isLive && self.durationSent {
+                    self.heldWhileBoxed.merge(update) { _, new in new }
+                    return
+                }
+                self.durationSent = true
+                self.heldWhileBoxed.removeValue(forKey: "durationMs")
+                self.listener?.playerState(update)
             }
             .store(in: &watching)
         engine.clock.$currentTime
@@ -1643,6 +1675,12 @@ final class AetherPlayer {
         engine.$mediaChapters
             .dropFirst()
             .sink { [weak self] _ in DispatchQueue.main.async { self?.reportChapters() } }
+            .store(in: &watching)
+        // The TV's mode is often settled after the first picture (the engine's panel probe, a late HDR10+
+        // or Dolby Vision label), so the subtitle brightness in HDR follows it. (AIOStreamsTVOS)
+        engine.$videoFormat
+            .removeDuplicates()
+            .sink { [weak self] _ in DispatchQueue.main.async { self?.applySubtitleBrightness() } }
             .store(in: &watching)
         // The picture's rectangle moves with the route and the video's size.
         Publishers.Merge3(

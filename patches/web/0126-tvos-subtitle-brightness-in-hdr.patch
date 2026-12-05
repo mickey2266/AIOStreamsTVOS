@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/app/settings/subtitles.tsx b/packages/web/src/app/settings/subtitles.tsx
-index 814cccd..219f90f 100644
+index 814cccd..6fb497b 100644
 --- a/packages/web/src/app/settings/subtitles.tsx
 +++ b/packages/web/src/app/settings/subtitles.tsx
 @@ -17,6 +17,8 @@ import {
@@ -41,14 +41,14 @@ index 814cccd..219f90f 100644
  export function SubtitlesSection() {
    const { prefs, update, locked } = usePlaybackPrefs();
    const mode: SubtitleMode = prefs.SubtitleMode ?? 'Default';
-@@ -265,6 +290,7 @@ export function SubtitlesSection() {
-           onValueChange={([v]) => setBackgroundOpacity(v)}
+@@ -278,6 +303,7 @@ export function SubtitlesSection() {
+           onValueChange={setOverrideStyled}
          />
        </SettingsCard>
 +      {appleTv() && <HdrBrightnessCard />}
-       <SettingsCard holds="profile" plain>
-         <Switch
-           side="right"
+     </>
+   );
+ }
 diff --git a/packages/web/src/lib/hosts/shell/player.ts b/packages/web/src/lib/hosts/shell/player.ts
 index f5fd636..83c2ee1 100644
 --- a/packages/web/src/lib/hosts/shell/player.ts
