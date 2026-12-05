@@ -630,6 +630,17 @@ Back behaviour and the bundled-player path. It also means:
   Calendar, Live TV's All channels), and its text is in the app's own catalog. The row's name is
   skipped by the remote, as upstream has it, and shows no chevron on a TV
   (`patches/web/0115-tvos-rows-show-ten-and-see-all.patch`).
+- Moving between Home's rows keeps focus at the same place across the screen: Up or Down lands on the
+  poster in the next row that lies in line with the one left, rather than on the row's first poster
+  or the one that last had focus there. Down from a row skips the next row's **See all**, which is
+  reached by Up from that row's posters. Up straight after a Down that passed rows still loading
+  stops at them once they have drawn, rather than going back to where it came from, as it did for
+  Continue watching, Next up and Upcoming
+  (`patches/web/0116-tvos-home-rows-keep-position-skip-see-all-and-reach-late-rows.patch`).
+- Back from a page a link opened, such as a row's See all, goes to the page it was opened from, with
+  its scroll and focus as they were. From past the page's first screen, the first Back still goes to
+  the top. Back stops in the navigation first only for a page opened from the navigation itself
+  (`patches/web/0117-tvos-back-from-a-page-a-link-opened-skips-the-navigation.patch`).
 - A page opens with focus on its first control: Home on the hero's Play button, a page with a grid
   (Discover, Favourites, Live TV, Activity) on the grid's first item once it has loaded, and a page
   with no start of its own on its first thing on screen, once what loads there has come (1.5 s at most).
