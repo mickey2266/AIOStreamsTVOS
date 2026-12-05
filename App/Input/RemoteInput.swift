@@ -67,13 +67,16 @@ final class RemoteInput {
     private var pendingTimer: Timer?
     /// Arrow presses dropped as part of a swipe, whose ends are dropped too.
     private var dropped: Set<UIPress.PressType> = []
-    private static let pressSettle: TimeInterval = 0.12
+    /// Was 0.12, which every click on an edge waited before focus moved, and felt as a lag going
+    /// down a page. A swipe shows in half that: 20 pt of travel is about 20 ms at a swipe's speed.
+    private static let pressSettle: TimeInterval = 0.06
     /// How far the finger may move during a click: a click shifts it a few points, a swipe more.
     private static let pressSlop: CGFloat = 20
     /// A finger that has moved less than this between two looks is at rest.
     private static let stillSlop: CGFloat = 6
-    /// How many `pressSettle` looks a moving finger may take before its arrow counts (0.48 s).
-    private static let maxSettleLooks = 4
+    /// How many `pressSettle` looks a moving finger may take before its arrow counts: 0.48 s, as
+    /// with the 4 looks of 0.12 s before, so a slow swipe has as long as it had to show itself.
+    private static let maxSettleLooks = 8
     /// Where the finger on the surface was last seen.
     private var touchAt: CGPoint = .zero
     /// Movement past which a finger on the surface is a swipe, well short of a step.
