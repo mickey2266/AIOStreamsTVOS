@@ -624,14 +624,12 @@ Back behaviour and the bundled-player path. It also means:
   cards only once a scroll has stopped, or after 0.7 seconds of a held key
   (`patches/web/0016-tvos-home-rows-draw-between-scrolls.patch`), rather than all twenty at once in
   the middle of one.
-- A home row's name is a link to its whole catalog in Discover, which the page's remote navigation
-  skips. Here it's a stop of its own above the row's posters: Up from any of them goes to it, Down
-  into the row from above lands on it first, and Click opens the catalog
-  (`patches/web/0018-tvos-row-titles-open-catalog.patch`). Down passes a row that's still loading
-  straight from its name to the next one; once its posters are in, Up lands on them rather than
-  skipping back to its name: going back from one name to another looks for the way again rather
-  than retracing the last move, and a row's name is never where its posters resume
-  (`patches/web/0034-tvos-title-to-title-looks-again.patch`).
+- A library row on Home, and each part of a collection, shows its first 10 titles and a **See all**
+  button at the right of its header, which opens the whole list where its name leads: the catalog in
+  Discover, or the collection's part. The button has the look of the rows' own actions (Upcoming's
+  Calendar, Live TV's All channels), and its text is in the app's own catalog. The row's name is
+  skipped by the remote, as upstream has it, and shows no chevron on a TV
+  (`patches/web/0115-tvos-rows-show-ten-and-see-all.patch`).
 - A page opens with focus on its first control: Home on the hero's Play button, and a page with no
   start of its own on its first thing on screen, once what loads there has come (1.5 s at most).
   A dialog with no start, such as Playlists with none yet, opens on its first control rather than on

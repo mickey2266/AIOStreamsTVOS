@@ -32,7 +32,7 @@ index 10ebafc..1b1f1a1 100644
 +  let best = start;
 +  let apart = Infinity;
 +  for (const el of mark.querySelectorAll<HTMLElement>(FOCUSABLE)) {
-+    if (ruledOut(el) || el.closest('[data-nav-out]') || inTitle(el)) continue;
++    if (ruledOut(el) || el.closest('[data-nav-out]')) continue;
 +    const r = rectOf(el);
 +    if (r.bottom <= row.top || r.top >= row.bottom || !canFocus(el, r))
 +      continue;

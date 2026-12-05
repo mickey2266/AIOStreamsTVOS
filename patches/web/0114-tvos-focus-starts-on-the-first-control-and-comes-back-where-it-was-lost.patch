@@ -57,7 +57,7 @@ index 4533c23..30ca8b3 100644
 +  let bestBy = Infinity;
 +  for (const el of root.querySelectorAll<HTMLElement>(FOCUSABLE)) {
 +    const r = el.getBoundingClientRect();
-+    if (!canFocus(el, r) || !inView(r) || inTitle(el)) continue;
++    if (!canFocus(el, r) || !inView(r)) continue;
 +    const by =
 +      Math.abs(r.x + r.width / 2 - x) + 2 * Math.abs(r.y + r.height / 2 - y);
 +    if (by < bestBy) {
