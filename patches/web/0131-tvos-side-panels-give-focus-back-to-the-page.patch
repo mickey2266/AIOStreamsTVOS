@@ -1,0 +1,47 @@
+diff --git a/packages/web/src/lib/input/focus.ts b/packages/web/src/lib/input/focus.ts
+index 516dbc9..8be7a1c 100644
+--- a/packages/web/src/lib/input/focus.ts
++++ b/packages/web/src/lib/input/focus.ts
+@@ -1099,6 +1099,22 @@ export function backToTop(): boolean {
+  */
+ const cameFrom = new WeakMap<Element, HTMLElement>();
+ 
++/**
++ * On a TV, where keys go back into the page when what `el` in the navigation opened closes, as a
++ * side panel such as Playlists or Watch together: where focus left the page for the side rail,
++ * which may be anywhere down it, and from the top bar, or with nothing to go back to, the page's
++ * start, as Down from the top bar goes. Null for `el` outside the navigation (AIOStreamsTVOS).
++ */
++export function backIntoPage(el: Element): HTMLElement | null {
++  if (!document.documentElement.hasAttribute('data-tv')) return null;
++  const rail = el.closest<HTMLElement>('[data-nav-exit]');
++  if (!rail && !el.closest('[data-ui=top-tabs]')) return null;
++  const came = rail ? cameFrom.get(rail) : undefined;
++  if (rail && came?.isConnected && !rail.contains(came) && canFocus(came))
++    return came;
++  return first(document.body);
++}
++
+ /**
+  * From a page the navigation leads to, its entry there, which Back moves onto
+  * first; `data-nav-back` marks the way it lies from the page.
+diff --git a/packages/web/src/lib/input/restore-focus.ts b/packages/web/src/lib/input/restore-focus.ts
+index b032de4..12f6c11 100644
+--- a/packages/web/src/lib/input/restore-focus.ts
++++ b/packages/web/src/lib/input/restore-focus.ts
+@@ -1,4 +1,5 @@
+ import React from 'react';
++import { backIntoPage } from './focus';
+ 
+ /** The last element focused outside a menu, for a dialog that a menu entry opens. */
+ let outsideMenu: Element | null = null;
+@@ -23,6 +24,8 @@ export function useRestoreFocus(open: boolean): (e: Event) => void {
+   return React.useCallback((e: Event) => {
+     if (!(opener.current instanceof HTMLElement)) return;
+     e.preventDefault();
+-    opener.current.focus({ preventScroll: true });
++    // Opened from the TV's side rail or top bar, back where keys were in the page (AIOStreamsTVOS).
++    const to = backIntoPage(opener.current) ?? opener.current;
++    to.focus({ preventScroll: true });
+   }, []);
+ }
