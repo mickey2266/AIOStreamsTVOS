@@ -46,8 +46,7 @@ jobs:
           xcodebuild -version
           swift --version
 
-      # The torrent and usenet engine's Rust build (Engine/, its crates and the standard library it
-      # builds from source for tvOS), kept between runs.
+      # The torrent and usenet engine's Rust build (Engine/ and its crates), kept between runs.
       - uses: actions/cache@v4
         with:
           path: |

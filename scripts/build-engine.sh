@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Builds AIOStreams' torrent and usenet engine (Engine/, its host crate behind C functions) for tvOS
-# and packs it as Packages/AIOEngine/AIOEngineFFI.xcframework, which the app links. tvOS is a tier 3
-# Rust target with no prebuilt standard library, so it's built from source (-Zbuild-std) with the
-# nightly pinned in Engine/rust-toolchain.toml. Needs rustup and Xcode.
+# and packs it as Packages/AIOEngine/AIOEngineFFI.xcframework, which the app links. tvOS is a tier 2
+# Rust target with a prebuilt standard library, so it builds with the stable Rust pinned in
+# Engine/rust-toolchain.toml. Needs rustup and Xcode.
 #
 #   bash scripts/build-engine.sh                                     # the Apple TV and the simulator
 #   ENGINE_TARGETS=aarch64-apple-tvos bash scripts/build-engine.sh   # the Apple TV only, as CI builds
@@ -46,9 +46,11 @@ else
 fi
 
 cd "$crate"
-# Newer rustup no longer installs a pinned toolchain on first use.
+# Newer rustup no longer installs a pinned toolchain on first use, and a toolchain installed before
+# gets the targets' standard library added here.
 channel="$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)"
-rustup toolchain install "$channel" --profile minimal --component rust-src
+rustup toolchain install "$channel" --profile minimal
+rustup target add --toolchain "$channel" "${targets[@]}"
 cargo --version
 
 # The app's own floor, for rustc and for the C that ring and others compile (cc reads it too).
@@ -62,7 +64,7 @@ if [ -f Cargo.lock ]; then locked=(--locked); else echo "No Engine/Cargo.lock: t
 libraries=()
 for target in "${targets[@]}"; do
   # ${a[@]+...}: macOS's bash 3.2 calls an empty array unbound under set -u.
-  cargo build --release ${locked[@]+"${locked[@]}"} -Zbuild-std=std,panic_abort --target "$target"
+  cargo build --release ${locked[@]+"${locked[@]}"} --target "$target"
   lib="$crate/target/$target/release/libaio_engine.a"
   ls -lh "$lib"
   # The header and module map sit in include/AIOEngineFFI/, not at the top: Xcode copies every static
