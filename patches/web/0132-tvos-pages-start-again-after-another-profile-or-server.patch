@@ -1,0 +1,214 @@
+diff --git a/packages/web/src/lib/input/return.ts b/packages/web/src/lib/input/return.ts
+index f937f37..d87b5e5 100644
+--- a/packages/web/src/lib/input/return.ts
++++ b/packages/web/src/lib/input/return.ts
+@@ -200,103 +200,114 @@ export function returnFocus(router: AnyRouter): () => void {
+     else if (onPage?.isConnected)
+       spots.set(keyOf(fromLocation), spotOf(onPage));
+   });
+-  const arrive = router.subscribe(
+-    'onRendered',
+-    ({ fromLocation, toLocation }) => {
+-      // An entry is opened once; Back to it later finds what it was opened from.
+-      const entry = keyOf(toLocation);
+-      if (!linked.has(entry)) linked.set(entry, byLink);
+-      shownByLink = linked.get(entry) ?? false;
+-      cancelAnimationFrame(frame);
+-      const spot = spots.get(keyOf(toLocation));
+-      if (!spot && !usingKeys()) return;
+-      // A new entry of the same kind of page keeps the keys on the same control, where it has one.
+-      // One on the page only: picking Discover in a TV's navigation left focus on its entry there,
+-      // which Discover's redirect to its last catalog gave back, opening the navigation again
+-      // (AIOStreamsTVOS).
+-      const same =
++  const onArrive = ({
++    fromLocation,
++    toLocation,
++  }: {
++    fromLocation?: ParsedLocation;
++    toLocation: ParsedLocation;
++  }) => {
++    // An entry is opened once; Back to it later finds what it was opened from.
++    const entry = keyOf(toLocation);
++    if (!linked.has(entry)) linked.set(entry, byLink);
++    shownByLink = linked.get(entry) ?? false;
++    cancelAnimationFrame(frame);
++    const spot = spots.get(keyOf(toLocation));
++    if (!spot && !usingKeys()) return;
++    // A new entry of the same kind of page keeps the keys on the same control, where it has one.
++    // One on the page only: picking Discover in a TV's navigation left focus on its entry there,
++    // which Discover's redirect to its last catalog gave back, opening the navigation again
++    // (AIOStreamsTVOS).
++    const same =
++      !spot &&
++      onPage?.isConnected &&
++      !!onPage.closest('[data-page]') &&
++      pageOf(fromLocation) === pageOf(toLocation)
++        ? spotOf(onPage)
++        : undefined;
++    // Opened from the navigation, or the first page the app shows, rather than from a link.
++    const byNav = !shownByLink;
++    const arrived = performance.now();
++    const until = arrived + (spot ? RETRY_MS : START_WAIT_MS);
++    let quiet: number | null = null;
++    let checked = -Infinity;
++    // Rows and catalogs can render a while after the page; anything focused meanwhile wins.
++    const look = () => {
++      const active = document.activeElement;
++      // Focus left on a page now kept hidden (inert) counts as none.
++      if (active && active !== document.body && !active.closest('[inert]'))
++        return;
++      const now = performance.now();
++      const page = pageShown();
++      // The player puts the keys on its own controls (patch 0022).
++      const player = page?.dataset.page === 'player';
++      let el = unpicked(
++        spot
++          ? find(spot)
++          : ((same && find(same)) ??
++              // On an Apple TV, a page the app opens on, or opened from the navigation rather than
++              // a link, keeps the keys in a navigation across the top, on its entry there; one down
++              // the side is beside the page, which then opens on its start (AIOStreamsTVOS).
++              (byNav && appleTv() ? topNavEntry() : null) ??
++              (player ? null : startOf(page ?? document)))
++      );
++      /*
++       * The start isn't drawn yet, or the page marks none: what loads on its first screen is waited
++       * for, and once nothing there has loaded for a moment, or past the longest wait, the page opens
++       * on its first thing on screen (AIOStreamsTVOS). Waiting a fixed second and a half, a catalog,
++       * the guide or Activity still loading opened on the first picker or pill in the header.
++       */
++      if (
++        !el &&
+         !spot &&
+-        onPage?.isConnected &&
+-        !!onPage.closest('[data-page]') &&
+-        pageOf(fromLocation) === pageOf(toLocation)
+-          ? spotOf(onPage)
+-          : undefined;
+-      // Opened from the navigation, or the first page the app shows, rather than from a link.
+-      const byNav = !shownByLink;
+-      const arrived = performance.now();
+-      const until = arrived + (spot ? RETRY_MS : START_WAIT_MS);
+-      let quiet: number | null = null;
+-      let checked = -Infinity;
+-      // Rows and catalogs can render a while after the page; anything focused meanwhile wins.
+-      const look = () => {
+-        const active = document.activeElement;
+-        // Focus left on a page now kept hidden (inert) counts as none.
+-        if (active && active !== document.body && !active.closest('[inert]'))
+-          return;
+-        const now = performance.now();
+-        const page = pageShown();
+-        // The player puts the keys on its own controls (patch 0022).
+-        const player = page?.dataset.page === 'player';
+-        let el = unpicked(
+-          spot
+-            ? find(spot)
+-            : ((same && find(same)) ??
+-                // On an Apple TV, a page the app opens on, or opened from the navigation rather than
+-                // a link, keeps the keys in a navigation across the top, on its entry there; one down
+-                // the side is beside the page, which then opens on its start (AIOStreamsTVOS).
+-                (byNav && appleTv() ? topNavEntry() : null) ??
+-                (player ? null : startOf(page ?? document)))
+-        );
+-        /*
+-         * The start isn't drawn yet, or the page marks none: what loads on its first screen is waited
+-         * for, and once nothing there has loaded for a moment, or past the longest wait, the page opens
+-         * on its first thing on screen (AIOStreamsTVOS). Waiting a fixed second and a half, a catalog,
+-         * the guide or Activity still loading opened on the first picker or pill in the header.
+-         */
+-        if (
+-          !el &&
+-          !spot &&
+-          page &&
+-          !player &&
+-          (now - checked >= LOADING_EVERY_MS || now >= until)
+-        ) {
+-          checked = now;
+-          if (loadingOnScreen(page)) quiet = null;
+-          else quiet ??= now;
+-          if ((quiet !== null && now - quiet >= QUIET_MS) || now >= until)
+-            el = firstOf(page);
+-        }
+-        if (el?.getClientRects().length) focusOn(el);
+-        else if (now < until) frame = requestAnimationFrame(look);
+-      };
+-      look();
+-      // A page header's picker the page draws again just after a pick can take the keys with it:
+-      // they go back to it, until a key is pressed or a moment has passed (AIOStreamsTVOS).
+-      settle();
+-      const kept = spot ?? same;
+-      if (!kept) return;
+-      const by = performance.now() + SETTLE_MS;
+-      let watching = 0;
+-      const pressed = () => settle();
+-      const watch = () => {
+-        if (performance.now() > by) return settle();
+-        const active = document.activeElement;
+-        if (!active || active === document.body) {
+-          const el = find(kept);
+-          if (el?.closest(PAGE_ACTIONS) && el.getClientRects().length)
+-            focusOn(el);
+-        }
+-        watching = requestAnimationFrame(watch);
+-      };
+-      settle = () => {
+-        cancelAnimationFrame(watching);
+-        document.removeEventListener('keydown', pressed, true);
+-        settle = () => {};
+-      };
+-      document.addEventListener('keydown', pressed, true);
++        page &&
++        !player &&
++        (now - checked >= LOADING_EVERY_MS || now >= until)
++      ) {
++        checked = now;
++        if (loadingOnScreen(page)) quiet = null;
++        else quiet ??= now;
++        if ((quiet !== null && now - quiet >= QUIET_MS) || now >= until)
++          el = firstOf(page);
++      }
++      if (el?.getClientRects().length) focusOn(el);
++      else if (now < until) frame = requestAnimationFrame(look);
++    };
++    look();
++    // A page header's picker the page draws again just after a pick can take the keys with it:
++    // they go back to it, until a key is pressed or a moment has passed (AIOStreamsTVOS).
++    settle();
++    const kept = spot ?? same;
++    if (!kept) return;
++    const by = performance.now() + SETTLE_MS;
++    let watching = 0;
++    const pressed = () => settle();
++    const watch = () => {
++      if (performance.now() > by) return settle();
++      const active = document.activeElement;
++      if (!active || active === document.body) {
++        const el = find(kept);
++        if (el?.closest(PAGE_ACTIONS) && el.getClientRects().length)
++          focusOn(el);
++      }
+       watching = requestAnimationFrame(watch);
+-    }
+-  );
++    };
++    settle = () => {
++      cancelAnimationFrame(watching);
++      document.removeEventListener('keydown', pressed, true);
++      settle = () => {};
++    };
++    document.addEventListener('keydown', pressed, true);
++    watching = requestAnimationFrame(watch);
++  };
++  const arrive = router.subscribe('onRendered', onArrive);
++  /*
++   * The page already shown as this starts, as the app's pages come back after another profile or
++   * server is picked: the router is the same one, at the same address, so no page is rendered anew
++   * and nothing put the keys on its start (AIOStreamsTVOS). It opens as the first page the app
++   * shows does.
++   */
++  onArrive({ toLocation: router.state.location });
+   return () => {
+     document.removeEventListener('focusin', track);
+     document.removeEventListener('keydown', remeasure, true);
