@@ -1,8 +1,60 @@
+diff --git a/packages/web/src/components/shell/layout.tsx b/packages/web/src/components/shell/layout.tsx
+index 1af4a54..019093b 100644
+--- a/packages/web/src/components/shell/layout.tsx
++++ b/packages/web/src/components/shell/layout.tsx
+@@ -49,7 +49,7 @@ import {
+ import { playsWithWebGpu } from '@/lib/playback/player-choice';
+ import { warmWebGpu } from '@/lib/playback/webgpu';
+ import { settings, useSetting } from '@/lib/settings';
+-import { useAction } from '@/lib/input';
++import { openShownPage, useAction } from '@/lib/input';
+ import { VersionPickerProvider } from '@/features/versions/version-picker';
+ import { RemoteTarget } from '@/features/remote/remote-target';
+ import { RemoteSheet } from '@/features/remote/remote-sheet';
+@@ -157,6 +157,9 @@ export function WebLayout() {
+   usePlayerLeaving();
+   // Another user, or signing out, takes what played with the pages.
+   React.useEffect(() => closePlayback, [user.Id]);
++  // The pages come back after another profile or server is picked: the page shown starts again
++  // (AIOStreamsTVOS).
++  React.useEffect(() => openShownPage(), [user.Id]);
+   const activity: SidebarItem = {
+     id: 'activity',
+     name: t`Activity`,
+diff --git a/packages/web/src/lib/input/index.ts b/packages/web/src/lib/input/index.ts
+index a18f569..f7e1f23 100644
+--- a/packages/web/src/lib/input/index.ts
++++ b/packages/web/src/lib/input/index.ts
+@@ -43,7 +43,7 @@ export {
+   type Direction,
+ } from './focus';
+ export { startGamepads } from './gamepad';
+-export { openedByLink, returnFocus } from './return';
++export { openedByLink, openShownPage, returnFocus } from './return';
+ export { useRestoreFocus } from './restore-focus';
+ export { focusDialog, useDialogStart, useScreenStart } from './dialog-start';
+ export { startSubmitButtons } from './submit-buttons';
 diff --git a/packages/web/src/lib/input/return.ts b/packages/web/src/lib/input/return.ts
-index f937f37..d87b5e5 100644
+index f937f37..a85074f 100644
 --- a/packages/web/src/lib/input/return.ts
 +++ b/packages/web/src/lib/input/return.ts
-@@ -200,103 +200,114 @@ export function returnFocus(router: AnyRouter): () => void {
+@@ -120,6 +120,15 @@ let shownByLink = false;
+  */
+ export const openedByLink = () => shownByLink;
+ 
++let reopen = () => {};
++
++/**
++ * The page shown opens again as the first page the app shows does, as the app's pages come back
++ * after another profile or server is picked: the router is the same one, at the same address, so
++ * no page is rendered anew and nothing put the keys on its start (AIOStreamsTVOS).
++ */
++export const openShownPage = () => reopen();
++
+ /**
+  * Going back to a page puts the keyboard or remote back where it left it; a
+  * page they open starts on its `data-nav-start`, where it has one.
+@@ -200,104 +209,110 @@ export function returnFocus(router: AnyRouter): () => void {
      else if (onPage?.isConnected)
        spots.set(keyOf(fromLocation), spotOf(onPage));
    });
@@ -202,13 +254,9 @@ index f937f37..d87b5e5 100644
 +    watching = requestAnimationFrame(watch);
 +  };
 +  const arrive = router.subscribe('onRendered', onArrive);
-+  /*
-+   * The page already shown as this starts, as the app's pages come back after another profile or
-+   * server is picked: the router is the same one, at the same address, so no page is rendered anew
-+   * and nothing put the keys on its start (AIOStreamsTVOS). It opens as the first page the app
-+   * shows does.
-+   */
-+  onArrive({ toLocation: router.state.location });
++  reopen = () => onArrive({ toLocation: router.state.location });
    return () => {
++    reopen = () => {};
      document.removeEventListener('focusin', track);
      document.removeEventListener('keydown', remeasure, true);
+     watcher.disconnect();
