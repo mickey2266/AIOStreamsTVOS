@@ -85,16 +85,8 @@ final class VideoStage {
     /// Picture in picture shows the video in the system's window, so the page keeps no hole for it.
     var pictureInPicture: () -> Bool = { false }
 
-    private let video: UIView
     private let subtitles: UIView
     private let hole = CAShapeLayer()
-    /**
-     * The video's opacity over the page (`over`), just short of opaque: an opaque video layer can go to
-     * the screen on its own, timed by the video, and Live TV's guide scrolling beside a playing channel
-     * then reached the screen in uneven steps, its text shaking, until 5 to 15 s after a pause. One that
-     * isn't opaque is blended with the page as one picture. A test (AIOStreamsTVOS).
-     */
-    private static let overAlpha: CGFloat = 0.999
     private var frame: VideoFrame?
     private var animator: UIViewPropertyAnimator?
     /// The video was last in a box the page gave: a trailer behind the page or in a card, or the docked preview.
@@ -109,10 +101,7 @@ final class VideoStage {
     private static let moveCurve = (CGPoint(x: 0.2, y: 0.8), CGPoint(x: 0.2, y: 1))
 
     init(video: UIView, subtitles: UIView) {
-        self.video = video
         self.subtitles = subtitles
-        // `overAlpha` on each of the video's layers, not on a picture of them drawn off screen first.
-        video.layer.allowsGroupOpacity = false
         view.isUserInteractionEnabled = false
         view.backgroundColor = .clear
         for pane in [video, subtitles] {
@@ -227,7 +216,6 @@ final class VideoStage {
         // the web view, which has Core Animation draw the whole page off screen again every frame
         // anything in it moves: Live TV's guide scrolling beside a playing channel stuttered with it.
         let onTop = shown.map { $0.over && !$0.hidden } ?? false
-        video.alpha = onTop ? Self.overAlpha : 1
         if let web, web.superview === container {
             let above = container.subviews.firstIndex(of: view).flatMap { at in
                 container.subviews.firstIndex(of: web).map { at > $0 }

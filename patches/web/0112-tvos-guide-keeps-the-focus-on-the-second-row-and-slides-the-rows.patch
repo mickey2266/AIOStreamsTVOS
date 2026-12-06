@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/app/live-tv/_components/guide.tsx b/packages/web/src/app/live-tv/_components/guide.tsx
-index 59080af..30b1f12 100644
+index 59080af..bf0135a 100644
 --- a/packages/web/src/app/live-tv/_components/guide.tsx
 +++ b/packages/web/src/app/live-tv/_components/guide.tsx
 @@ -24,6 +24,9 @@ const CHUNK_PX = 600;
@@ -12,7 +12,7 @@ index 59080af..30b1f12 100644
  /** The rows wholly in sight below the ruler; at least one. */
  const rowsShown = (height: number) =>
    Math.max(1, Math.floor((height - RULER) / ROW));
-@@ -259,26 +262,36 @@ export function Guide({
+@@ -259,26 +262,24 @@ export function Guide({
  
    /*
     * Follows the focus only as it moves: a scroll that loads other rows' programmes leaves it be.
@@ -22,14 +22,14 @@ index 59080af..30b1f12 100644
 -   * last. Kept two rows from the edges before, it scrolled with nearly every press, and to places
 -   * between rows, so the top row sat half under the ruler, its programmes cut off beside a
 -   * channel name centred in the whole row.
-+   * The focus keeps to the second row in sight and the rows slide under it, a whole row each press
-+   * (AIOStreamsTVOS): Down brings the third channel to where the second was. Only the first rows,
-+   * before the list can scroll, and the last, once it can't, move the focus instead. By the page
-+   * before, the grid stood still while the focus went down the rows in sight and then jumped a
-+   * page; kept two rows from the edges before that, it scrolled to places between rows, so the
-+   * top row sat half under the ruler.
++   * The focus keeps to the second row in sight and the rows move up under it, a whole row each
++   * press (AIOStreamsTVOS): Down brings the third channel to where the second was. Only the first
++   * rows, before the list can scroll, and the last, once it can't, move the focus instead. The rows
++   * jump rather than slide: beside a channel playing in the preview, tvOS drew a slide in uneven
++   * steps and its text shook. By the page before, the grid stood still while the focus went down
++   * the rows in sight and then jumped a page; kept two rows from the edges before that, it
++   * scrolled to places between rows, so the top row sat half under the ruler.
     */
-+  const aimedFirst = React.useRef<number | null>(null);
    React.useLayoutEffect(() => {
      const el = scroller.current;
      if (!el || !el.clientHeight) return;
@@ -46,19 +46,7 @@ index 59080af..30b1f12 100644
      // Whole rows only, even where nothing moved, so the top row never sits under the ruler.
 -    if (el.scrollTop !== toFirst * ROW) el.scrollTop = toFirst * ROW;
 +    const top = toFirst * ROW;
-+    const wasFirst = aimedFirst.current;
-+    aimedFirst.current = toFirst;
-+    if (wasFirst === toFirst) {
-+      // Nothing moved the rows (a move along the time, a resize): a slide under way goes on, and
-+      // only a scroll left far from where it should be is put back.
-+      if (Math.abs(el.scrollTop - top) > shownRows * ROW) el.scrollTop = top;
-+    } else if (wasFirst === null || Math.abs(toFirst - wasFirst) > shownRows) {
-+      // Opened, a page jump or Back to the first channel: there at once, not a long slide.
-+      el.scrollTop = top;
-+    } else {
-+      // WebKit's own smooth scroll, which a held key's next press takes over as it goes.
-+      el.scrollTo({ top, behavior: 'smooth' });
-+    }
++    if (el.scrollTop !== top) el.scrollTop = top;
      // Only a programme out of sight moves the time, so up and down keep it.
      const from = xOf(focusSpan.current.start, dayStart);
      const to = xOf(focusSpan.current.end, dayStart);
