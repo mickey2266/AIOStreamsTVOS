@@ -37,6 +37,16 @@ struct LoadRequest {
     /// The title's length from the server (patches/web/0102), which a source read straight through can't
     /// tell (`AetherPlayer.failed`, `LoadOptions.declaredDurationSeconds`). nil when the page sends none.
     var durationMs: Double?
+    /// The page says it's a programme from a channel's archive, a catch-up (patches/web/0138, a guide
+    /// programme played as an item).
+    var pageCatchUp = false
+
+    /**
+     * A catch-up: the page says so, or the address is an Xtream archive's (`Timeshift`). It loads as a
+     * finished file, not live, so where the player tells video and channels apart (upscaling,
+     * `AetherPlayer.options`) it goes with the channels.
+     */
+    var isCatchUp: Bool { pageCatchUp || Timeshift(url) != nil }
 
     /// A trailer: the page says so, or it's from YouTube (`YouTube.resolve`), whose streams all come from
     /// googlevideo.com.
@@ -176,7 +186,8 @@ enum PlayerProtocol {
             live: message.flag("live") == true,
             framed: message.flag("framed") == true,
             pageTrailer: message.flag("trailer") == true,
-            durationMs: message.number("durationMs").flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
+            durationMs: message.number("durationMs").flatMap { $0.isFinite && $0 > 0 ? $0 : nil },
+            pageCatchUp: message.flag("catchUp") == true
         )
     }
 

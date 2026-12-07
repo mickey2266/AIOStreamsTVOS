@@ -19,7 +19,7 @@ index 706bb17..e9f238f 100644
  export const NO_SEGMENTS: Segment[] = [];
  const NO_CHAPTERS: Chapter[] = [];
  
-@@ -198,14 +201,38 @@ export function PlayerControls({
+@@ -198,14 +201,41 @@ export function PlayerControls({
      if (wakeFirst) wake();
      else hide();
    }, [ready, latest, hide, wake, wakeFirst]);
@@ -29,6 +29,9 @@ index 706bb17..e9f238f 100644
 +    const look = (tries: number) => {
 +      const at = document.activeElement;
 +      if (at && at !== document.body) return;
++      // Not for a remote's scrub, which paused it: with Play focused, the held arrow's next repeats
++      // moved along the controls instead of scrubbing, as a focused control keeps the arrows.
++      if (scrubbing.current?.resume !== undefined) return;
 +      if (!latest.current.state.paused || tries > PLAY_FOCUS_FRAMES) return;
 +      const play = [
 +        ...(root.current?.querySelectorAll<HTMLElement>('[data-name=play]') ??

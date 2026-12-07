@@ -1218,6 +1218,8 @@ enum BridgeScript {
     'input, textarea, select, [contenteditable=""], [contenteditable=true], [data-ui="player-controls"]';
   /** The card focus left for the navigation, which Right returns to. */
   let leftFrom = null;
+  /** The keydown being dispatched is a swipe's (`__aioTV.swiping`). */
+  let swipeKey = false;
   const shown = (el) => !!el && el.isConnected && el.getClientRects().length > 0;
   const navEntry = () => {
     const nav = [...document.querySelectorAll(NAV_SIDE)].find(shown);
@@ -1226,6 +1228,12 @@ enum BridgeScript {
     if (shown(named)) return named;
     const current = nav.querySelector('[aria-current="page"]');
     if (shown(current)) return current;
+    // A page a link opened has no entry of its own: the one for the page the link was in
+    // (`data-nav-origin`, patches/web/0137), rather than the first.
+    const origin = document.documentElement.dataset.navOrigin;
+    const from =
+      origin && [...nav.querySelectorAll('[data-ui="nav-item"]')].find((el) => el.dataset.name === origin);
+    if (shown(from)) return from;
     return [...nav.querySelectorAll('button, a[href], [tabindex]:not([tabindex="-1"])')].find(shown) || null;
   };
   const inRow = (el) =>
@@ -1643,7 +1651,7 @@ enum BridgeScript {
 
   Object.defineProperty(window, '__aioTV', {
     value: Object.freeze({
-      down(name, repeat) {
+      down(name, repeat, swipe) {
         const el = target();
         // Back to the card the navigation was opened from.
         if (name === FROM_NAV() && !repeat && leftFrom && el.closest?.(NAV_SIDE) && shown(leftFrom)) {
@@ -1683,7 +1691,13 @@ enum BridgeScript {
         const now = performance.now();
         held = !!repeat || now - lastDown < 150;
         lastDown = now;
-        key('keydown', name, repeat);
+        // A swipe's arrow, as the page's handlers see it while the key is handled (`swiping`).
+        swipeKey = !!swipe;
+        try {
+          key('keydown', name, repeat);
+        } finally {
+          swipeKey = false;
+        }
         // A scrolled slide runs no animation to wait for, so the artwork sweep is told how long it runs.
         if (PAGE_SCROLLS && (name === 'ArrowUp' || name === 'ArrowDown'))
           slidingUntil = Math.max(slidingUntil, performance.now() + 300);
@@ -1700,6 +1714,14 @@ enum BridgeScript {
         }
         // Moves that scroll by transforms alone fire no scroll event.
         soonSweep();
+      },
+      /**
+       * The key being handled came from a swipe on the clickpad rather than a click on its edge
+       * (RemoteInput's `swipe`). Read during the key's own handling: on a live channel a swipe up
+       * or down shows or hides the controls, where a click changes channel (patches/web/0135).
+       */
+      swiping() {
+        return swipeKey;
       },
       up(name) {
         if (name === swallowed) {

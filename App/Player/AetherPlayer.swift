@@ -652,13 +652,18 @@ final class AetherPlayer {
         // cold). Not a channel played on AVPlayer itself (`liveOnAVPlayer`), which no stage reaches, nor one
         // with its audio in a stream of its own, which the engine leaves on its route. Read at each load, so a
         // change takes effect from the next channel tuned to (`applyUpscaling` is VOD only).
-        let upscalesLive = live && !liveOnAVPlayer && settings.upscalingLive
-        options.upscalesLowResolutionVideo = (live ? upscalesLive : settings.upscaling) && !request.isTrailer
+        // A catch-up, a programme from a channel's archive, is a channel's picture too, so it goes by Upscale
+        // live channels, not Upscale other video, Upscale 1080p video or Anime upscaling: it loads as a finished
+        // file, not live, which had given it those (`LoadRequest.isCatchUp`). It has no live DVR to rewind in,
+        // and AVPlayer never reads it itself (`liveOnAVPlayer` is a live channel's).
+        let channel = live || request.isCatchUp
+        let upscalesLive = channel && !(live && liveOnAVPlayer) && settings.upscalingLive
+        options.upscalesLowResolutionVideo = (channel ? upscalesLive : settings.upscaling) && !request.isTrailer
         // Anime plays through the engine's line-art scaler (Anime4K mode A, small, since engine 7.63): it
         // also takes 1080p and 10-bit SDR, which the automatic route can't. Anything else keeps the
         // automatic route. It is for drawn content only, so it follows the page's anime test; a live
         // channel is never taken for anime.
-        options.upscaleScaler = !live && settings.upscalingAnime ? .lineArt : .automatic
+        options.upscaleScaler = !channel && settings.upscalingAnime ? .lineArt : .automatic
         // The page's Upscale 1080p video (patches/web/0107), off by default: SDR 1080p (anything above 720p up to
         // 1920x1080, cropped rips included) to a 4K display with Lanczos-3, which the engine measured at VMAF 94.0
         // against 85.5 for the Apple TV's own bilinear scaling. It moves the video onto the engine's software
@@ -666,9 +671,9 @@ final class AetherPlayer {
         // picture for that player, which is why it's a setting of its own, 1080p being most of a library. HDR, Dolby
         // Vision, a display no larger than the video and AirPlay keep their route. With the stage below 1080p on
         // too, the engine picks by size: an anime title keeps line art up to 1080p, the rest above 720p gets Lanczos.
-        options.upscalesFullHDVideo = (live ? upscalesLive : settings.upscalingFullHD) && !request.isTrailer
+        options.upscalesFullHDVideo = (channel ? upscalesLive : settings.upscalingFullHD) && !request.isTrailer
         loadedUpscaling = options.upscalesLowResolutionVideo
-        loadedLineArt = !live && settings.upscalingAnime
+        loadedLineArt = !channel && settings.upscalingAnime
         loadedFullHD = options.upscalesFullHDVideo
         refusedUpscaling = nil
         if !settings.hardwareDecoding { options.preferredDecodePath = .software }
@@ -1827,7 +1832,9 @@ final class AetherPlayer {
      * place) leaves the video as it plays.
      */
     private func applyUpscaling() {
-        guard let request = current, !ended, !engine.isLive, !request.isTrailer else { return }
+        // A catch-up goes by Upscale live channels, read at its load as a channel's is (`options`), so the
+        // video switches don't rebuild it.
+        guard let request = current, !ended, !engine.isLive, !request.isTrailer, !request.isCatchUp else { return }
         let wanted = settings.upscaling
         let lineArt = settings.upscalingAnime
         let fullHD = settings.upscalingFullHD

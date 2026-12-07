@@ -348,9 +348,9 @@ final class MainViewController: UIViewController, RemoteReceiver {
     }
 
     private func setUpInput() {
-        input.keyDown = { [weak self] key, repeated in
+        input.keyDown = { [weak self] key, repeated, swipe in
             guard let self else { return }
-            let call = "window.__aioTV&&window.__aioTV.down(\(self.jsString(key)),\(repeated))"
+            let call = "window.__aioTV&&window.__aioTV.down(\(self.jsString(key)),\(repeated),\(swipe))"
             guard repeated else {
                 self.web?.evaluateJavaScript(call)
                 return

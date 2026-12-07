@@ -638,7 +638,12 @@ Back behaviour and the bundled-player path. It also means:
   with its own DVR for rewinding, no picture in picture and E-AC-3 Atmos as its bed, and its first
   seconds pass through while the super resolution model loads (about 4 s cold). A channel the app plays
   on AVPlayer itself, or one with its audio in a stream of its own, keeps its route. It's read as a
-  channel loads, so a change takes effect from the next channel tuned to.
+  channel loads, so a change takes effect from the next channel tuned to. A catch-up, a programme from
+  a channel's archive, goes by this switch too, read as it opens, and not by Upscale other video,
+  Upscale 1080p video or Anime upscaling. It loads as a finished file, not live, which had given it
+  those. The page marks one in its load message (a guide programme played as an item,
+  `patches/web/0138-tvos-player-load-says-a-catch-up.patch`), and an Xtream archive's address counts
+  as one too (`LoadRequest.isCatchUp`).
 - A live channel can be rewound and fast forwarded as soon as it plays: the seek bar over its rewind
   window shows once there is a second of it, where it waited for 15 s before. How far back it reaches
   is Settings → Player → Live TV → **Rewind**, kept on this Apple TV only: Off, 15 minutes, 30 minutes
@@ -691,6 +696,12 @@ Back behaviour and the bundled-player path. It also means:
   its scroll and focus as they were. From past the page's first screen, the first Back still goes to
   the top. Back stops in the navigation first only for a page opened from the navigation itself
   (`patches/web/0117-tvos-back-from-a-page-a-link-opened-skips-the-navigation.patch`).
+- On such a page, which has no entry of its own in the sidebar, moving into the sidebar lands on the
+  entry for the page the link was in, as Home for a Home row's See all, through any further links
+  from there. It used to land on the entry nearest where focus was, or the first one from a row's
+  first card. A page that has its own entry is entered there as before
+  (`patches/web/0137-tvos-navigation-entered-from-a-linked-page-at-the-tab-it-came-from.patch`,
+  `data-nav-origin` on the page's root, which the bridge's Left from a row's first card reads too).
 - When the focused control goes, as a details page's Play button turning into Trailers, focus moves
   to what is nearest where it was, rather than to nothing until the next key took it to the page's
   top. The player's controls are left out, as they come back on what had focus
@@ -713,6 +724,10 @@ Back behaviour and the bundled-player path. It also means:
   out, and the Donate dialog to its button. Radix returned it to the dialog's trigger, which they
   have none of, so focus was lost
   (`patches/web/0118-tvos-settings-dialogs-opened-from-code-give-focus-back.patch`).
+- Starting or joining a watch party puts focus on the panel's open tab, People and invite when
+  you're alone and Chat once others are in. The Start a party or Join button goes with the panel's
+  contents as the party comes up, and Radix's focus trap then gave focus to the panel itself, whose
+  ring went round the whole sheet (`patches/web/0136-tvos-watch-party-opens-on-its-tab.patch`).
 - While a channel plays in Live TV's preview, the guide's and the channel list's scrolling no longer
   makes the page measure the preview's place on every frame of the scroll, which stuttered the rows
   as Up and Down slid them. The preview is measured again only when what holds it scrolls or
@@ -734,7 +749,8 @@ Back behaviour and the bundled-player path. It also means:
 - Pausing a video brings the controls up if they were hidden, with the Play button highlighted (the
   remote's focus is wherever it was already if it was on a control or in a menu), and after 5 seconds
   without a press the pause screen takes their place. Before, the video stood bare for those 5 seconds when the controls
-  had gone before the pause
+  had gone before the pause. A held Left or Right's scrub, which pauses the video, leaves Play
+  unfocused, so the hold goes on scrubbing rather than moving along the controls
   (`patches/web/0122-tvos-controls-show-on-pause-then-give-way-to-the-pause-screen.patch`).
 - With **Infuse** as the player (Settings → Playback → Player), the link names the video by its title,
   with the episode for an episode, rather than the file's name:
@@ -765,6 +781,7 @@ Back behaviour and the bundled-player path. It also means:
 | Siri Remote                         | Does                                              |
 | ----------------------------------- | ------------------------------------------------- |
 | Clickpad edges / swipe              | Arrow keys (held edges repeat; a swipe up or down moves one row, or two when it's long; across, it moves as many posters as its length; an edge the swipe starts or ends on adds no arrow of its own; Left from a row's or a grid line's first poster opens the navigation)|
+| Up / Down on a live channel         | A click on the clickpad's top or bottom edge changes channel while the controls are hidden. A swipe up or down shows the controls instead, and a swipe down while they show hides them; a swipe up over them moves along them as before. The app marks a swipe's arrow (`RemoteInput`'s `swipe`, `__aioTV.swiping`) so the page can tell it from a click's (`patches/web/0135-tvos-live-tv-swipes-show-and-hide-the-controls.patch`) |
 | Click                               | Enter (held, the page's hold actions)             |
 | Click on a text field               | tvOS's search keyboard over the page, typing straight into the field (dictation on the mic button); Menu or moving off the keys closes it. The Search page opens it on its own as it opens, unless it opens with a search already in it, as Back to a search's results does. The linear keyboard keeps tvOS's full-screen layout over a black backdrop, with the page showing in the space below it. The grid keyboard (Settings → General → Keyboard) sits in a black box at the screen's top right, its keys' width as measured from what tvOS draws, with the page to its left. Passwords and PINs get tvOS's full-screen keyboard for a text field of the app's instead, with no alert around it (`FieldKeyboard`): it shows a password as dots, which the search keyboard can't, and a PIN on the number keys; its Done sends the field's form. The app menu's test video link is typed on the search keyboard too |
 | Click in a searchable list          | The pickers with up and down carets, such as Discover's catalog picker: picks the highlighted entry, including the one highlighted as the list opens or after a search; opens the keyboard only when nothing is left to pick |

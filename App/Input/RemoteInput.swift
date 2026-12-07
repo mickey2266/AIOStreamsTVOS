@@ -10,7 +10,10 @@ import UIKit
  * aiostreams-tvos project's RootViewController.
  */
 final class RemoteInput {
-    var keyDown: (_ key: String, _ repeat: Bool) -> Void = { _, _ in }
+    /// `swipe` marks an arrow a swipe on the clickpad sent, rather than a click on its edge, so the page can
+    /// treat the two apart (a live channel's Up and Down: a click changes channel, a swipe shows or hides
+    /// the controls, patches/web/0135).
+    var keyDown: (_ key: String, _ repeat: Bool, _ swipe: Bool) -> Void = { _, _, _ in }
     var keyUp: (_ key: String) -> Void = { _ in }
     var back: () -> Void = {}
     var menu: () -> Void = {}
@@ -184,7 +187,7 @@ final class RemoteInput {
                     holdPending(press.type, key)
                     return
                 }
-                keyDown(key, false)
+                keyDown(key, false, false)
                 if key != "Enter" { startRepeating(key) }
             } else {
                 if dropped.remove(press.type) != nil { return }
@@ -266,7 +269,7 @@ final class RemoteInput {
                 }
             }
             self.clearPending()
-            self.keyDown(held.key, false)
+            self.keyDown(held.key, false, false)
             self.startRepeating(held.key)
         }
     }
@@ -369,7 +372,7 @@ final class RemoteInput {
                 let key = across
                     ? (swipeSign > 0 ? "ArrowRight" : "ArrowLeft")
                     : (swipeSign > 0 ? "ArrowDown" : "ArrowUp")
-                tap(key)
+                tap(key, swipe: true)
             }
         case .ended, .cancelled:
             if touchSwiping { swipeEndedAt = ProcessInfo.processInfo.systemUptime }
@@ -406,8 +409,8 @@ final class RemoteInput {
         repeating = nil
     }
 
-    private func tap(_ key: String) {
-        keyDown(key, false)
+    private func tap(_ key: String, swipe: Bool = false) {
+        keyDown(key, false, swipe)
         keyUp(key)
     }
 
@@ -417,7 +420,7 @@ final class RemoteInput {
         repeatTimer = Timer.scheduledTimer(withTimeInterval: Self.repeatDelay, repeats: false) { [weak self] _ in
             guard let self else { return }
             self.repeatTimer = Timer.scheduledTimer(withTimeInterval: Self.repeatEvery, repeats: true) { [weak self] _ in
-                if let key = self?.repeating { self?.keyDown(key, true) }
+                if let key = self?.repeating { self?.keyDown(key, true, false) }
             }
         }
     }
