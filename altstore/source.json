@@ -21,6 +21,15 @@
       "category": "entertainment",
       "versions": [
         {
+          "version": "1.4.1",
+          "buildVersion": "434",
+          "date": "2026-12-07",
+          "localizedDescription": "AIOStreams for Apple TV 1.4.1. Release notes: https://github.com/mickey2266/AIOStreamsTVOS/releases/tag/v1.4.1",
+          "downloadURL": "https://github.com/mickey2266/AIOStreamsTVOS/releases/download/v1.4.1/aiostreams-v1.4.1.ipa",
+          "size": 25325678,
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "1.4.0",
           "buildVersion": "429",
           "date": "2026-12-06",
