@@ -445,7 +445,7 @@ with `stream-open`, which the engine answers with a loopback address for the pla
   sized for Android TV's sticks: its 48 MB let the engine fetch only about 29 MB ahead of the player,
   a few seconds of a remux, and torrents buffered where the desktop app played them through. The
   disk cache and upload stay as the page sets them on a TV, none by default.
-- The engine is built from its v1.2.5 tag with `Engine/patches/` applied. v1.2.5 polls with no timeout
+- The engine is built from its v1.2.6 tag with `Engine/patches/` applied. Since v1.2.5 it polls with no timeout
   while no timer is set; v1.2.4 asked kqueue for one Darwin refuses (`EINVAL`), which stopped the
   usenet engine on its first idle turn and left streams on "Reading the release", and patch `0001`,
   which capped that wait at an hour, is gone with it.
@@ -827,9 +827,9 @@ xcodegen generate               # writes AIOStreamsTV.xcodeproj from project.yml
 open AIOStreamsTV.xcodeproj     # Xcode fetches AetherEngine and its FFmpeg build through SwiftPM
 ```
 
-The engine is pinned to one commit in `Packages/AetherHost/Package.swift`: upstream AetherEngine 7.78.0
+The engine is pinned to one commit in `Packages/AetherHost/Package.swift`: upstream AetherEngine 7.79.0
 plus the app's fork's own commits ([mickey2266/AetherEngine](https://github.com/mickey2266/AetherEngine),
-branch `aiostreams-7.78.0`, each described there):
+branch `main`, each described there):
 - the engine's software player, which plays interlaced H.264 among others, labels its 7.1 as
   CoreAudio's WAVE_7_1, so the side and rear surrounds play from their own speakers instead of each
   other's;
@@ -846,7 +846,7 @@ dynamic frameworks that Xcode embeds in the app; nothing else in the app may bri
 own, or it takes the engine's symbols.
 
 `AIOSTREAMS_DIR=/path/to/AIOStreams bash scripts/fetch-web.sh` builds from a checkout you already have
-instead, and `AIOSTREAMS_REF=<branch, tag or commit>` picks what to fetch (by default `7a4f0e41`, AIOStreams' `main` on 2026-12-04, with the apps' torrent and usenet engine at v1.2.4, the commit the patches are made against; the build workflow takes the same unless run by hand with another). The script applies the patches in
+instead, and `AIOSTREAMS_REF=<branch, tag or commit>` picks what to fetch (by default `d5becebe`, AIOStreams' `main` on 2026-12-07, with the apps' torrent and usenet engine at v1.2.6, the commit the patches are made against; the build workflow takes the same unless run by hand with another). The script applies the patches in
 `patches/web/` for the build and takes them out again after it, so that repo is left as it was;
 `AIOSTREAMS_PATCHES=0` builds without them. A collection
 without landscape art, and each server's card, get their blurred wash drawn once on a tiny canvas
@@ -869,7 +869,7 @@ the page.
 | `App/Support`  | Identity, folders, the mpv.conf note, the app menu, the app's own answers, the Top Shelf list |
 | `TopShelf`     | The Top Shelf extension: Continue Watching and Next Up                 |
 | `Shared`       | What the app and the extension both read: the saved list               |
-| `Engine`       | AIOStreams' torrent and usenet engine (its `host` crate at v1.2.5, with `Engine/patches/` applied) behind C functions, in Rust |
+| `Engine`       | AIOStreams' torrent and usenet engine (its `host` crate at v1.2.6, with `Engine/patches/` applied) behind C functions, in Rust |
 | `Packages`     | `AetherHost`: AetherEngine at a pinned commit, for the app to link; `AIOEngine`: the engine's build and its Swift side |
 | `scripts`      | Building the web app into `WebBuild` and the engine into `Packages/AIOEngine` (both git-ignored); the engine's crates for the Licences list; adding a release to the sideloading source |
 | `altstore`     | The AltStore-format sideloading source and its icon |

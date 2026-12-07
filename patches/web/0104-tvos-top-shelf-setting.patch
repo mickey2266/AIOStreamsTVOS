@@ -460,7 +460,7 @@ index 6acba88..6d8f548 100644
 @@ -457,6 +464,12 @@ export const settings = {
        }
      ),
-     mergeNextUp: syncedFlag('mergeNextUp'),
+     mergeNextUp: syncedFlag('mergeNextUp', true),
 +    /** What the Apple TV app's Top Shelf shows, for this Apple TV (AIOStreamsTVOS). */
 +    topShelf: device<TopShelfStyle>(
 +      'aiostreams-web-interface-top-shelf',
