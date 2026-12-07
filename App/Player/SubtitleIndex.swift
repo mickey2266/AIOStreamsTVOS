@@ -494,6 +494,8 @@ private final class RangeReader {
 
     /// Up to `length` bytes from `offset`, fewer at the end of the file.
     func read(_ offset: UInt64, _ length: Int) async throws -> [UInt8] {
+        // A file that was left (`AetherPlayer.subtitleIndex`) stops here, between its requests.
+        try Task.checkCancellation()
         guard length > 0 else { return [] }
         requests += 1
         guard requests <= Self.maxRequests else { throw SubtitleIndex.Failure("more than \(Self.maxRequests) requests") }

@@ -32,6 +32,8 @@ final class PlayerChannel: PlayerListener {
         thumbnails = Thumbnails(
             engine: player.engine,
             catchUpOffset: { [weak player] in player?.catchUpOffsetSeconds ?? 0 },
+            catchUpGeneration: { [weak player] in player?.thumbnailGeneration ?? 0 },
+            catchUpReady: { [weak player] in player?.catchUpThumbnailsReady ?? false },
             send: send
         )
         player.listener = self

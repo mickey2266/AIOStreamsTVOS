@@ -24,6 +24,10 @@ final class Thumbnails {
     private let engine: AetherEngine
     /// Where in a catch-up programme the address now playing starts, in seconds (`AetherPlayer.catchUpOffsetSeconds`).
     private let catchUpOffset: () -> Double
+    /// The player's load generation, to drop a still made by the session a catch-up reopen replaced.
+    private let catchUpGeneration: () -> Int
+    /// The catch-up's current session has loaded and hasn't failed (`AetherPlayer.catchUpThumbnailsReady`).
+    private let catchUpReady: () -> Bool
 
     private var url: String?
     private var file = 0
@@ -31,14 +35,12 @@ final class Thumbnails {
     /**
      * An Xtream catch-up archive (`Timeshift`), which addresses time rather than bytes: it answers a byte
      * range with the programme from its start, so the extractor's seeks all landed there and every picture
-     * was the programme's first. Its pictures come first from what the player already holds of it
+     * was the programme's first. Its pictures come from what the player already holds of it
      * (`scrubThumbnail`), which needs no connection of its own: what has played and is buffered since the
-     * last seek. Elsewhere, a minute at a time, each from the archive asked for from that minute, as the
-     * player seeks it (`AetherPlayer.seek`): a connection of its own for each, which a panel allowing one
-     * connection may refuse.
+     * last seek. Elsewhere it answers only with a picture already kept from an earlier ask; it doesn't open
+     * the archive, as a panel allowing one connection may refuse that one or take it from playback.
      */
     private var archive: Timeshift?
-    private var headers: [String: String] = [:]
     /// The newest ask not yet answered, in rounded milliseconds, and the picture showing then.
     private var wanted: (ms: Int64, showing: Int64?)?
     private var working = false
@@ -53,9 +55,13 @@ final class Thumbnails {
     private var retry: DispatchWorkItem?
     private var idle: DispatchWorkItem?
 
-    init(engine: AetherEngine, catchUpOffset: @escaping () -> Double, send: @escaping (Message) -> Void) {
+    init(engine: AetherEngine, catchUpOffset: @escaping () -> Double,
+         catchUpGeneration: @escaping () -> Int, catchUpReady: @escaping () -> Bool,
+         send: @escaping (Message) -> Void) {
         self.engine = engine
         self.catchUpOffset = catchUpOffset
+        self.catchUpGeneration = catchUpGeneration
+        self.catchUpReady = catchUpReady
         self.send = send
     }
 
@@ -65,7 +71,6 @@ final class Thumbnails {
             close()
             guard let address = URL(string: url) else { return }
             self.url = url
-            self.headers = headers
             file += 1
             archive = engine.isLive ? nil : Timeshift(url)
             // A live channel's pictures come from what the engine keeps of its rewind window
@@ -107,7 +112,6 @@ final class Thumbnails {
         if let extractor { Task { await extractor.shutdown() } }
         extractor = nil
         archive = nil
-        headers = [:]
         url = nil
         wanted = nil
         failed = []
@@ -126,7 +130,7 @@ final class Thumbnails {
         let archive = archive
         // The programme's seconds the address now playing starts at, which the engine's own run from.
         let offset = archive != nil ? catchUpOffset() : 0
-        let headers = headers
+        let generation = archive != nil ? catchUpGeneration() : 0
         Task { [weak self] in
             let seconds = Double(ask.ms) / 1000
             var picture: CGImage?
@@ -144,20 +148,15 @@ final class Thumbnails {
             } else if let archive {
                 // What the player holds since the last seek: the picture at the second, with no connection.
                 let within = seconds - offset
-                if within >= 0, engine.supportsCacheBackedStills {
+                if within >= 0, catchUpReady(), engine.supportsCacheBackedStills {
                     picture = await engine.scrubThumbnail(atSeconds: within, maxWidth: Self.width)
                 }
+                // Outside what the player holds, only a picture already kept from an earlier ask: opening the
+                // archive just for a still is a second connection, which one-connection panels refuse or use to
+                // break the programme playing.
                 if picture == nil {
                     let minute = min(Int(ask.ms / 60_000), archive.minutes - 1)
                     keep = Int64(minute) * 60_000
-                    // The minute's picture, made once and then kept; else the archive from that minute,
-                    // one connection for the one picture, closed again at once.
-                    if !ThumbnailStore.has(Self.path(file: file, ms: keep)),
-                       let address = URL(string: archive.address(from: minute)) {
-                        let fresh = engine.makeFrameExtractor(url: address, httpHeaders: headers)
-                        picture = await fresh.thumbnail(at: 0, maxWidth: Self.width)
-                        await fresh.shutdown()
-                    }
                 }
             } else {
                 picture = await engine.liveScrubThumbnail(atSessionSeconds: seconds, maxWidth: Self.width)
@@ -166,11 +165,27 @@ final class Thumbnails {
             guard let self else { return }
             self.working = false
             guard file == self.file else { return self.pump() }
+            // A reopen while the await ran moved the engine onto another session (possibly at the same minute).
+            // Its picture belongs to that session, not the programme position calculated above. Put the ask
+            // back: the new session may hold it once its load finishes.
+            if archive != nil,
+               self.catchUpGeneration() != generation || self.catchUpOffset() != offset {
+                if self.wanted == nil { self.wanted = ask }
+                return self.pump()
+            }
             let kept = ThumbnailStore.has(self.path(keep))
             if jpeg != nil || kept {
                 self.madeOne = true
                 self.tries[ask.ms] = nil
-                if let jpeg { ThumbnailStore.keep(self.path(keep), jpeg) }
+                if let jpeg {
+                    ThumbnailStore.keep(self.path(keep), jpeg)
+                    // An archive's fallback asks for the minute's kept picture when its exact second isn't in
+                    // the player's cache. Keep the first picture made in that minute under that key too.
+                    if archive != nil {
+                        let minute = ask.ms / 60_000 * 60_000
+                        if !ThumbnailStore.has(self.path(minute)) { ThumbnailStore.keep(self.path(minute), jpeg) }
+                    }
+                }
                 // A newer ask went past this one; it's kept for when the row comes back to it.
                 if self.wanted == nil, keep != ask.showing { self.answer(keep) }
             } else {
@@ -188,8 +203,26 @@ final class Thumbnails {
      * the page is told there are none only once the file has given nothing for a while.
      */
     private func missed(_ ask: (ms: Int64, showing: Int64?)) {
-        // A live channel has none outside what it keeps yet, which isn't the channel having none.
+        // A live channel has none outside what it keeps now; that isn't the channel having none.
         if engine.isLive { return }
+        // A catch-up is the same, but one retry lets its one-minute read reach a position just ahead of the
+        // playhead while the scrub row rests there. It never contributes to `hasNone`.
+        if archive != nil {
+            let count = (tries[ask.ms] ?? 0) + 1
+            tries[ask.ms] = count
+            guard count == 1, wanted == nil else { return }
+            retry?.cancel()
+            let item = DispatchWorkItem { [weak self] in
+                MainActor.assumeIsolated {
+                    guard let self, self.wanted == nil, self.archive != nil, !self.hasNone else { return }
+                    self.wanted = ask
+                    self.pump()
+                }
+            }
+            retry = item
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: item)
+            return
+        }
         let now = CACurrentMediaTime()
         if firstMiss == nil { firstMiss = now }
         let count = (tries[ask.ms] ?? 0) + 1

@@ -46,6 +46,28 @@ struct PlaybackHealth {
     private(set) var lastStallAt: Date?
     private(set) var stallRecord: [Stall] = []
 
+    /// A catch-up whose stream broke off and what the player did about it (`AetherPlayer.failed`).
+    struct Break {
+        let at: Date
+        /// Where in the programme, in seconds.
+        let position: Double
+        let what: String
+    }
+
+    /// How many breaks the record keeps, newest last.
+    static let keptBreaks = 5
+    /// Times a catch-up's stream broke off and was asked for again, and the minutes skipped past broken stretches.
+    private(set) var breaks = 0
+    private(set) var skippedMinutes = 0
+    private(set) var breakRecord: [Break] = []
+
+    mutating func noteBreak(position: Double, what: String, skipped: Bool) {
+        breaks += 1
+        if skipped { skippedMinutes += 1 }
+        breakRecord.append(Break(at: Date(), position: position, what: what))
+        if breakRecord.count > Self.keptBreaks { breakRecord.removeFirst(breakRecord.count - Self.keptBreaks) }
+    }
+
     /// Seconds the file has played for, from the 1 Hz ticks, for an estimate of the frames shown.
     private(set) var playedSeconds: Double = 0
     private var lastTick: TimeInterval?
@@ -187,6 +209,18 @@ struct PlaybackHealth {
         }
         lines.append("Producer restarts: \(latest.producerRestartCount)")
         lines += stallLines
+        lines += breakLines
+        return lines
+    }
+
+    /// A catch-up's breaks, the minutes skipped and the last few, newest last.
+    var breakLines: [String] {
+        guard breaks > 0 else { return [] }
+        var lines = ["Catch-up breaks: \(breaks), \(skippedMinutes) minutes skipped; last \(breakRecord.count), newest last:"]
+        for record in breakRecord {
+            let time = DateFormatter.localizedString(from: record.at, dateStyle: .none, timeStyle: .medium)
+            lines.append("\(time) at \(Self.clock(record.position)) in the programme: \(record.what)")
+        }
         return lines
     }
 
