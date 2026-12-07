@@ -188,6 +188,14 @@ enum BridgeScript {
    * layer being about 33 MB at the TV's 2x).
    */
   const LAYERS = false;
+  /*
+   * A hook for custom CSS written for this app alone: the page poses as the Android TV app
+   * (`data-host='android-app'` with `data-tv`), so nothing else tells the Apple TV apart. Set before
+   * the page's own script runs, which adds its attributes beside it.
+   */
+  try {
+    document.documentElement.setAttribute('data-tvos', '');
+  } catch {}
   try {
     const rules = [];
     // With SLIDES on, the glide layers keep their own will-change, so they slide as before.
@@ -228,16 +236,17 @@ enum BridgeScript {
      * drew each filter into a surface of its own, sized to the text it had: switching seasons gave
      * the same cards new episodes, and part of a new synopsis showed through a hard edge where the
      * old one's surface ended. A shadow is drawn with the text, so it has no surface to go stale.
-     * The selector is upstream's for that rule.
+     * The selector is upstream's for that rule. Inside `:where()`, so a theme's own spoiler treatment
+     * of the same text, with `!important`, wins over the shadow.
      */
     rules.push(
-      "html[data-blur-spoilers] :is([data-ui='episode-card'],[data-ui='episode-list-item']," +
+      ":where(html[data-blur-spoilers] :is([data-ui='episode-card'],[data-ui='episode-list-item']," +
         "[data-ui='player-episode'],[data-row='next-up'] [data-ui='wide-card']," +
         "[data-row='upcoming'] [data-ui='wide-card'],[data-row='resume'] [data-ui='wide-card']," +
         "[data-ui='calendar-entry'][data-episode])" +
         ":not([data-watched],[data-in-progress],[data-current],:hover,:focus-within,[data-menu-open]>*) " +
         ":is([data-ui='episode-title']>span,p[data-ui='episode-title'],[data-ui='episode-synopsis']," +
-        "[data-ui='wide-card-subtitle'],[data-ui='calendar-entry-subtitle'])" +
+        "[data-ui='wide-card-subtitle'],[data-ui='calendar-entry-subtitle']))" +
         '{filter:none!important;-webkit-text-fill-color:transparent;text-shadow:0 0 10px currentColor}'
     );
     /*
@@ -280,6 +289,17 @@ enum BridgeScript {
      * it, as with the artwork background they fade into the moving wash, which needs the mask.
      */
     const SOLID = "html:not([data-art-wash]) ";
+    /*
+     * The gradients and edges drawn in the masks' place only stand in for upstream's look, so custom
+     * CSS restyling the same shades or edges wins over them: inside `:where()` they weigh nothing,
+     * and a theme's own `!important` rule on them (a vignette on the art's `::after`, its own shade
+     * gradient) is drawn instead. They keep `!important` themselves, so upstream's own classes, which
+     * have none, still give way to them. Taking the masks off stays as it was: that's what saves the
+     * memory (`NO_MASK`).
+     */
+    const zero = (selector) => ':where(' + selector + ')';
+    // Upstream draws nothing on these `::after`s, so the edges need no `!important`: any theme rule on
+    // them wins.
     const edge = (dir, size) =>
       "{content:'';position:absolute;pointer-events:none;" + size +
       ';background:linear-gradient(to ' + dir + ',var(--background),transparent)}';
@@ -287,20 +307,20 @@ enum BridgeScript {
       [SIDE, TRAILER_SIDE, TRAILER_BOTTOM, TRAILER_TOP,
         "[data-ui='hero-shade'][data-name='bottom']", "[data-ui='item-backdrop-shade'][data-name='bottom']"]
         .join(',') + NO_MASK,
-      "[data-ui='item-backdrop-shade'][data-name='bottom']" + shade('top', mix(70)),
-      SIDE + shade('right', mix(70) + ' 35%'),
-      "html[dir='rtl'] " + SIDE + shade('left', mix(70) + ' 35%'),
-      "[data-ui='hero-shade'][data-name='bottom']" + shade('top', mix(60)),
-      TRAILER_SIDE + shade('right', mix(60) + ' 30%'),
-      "html[dir='rtl'] " + TRAILER_SIDE + shade('left', mix(60) + ' 30%'),
-      TRAILER_BOTTOM + shade('top', mix(60) + ' 30%'),
-      TRAILER_TOP + '{background:linear-gradient(to bottom,' + mix(70) + ',transparent)!important}',
+      zero("[data-ui='item-backdrop-shade'][data-name='bottom']") + shade('top', mix(70)),
+      zero(SIDE) + shade('right', mix(70) + ' 35%'),
+      zero("html[dir='rtl'] " + SIDE) + shade('left', mix(70) + ' 35%'),
+      zero("[data-ui='hero-shade'][data-name='bottom']") + shade('top', mix(60)),
+      zero(TRAILER_SIDE) + shade('right', mix(60) + ' 30%'),
+      zero("html[dir='rtl'] " + TRAILER_SIDE) + shade('left', mix(60) + ' 30%'),
+      zero(TRAILER_BOTTOM) + shade('top', mix(60) + ' 30%'),
+      zero(TRAILER_TOP) + '{background:linear-gradient(to bottom,' + mix(70) + ',transparent)!important}',
       [SOLID + "[data-ui='item-backdrop']", SOLID + "[data-ui='hero-art']", SOLID + "[data-ui='backdrop-frame']"]
         .join(',') + NO_MASK,
-      [SOLID + "[data-ui='item-backdrop']::after", SOLID + "[data-ui='hero-art']::after"].join(',') +
+      [zero(SOLID + "[data-ui='item-backdrop']") + '::after', zero(SOLID + "[data-ui='hero-art']") + '::after'].join(',') +
         edge('top', 'left:0;right:0;bottom:0;height:2px'),
-      SOLID + "[data-ui='backdrop-frame']::after" + edge('right', 'top:0;bottom:0;left:0;width:12rem'),
-      "html[dir='rtl']:not([data-art-wash]) [data-ui='backdrop-frame']::after" +
+      zero(SOLID + "[data-ui='backdrop-frame']") + '::after' + edge('right', 'top:0;bottom:0;left:0;width:12rem'),
+      zero("html[dir='rtl']:not([data-art-wash]) [data-ui='backdrop-frame']") + '::after' +
         edge('left', 'top:0;bottom:0;right:0;left:auto;width:12rem'),
     ];
     rules.push(...solidFades);
@@ -1327,8 +1347,10 @@ enum BridgeScript {
     tabsStyle.textContent =
       TABS_ROW + '[data-tabs-tight]{grid-template-columns:auto minmax(0,1fr) auto!important}' +
       TABS_ROW + '[data-tabs-tight]>:nth-child(2){justify-self:center}' +
-      COMPACT + '{padding-left:1.25rem!important;padding-right:1.25rem!important;column-gap:0.75rem!important}' +
-      COMPACT + " [data-ui='nav-item']{padding-inline-end:0.875rem!important;gap:0.75rem!important}";
+      // The tighter spacing inside `:where()`, so a theme's own `!important` spacing on the bar and its
+      // tabs wins; the columns above stay as they are, as they keep the bar on the screen.
+      ':where(' + COMPACT + '){padding-left:1.25rem!important;padding-right:1.25rem!important;column-gap:0.75rem!important}' +
+      ':where(' + COMPACT + " [data-ui='nav-item']){padding-inline-end:0.875rem!important;gap:0.75rem!important}";
     (document.head || document.documentElement).appendChild(tabsStyle);
     // The bar's needs at its own spacing, measured while it has it, for whether it'd fit again.
     let namedTabs = 0;

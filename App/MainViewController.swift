@@ -207,12 +207,16 @@ final class MainViewController: UIViewController, RemoteReceiver {
     private static let quickEnd: TimeInterval = 30
     /// How long a third quick end in a row waits before loading home again.
     private static let retryDelay: TimeInterval = 5
+    /// The page is loading again with custom CSS off after ending as it loaded: said so once it's up
+    /// (`hello` hides the status as the page connects, so it waits for that).
+    private var safeNoticeDue = false
 
     /**
      * The page's process ended. It loads again where it was; ended again within `quickEnd`, it
      * loads at the start, as the page it was on may be what takes it to its limit as it loads (a
      * Jetsam report showed 13 ends in 26 s). A third quick end in a row waits `retryDelay` and
-     * loads home again, so the reloads don't come back to back. None of these show a notice.
+     * loads home again with custom CSS off, so the reloads don't come back to back; only that one
+     * shows a notice, as the user's theme goes with it.
      */
     private func pageEnded(at url: URL?, reason: AIOPageEnd) {
         // The page that set a frame is gone: the video fills the screen and the page is whole again.
@@ -237,10 +241,14 @@ final class MainViewController: UIViewController, RemoteReceiver {
         case 1:
             loadPage()
         default:
-            // Still ending as it loads at home: wait a moment, so tvOS can free memory, and try home again.
+            // Still ending as it loads at home: wait a moment, so tvOS can free memory, and try home again,
+            // with custom CSS off this time (`WebApp.safeURL`): a heavy theme, full of blurs and masks, can be
+            // what takes the page to its limit, and the user has no other way to turn it off. Said so on
+            // screen, as the theme is gone until the next reload (the app menu's Reload brings it back).
             pageEnds = []
             DispatchQueue.main.asyncAfter(deadline: .now() + Self.retryDelay) { [weak self] in
-                self?.loadPage()
+                self?.safeNoticeDue = true
+                self?.loadPage(at: WebApp.safeURL)
             }
         }
     }
@@ -410,6 +418,10 @@ final class MainViewController: UIViewController, RemoteReceiver {
             },
             AppMenu.Action(title: "Play a test video…", destructive: false) { [weak self] in self?.askTestVideo() },
             AppMenu.Action(title: "Reload", destructive: false) { [weak self] in self?.loadPage() },
+            // Every theme, community CSS item and the server's CSS off until the next reload (`WebApp.safeURL`).
+            AppMenu.Action(title: "Reload without custom CSS", destructive: false) { [weak self] in
+                self?.loadPage(at: WebApp.safeURL)
+            },
             AppMenu.Action(title: held ? "Use ranged source requests" : "Hold one source connection", destructive: false) {
                 [weak self] in
                 AetherPlayer.heldSourceConnection = !held
@@ -647,6 +659,11 @@ final class MainViewController: UIViewController, RemoteReceiver {
             if !pageReady {
                 pageReady = true
                 offerUpdate()
+            }
+            if safeNoticeDue {
+                safeNoticeDue = false
+                flashStatus("The page kept closing as it loaded, so custom CSS is off for now.\n"
+                    + "Reload from the app menu (hold Play/Pause) to turn it back on.")
             }
         case "tvos-pip":
             // The player's picture-in-picture button, which the bridge script adds.

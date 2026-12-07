@@ -569,6 +569,26 @@ trailers already take the card's rounding (upstream's `card-preview.tsx` reads i
 (`BridgeScript`), so a theme that paints it no longer covers the art, the wash and the colour
 beneath the whole page.
 
+More for custom CSS:
+- **`html[data-tvos]`**: set by the bridge before the page's script, so CSS can target this app alone.
+  The page poses as the Android TV app (`data-host='android-app'`, `data-tv`), which rules written for
+  Android TV still match.
+- **The bridge's stand-ins give way to themes**: the gradients drawn in place of the hero's and a
+  title's shade masks, the art's 2px bottom edge and the frame's 12rem fade (`::after`), the spoilers'
+  text shadow and the compact top bar's spacing are inside `:where()`, so they weigh nothing, and a
+  theme's own rule on the same parts wins: with `!important` for the shades, spoilers and spacing,
+  which keep theirs to beat upstream's own classes, and any rule for the `::after` edges. Taking the
+  masks off, which saves memory, stays as it was.
+- **Community CSS versions**: the community site is told the Android release the web code ships in
+  (`android-v0.19.1` at the pinned commit, read from its `.release-please-manifest.json` by
+  `scripts/fetch-web.sh` into the build's `APP_VERSION`,
+  `patches/web/0141-tvos-community-site-gets-the-android-release.patch`), not this app's own version,
+  which it can't compare with Android's.
+- **A way back from CSS that breaks the page**: the app menu's **Reload without custom CSS** loads the
+  page with `?safe` (`WebApp.safeURL`), which leaves out every theme, community item and the server's
+  CSS until the next reload. A page that ends three times in a row as it loads is loaded so too, with
+  a notice saying how to turn it back on.
+
 ### Posing as the Android TV app
 
 The web app picks its behaviour from the bridge's `platform`, and only knows `android`, `windows`,
