@@ -69,7 +69,7 @@ index 9eb14a7..436e5fd 100644
 @@ -25,6 +25,9 @@ const TEXT = {
      "objectAudio.layoutHelp": "The layout object audio is rendered for. Your receiver or soundbar fits it to the speakers it has, so choose 9.1.6 only for a system with wide and middle height speakers.",
      "objectAudio.layout714": "7.1.4, or fewer speakers",
-     "subtitles.styledHelp": "Styled subtitles, common in anime, keep their own fonts, colours and placement unless this is on, which shows them as plain text in your style. Blu-ray and DVD subtitles keep their look, at the size chosen above.",
+     "subtitles.styledHelp": "Styled subtitles, common in anime, keep their own fonts, colours and placement unless this is on, which gives their dialogue your style, while signs and songs keep their look. Blu-ray and DVD subtitles keep their look, at the size chosen above.",
 +    "subtitles.hdrCard": "HDR",
 +    "subtitles.hdrBrightnessLabel": "Brightness in HDR: {percent}%",
 +    "subtitles.hdrBrightnessHelp": "How bright subtitles are while an HDR or Dolby Vision video plays, where white text can glare against the picture. SDR videos keep their subtitles at full brightness.",
@@ -79,7 +79,7 @@ index 9eb14a7..436e5fd 100644
 @@ -60,6 +63,9 @@ const TEXT = {
      "objectAudio.layoutHelp": "التوزيع الذي يُعرض عليه الصوت القائم على الكائنات. يكيّفه جهاز الاستقبال أو مكبر الصوت الشريطي مع مكبرات الصوت المتوفرة لديه، لذا اختر 9.1.6 فقط إذا كان نظامك يضم مكبرات صوت علوية عريضة وأوسطية.",
      "objectAudio.layout714": "7.1.4 أو مكبرات صوت أقل",
-     "subtitles.styledHelp": "تحتفظ الترجمة المنسّقة، الشائعة في الأنمي، بخطوطها وألوانها ومواضعها ما لم يكن هذا الخيار مفعّلًا، وعندها تُعرض كنص عادي بنمطك. أما ترجمة Blu-ray وDVD فتحتفظ بمظهرها بالحجم المحدد أعلاه.",
+     "subtitles.styledHelp": "تحتفظ الترجمة المنسّقة، الشائعة في الأنمي، بخطوطها وألوانها ومواضعها ما لم يكن هذا الخيار مفعّلًا، وعندها يأخذ الحوار نمطك، بينما تحتفظ اللافتات والأغاني بمظهرها. أما ترجمة Blu-ray وDVD فتحتفظ بمظهرها بالحجم المحدد أعلاه.",
 +    "subtitles.hdrCard": "HDR",
 +    "subtitles.hdrBrightnessLabel": "السطوع في HDR: {percent}%",
 +    "subtitles.hdrBrightnessHelp": "مدى سطوع الترجمة أثناء تشغيل فيديو HDR أو Dolby Vision، حيث قد يبدو النص الأبيض مبهرًا مقارنةً بالصورة. تبقى ترجمة فيديوهات SDR بكامل سطوعها.",
@@ -89,7 +89,7 @@ index 9eb14a7..436e5fd 100644
 @@ -95,6 +101,9 @@ const TEXT = {
      "objectAudio.layoutHelp": "La disposició per a la qual es renderitza l'àudio d'objectes. El teu receptor o la teva barra de so l'adapta als altaveus que té, així que tria 9.1.6 només per a un sistema amb altaveus amples i d'alçada central.",
      "objectAudio.layout714": "7.1.4, o menys altaveus",
-     "subtitles.styledHelp": "Els subtítols amb estil, habituals a l'anime, conserven les seves tipografies, colors i posició, tret que això estigui activat. Llavors es mostren com a text normal amb el teu estil. Els subtítols de Blu-ray i DVD conserven el seu aspecte, a la mida triada a dalt.",
+     "subtitles.styledHelp": "Els subtítols amb estil, habituals a l'anime, conserven les seves tipografies, colors i posició, tret que això estigui activat. Llavors el diàleg adopta el teu estil, mentre que els rètols i les cançons conserven el seu aspecte. Els subtítols de Blu-ray i DVD conserven el seu aspecte, a la mida triada a dalt.",
 +    "subtitles.hdrCard": "HDR",
 +    "subtitles.hdrBrightnessLabel": "Brillantor en HDR: {percent}%",
 +    "subtitles.hdrBrightnessHelp": "La brillantor dels subtítols mentre es reprodueix un vídeo HDR o Dolby Vision, on el text blanc pot enlluernar davant de la imatge. Els vídeos SDR mantenen els subtítols amb tota la brillantor.",
@@ -99,7 +99,7 @@ index 9eb14a7..436e5fd 100644
 @@ -130,6 +139,9 @@ const TEXT = {
      "objectAudio.layoutHelp": "Das Layout, für das Objektaudio gerendert wird. Dein Receiver oder deine Soundbar passt es an die vorhandenen Lautsprecher an. Wähle 9.1.6 daher nur für ein System mit seitlichen und mittleren Höhenlautsprechern.",
      "objectAudio.layout714": "7.1.4 oder weniger Lautsprecher",
-     "subtitles.styledHelp": "Formatierte Untertitel, wie sie bei Anime üblich sind, behalten ihre eigenen Schriftarten, Farben und Positionen, außer diese Option ist aktiviert. Dann werden sie als einfacher Text in deinem Stil angezeigt. Blu-ray- und DVD-Untertitel behalten ihr Aussehen, in der oben gewählten Größe.",
+     "subtitles.styledHelp": "Formatierte Untertitel, wie sie bei Anime üblich sind, behalten ihre eigenen Schriftarten, Farben und Positionen, außer diese Option ist aktiviert. Dann übernimmt der Dialog deinen Stil, während Schilder und Songs ihr Aussehen behalten. Blu-ray- und DVD-Untertitel behalten ihr Aussehen, in der oben gewählten Größe.",
 +    "subtitles.hdrCard": "HDR",
 +    "subtitles.hdrBrightnessLabel": "Helligkeit bei HDR: {percent} %",
 +    "subtitles.hdrBrightnessHelp": "Wie hell Untertitel bei HDR- oder Dolby-Vision-Videos sind, bei denen weißer Text neben dem Bild blenden kann. SDR-Videos behalten ihre Untertitel in voller Helligkeit.",
@@ -109,7 +109,7 @@ index 9eb14a7..436e5fd 100644
 @@ -165,6 +177,9 @@ const TEXT = {
      "objectAudio.layoutHelp": "Η διάταξη για την οποία αποδίδεται ο ήχος βάσει αντικειμένων. Ο ενισχυτής ή το soundbar την προσαρμόζει στα ηχεία που διαθέτει, οπότε επίλεξε 9.1.6 μόνο για σύστημα με ηχεία wide και μεσαία ηχεία ύψους.",
      "objectAudio.layout714": "7.1.4 ή λιγότερα ηχεία",
-     "subtitles.styledHelp": "Οι υπότιτλοι με μορφοποίηση, συνηθισμένοι στα anime, διατηρούν τις δικές τους γραμματοσειρές, χρώματα και θέση, εκτός αν είναι ενεργό αυτό, που τους εμφανίζει ως απλό κείμενο με το δικό σου στιλ. Οι υπότιτλοι Blu-ray και DVD διατηρούν την εμφάνισή τους, στο μέγεθος που επιλέγεις παραπάνω.",
+     "subtitles.styledHelp": "Οι υπότιτλοι με μορφοποίηση, συνηθισμένοι στα anime, διατηρούν τις δικές τους γραμματοσειρές, χρώματα και θέση, εκτός αν είναι ενεργό αυτό, που εφαρμόζει το δικό σου στιλ στους διαλόγους, ενώ οι επιγραφές και τα τραγούδια διατηρούν την εμφάνισή τους. Οι υπότιτλοι Blu-ray και DVD διατηρούν την εμφάνισή τους, στο μέγεθος που επιλέγεις παραπάνω.",
 +    "subtitles.hdrCard": "HDR",
 +    "subtitles.hdrBrightnessLabel": "Φωτεινότητα σε HDR: {percent}%",
 +    "subtitles.hdrBrightnessHelp": "Πόσο φωτεινοί είναι οι υπότιτλοι όταν παίζει βίντεο HDR ή Dolby Vision, όπου το λευκό κείμενο μπορεί να θαμπώνει δίπλα στην εικόνα. Τα βίντεο SDR κρατούν τους υποτίτλους σε πλήρη φωτεινότητα.",
@@ -119,7 +119,7 @@ index 9eb14a7..436e5fd 100644
 @@ -200,6 +215,9 @@ const TEXT = {
      "objectAudio.layoutHelp": "La distribución para la que se renderiza el audio de objetos. Tu receptor o barra de sonido la adapta a los altavoces que tiene, así que elige 9.1.6 solo para un sistema con altavoces de altura laterales y centrales.",
      "objectAudio.layout714": "7.1.4, o menos altavoces",
-     "subtitles.styledHelp": "Los subtítulos con estilo, habituales en el anime, conservan sus propias fuentes, colores y posición, salvo que esto esté activado: entonces se muestran como texto sin formato con tu estilo. Los subtítulos de Blu-ray y DVD conservan su aspecto, con el tamaño elegido arriba.",
+     "subtitles.styledHelp": "Los subtítulos con estilo, habituales en el anime, conservan sus propias fuentes, colores y posición, salvo que esto esté activado: entonces el diálogo toma tu estilo, y los carteles y las canciones conservan su aspecto. Los subtítulos de Blu-ray y DVD conservan su aspecto, con el tamaño elegido arriba.",
 +    "subtitles.hdrCard": "HDR",
 +    "subtitles.hdrBrightnessLabel": "Brillo en HDR: {percent} %",
 +    "subtitles.hdrBrightnessHelp": "El brillo de los subtítulos mientras se reproduce un vídeo HDR o Dolby Vision, donde el texto blanco puede deslumbrar frente a la imagen. Los vídeos SDR mantienen los subtítulos con todo su brillo.",
@@ -129,7 +129,7 @@ index 9eb14a7..436e5fd 100644
 @@ -235,6 +253,9 @@ const TEXT = {
      "objectAudio.layoutHelp": "Kaiutinasettelu, jolle objektiääni renderöidään. Vastaanottimesi tai soundbarisi sovittaa sen omiin kaiuttimiinsa, joten valitse 9.1.6 vain järjestelmälle, jossa on leveät ja keskikorkeat kaiuttimet.",
      "objectAudio.layout714": "7.1.4 tai vähemmän kaiuttimia",
-     "subtitles.styledHelp": "Tyyliteltyt tekstitykset, joita on usein animessa, säilyttävät omat fonttinsa, värinsä ja sijaintinsa, ellei tämä ole päällä. Silloin ne näytetään pelkkänä tekstinä sinun tyylilläsi. Blu-ray- ja DVD-tekstitykset säilyttävät ulkoasunsa yllä valitussa koossa.",
+     "subtitles.styledHelp": "Tyyliteltyt tekstitykset, joita on usein animessa, säilyttävät omat fonttinsa, värinsä ja sijaintinsa, ellei tämä ole päällä. Silloin vuoropuhelu saa sinun tyylisi, ja kyltit ja laulut säilyttävät ulkoasunsa. Blu-ray- ja DVD-tekstitykset säilyttävät ulkoasunsa yllä valitussa koossa.",
 +    "subtitles.hdrCard": "HDR",
 +    "subtitles.hdrBrightnessLabel": "Kirkkaus HDR:ssä: {percent} %",
 +    "subtitles.hdrBrightnessHelp": "Kuinka kirkkaina tekstitykset näkyvät HDR- tai Dolby Vision -videossa, jossa valkoinen teksti voi häikäistä kuvaan verrattuna. SDR-videoissa tekstitykset pysyvät täysin kirkkaina.",
@@ -139,7 +139,7 @@ index 9eb14a7..436e5fd 100644
 @@ -270,6 +291,9 @@ const TEXT = {
      "objectAudio.layoutHelp": "La disposition pour laquelle l'audio objet est rendu. Votre ampli ou votre barre de son l'adapte aux haut-parleurs dont il dispose. Ne choisissez donc 9.1.6 que pour un système avec des haut-parleurs de hauteur latéraux et centraux.",
      "objectAudio.layout714": "7.1.4, ou moins de haut-parleurs",
-     "subtitles.styledHelp": "Les sous-titres stylisés, courants dans les animes, gardent leurs propres polices, couleurs et positions, sauf si cette option est activée : ils s'affichent alors en texte brut avec votre style. Les sous-titres Blu-ray et DVD gardent leur apparence, à la taille choisie ci-dessus.",
+     "subtitles.styledHelp": "Les sous-titres stylisés, courants dans les animes, gardent leurs propres polices, couleurs et positions, sauf si cette option est activée : les dialogues prennent alors votre style, tandis que les panneaux et les chansons gardent leur apparence. Les sous-titres Blu-ray et DVD gardent leur apparence, à la taille choisie ci-dessus.",
 +    "subtitles.hdrCard": "HDR",
 +    "subtitles.hdrBrightnessLabel": "Luminosité en HDR : {percent} %",
 +    "subtitles.hdrBrightnessHelp": "La luminosité des sous-titres pendant la lecture d’une vidéo HDR ou Dolby Vision, où le texte blanc peut éblouir par rapport à l’image. Les vidéos SDR gardent leurs sous-titres à pleine luminosité.",
@@ -149,7 +149,7 @@ index 9eb14a7..436e5fd 100644
 @@ -305,6 +329,9 @@ const TEXT = {
      "objectAudio.layoutHelp": "הפריסה שעבורה מעובד השמע מבוסס האובייקטים. המקלט או מקרן הקול מתאימים אותה לרמקולים שמחוברים אליהם, ולכן יש לבחור 9.1.6 רק במערכת עם רמקולים רחבים ורמקולי גובה אמצעיים.",
      "objectAudio.layout714": "7.1.4, או פחות רמקולים",
-     "subtitles.styledHelp": "כתוביות מעוצבות, הנפוצות באנימה, שומרות על הגופנים, הצבעים והמיקום שלהן, אלא אם אפשרות זו פועלת, ואז הן מוצגות כטקסט רגיל בסגנון שנבחר. כתוביות Blu-ray ו־DVD שומרות על המראה שלהן, בגודל שנבחר למעלה.",
+     "subtitles.styledHelp": "כתוביות מעוצבות, הנפוצות באנימה, שומרות על הגופנים, הצבעים והמיקום שלהן, אלא אם אפשרות זו פועלת, ואז הדיאלוג מקבל את הסגנון שנבחר, ואילו שלטים ושירים שומרים על המראה שלהם. כתוביות Blu-ray ו־DVD שומרות על המראה שלהן, בגודל שנבחר למעלה.",
 +    "subtitles.hdrCard": "HDR",
 +    "subtitles.hdrBrightnessLabel": "בהירות ב־HDR: {percent}%",
 +    "subtitles.hdrBrightnessHelp": "עד כמה הכתוביות בהירות בזמן הפעלת וידאו HDR או Dolby Vision, שבו טקסט לבן עלול לסנוור לעומת התמונה. בסרטוני SDR הכתוביות נשארות בבהירות מלאה.",
@@ -159,7 +159,7 @@ index 9eb14a7..436e5fd 100644
 @@ -340,6 +367,9 @@ const TEXT = {
      "objectAudio.layoutHelp": "Tata letak yang dipakai untuk merender audio objek. Penerima audio atau soundbar Anda menyesuaikannya dengan speaker yang dimiliki, jadi pilih 9.1.6 hanya untuk sistem dengan speaker tinggi lebar dan tengah.",
      "objectAudio.layout714": "7.1.4, atau speaker lebih sedikit",
-     "subtitles.styledHelp": "Subtitel bergaya, yang umum dalam anime, mempertahankan font, warna, dan posisinya sendiri kecuali opsi ini diaktifkan. Jika aktif, subtitel ditampilkan sebagai teks biasa dengan gaya Anda. Subtitel Blu-ray dan DVD mempertahankan tampilannya, pada ukuran yang dipilih di atas.",
+     "subtitles.styledHelp": "Subtitel bergaya, yang umum dalam anime, mempertahankan font, warna, dan posisinya sendiri kecuali opsi ini diaktifkan. Jika aktif, dialog memakai gaya Anda, sedangkan tanda dan lagu mempertahankan tampilannya. Subtitel Blu-ray dan DVD mempertahankan tampilannya, pada ukuran yang dipilih di atas.",
 +    "subtitles.hdrCard": "HDR",
 +    "subtitles.hdrBrightnessLabel": "Kecerahan di HDR: {percent}%",
 +    "subtitles.hdrBrightnessHelp": "Seberapa terang subtitel saat video HDR atau Dolby Vision diputar, ketika teks putih bisa tampak menyilaukan dibanding gambarnya. Video SDR tetap menampilkan subtitel dengan kecerahan penuh.",
@@ -169,7 +169,7 @@ index 9eb14a7..436e5fd 100644
 @@ -375,6 +405,9 @@ const TEXT = {
      "objectAudio.layoutHelp": "La disposizione per cui viene renderizzato l'audio a oggetti. Il tuo ricevitore o la tua soundbar la adatta agli altoparlanti che ha, quindi scegli 9.1.6 solo per un sistema con altoparlanti d'altezza laterali e centrali.",
      "objectAudio.layout714": "7.1.4, o meno altoparlanti",
-     "subtitles.styledHelp": "I sottotitoli con stile, comuni negli anime, mantengono font, colori e posizione propri, a meno che questa opzione sia attiva: in tal caso vengono mostrati come testo semplice con il tuo stile. I sottotitoli Blu-ray e DVD mantengono il loro aspetto, nella dimensione scelta qui sopra.",
+     "subtitles.styledHelp": "I sottotitoli con stile, comuni negli anime, mantengono font, colori e posizione propri, a meno che questa opzione sia attiva: in tal caso i dialoghi assumono il tuo stile, mentre cartelli e canzoni mantengono il loro aspetto. I sottotitoli Blu-ray e DVD mantengono il loro aspetto, nella dimensione scelta qui sopra.",
 +    "subtitles.hdrCard": "HDR",
 +    "subtitles.hdrBrightnessLabel": "Luminosità in HDR: {percent}%",
 +    "subtitles.hdrBrightnessHelp": "La luminosità dei sottotitoli durante la riproduzione di un video HDR o Dolby Vision, dove il testo bianco può abbagliare rispetto all’immagine. I video SDR mantengono i sottotitoli alla massima luminosità.",
@@ -179,7 +179,7 @@ index 9eb14a7..436e5fd 100644
 @@ -410,6 +443,9 @@ const TEXT = {
      "objectAudio.layoutHelp": "Susun atur yang digunakan untuk audio objek. Penerima atau bar bunyi anda menyesuaikannya dengan pembesar suara yang ada, jadi pilih 9.1.6 hanya untuk sistem yang mempunyai pembesar suara ketinggian lebar dan tengah.",
      "objectAudio.layout714": "7.1.4, atau kurang pembesar suara",
-     "subtitles.styledHelp": "Sarikata berstail, yang biasa dalam anime, mengekalkan fon, warna dan kedudukannya sendiri melainkan tetapan ini dihidupkan, dan ia dipaparkan sebagai teks biasa mengikut gaya anda. Sarikata Blu-ray dan DVD mengekalkan rupanya, pada saiz yang dipilih di atas.",
+     "subtitles.styledHelp": "Sarikata berstail, yang biasa dalam anime, mengekalkan fon, warna dan kedudukannya sendiri melainkan tetapan ini dihidupkan, dan dialog mengikut gaya anda, manakala papan tanda dan lagu mengekalkan rupanya. Sarikata Blu-ray dan DVD mengekalkan rupanya, pada saiz yang dipilih di atas.",
 +    "subtitles.hdrCard": "HDR",
 +    "subtitles.hdrBrightnessLabel": "Kecerahan dalam HDR: {percent}%",
 +    "subtitles.hdrBrightnessHelp": "Sejauh mana sari kata terang semasa video HDR atau Dolby Vision dimainkan, apabila teks putih boleh kelihatan menyilaukan berbanding gambar. Video SDR mengekalkan sari kata pada kecerahan penuh.",
@@ -189,7 +189,7 @@ index 9eb14a7..436e5fd 100644
 @@ -445,6 +481,9 @@ const TEXT = {
      "objectAudio.layoutHelp": "Oppsettet objektlyden rendres for. Receiveren eller soundbaren din tilpasser det til høyttalerne den har, så velg 9.1.6 bare for et system med brede høyttalere og høyttalere for midthøyde.",
      "objectAudio.layout714": "7.1.4, eller færre høyttalere",
-     "subtitles.styledHelp": "Undertekster med stil, vanlig i anime, beholder sine egne skrifttyper, farger og plassering, med mindre dette er slått på. Da vises de som vanlig tekst i din stil. Undertekster fra Blu-ray og DVD beholder utseendet sitt, i størrelsen som er valgt ovenfor.",
+     "subtitles.styledHelp": "Undertekster med stil, vanlig i anime, beholder sine egne skrifttyper, farger og plassering, med mindre dette er slått på. Da får dialogen din stil, mens skilt og sanger beholder utseendet sitt. Undertekster fra Blu-ray og DVD beholder utseendet sitt, i størrelsen som er valgt ovenfor.",
 +    "subtitles.hdrCard": "HDR",
 +    "subtitles.hdrBrightnessLabel": "Lysstyrke i HDR: {percent} %",
 +    "subtitles.hdrBrightnessHelp": "Hvor lyse undertekstene er når en HDR- eller Dolby Vision-video spilles, der hvit tekst kan blende mot bildet. SDR-videoer beholder undertekstene med full lysstyrke.",
@@ -199,7 +199,7 @@ index 9eb14a7..436e5fd 100644
 @@ -480,6 +519,9 @@ const TEXT = {
      "objectAudio.layoutHelp": "De indeling waarvoor objectaudio wordt gerenderd. Je receiver of soundbar past die aan op de luidsprekers die hij heeft. Kies 9.1.6 dus alleen voor een systeem met brede en middelste hoogteluidsprekers.",
      "objectAudio.layout714": "7.1.4, of minder luidsprekers",
-     "subtitles.styledHelp": "Ondertitels met opmaak, vaak bij anime, behouden hun eigen lettertypen, kleuren en plaatsing, tenzij dit is ingeschakeld. Dan worden ze als platte tekst in jouw stijl getoond. Blu-ray- en DVD-ondertitels behouden hun uiterlijk, op de hierboven gekozen grootte.",
+     "subtitles.styledHelp": "Ondertitels met opmaak, vaak bij anime, behouden hun eigen lettertypen, kleuren en plaatsing, tenzij dit is ingeschakeld. Dan krijgt de dialoog jouw stijl, terwijl borden en liedjes hun uiterlijk behouden. Blu-ray- en DVD-ondertitels behouden hun uiterlijk, op de hierboven gekozen grootte.",
 +    "subtitles.hdrCard": "HDR",
 +    "subtitles.hdrBrightnessLabel": "Helderheid in HDR: {percent}%",
 +    "subtitles.hdrBrightnessHelp": "Hoe helder ondertitels zijn tijdens een HDR- of Dolby Vision-video, waarbij witte tekst kan verblinden naast het beeld. SDR-video’s houden hun ondertitels op volle helderheid.",
@@ -209,7 +209,7 @@ index 9eb14a7..436e5fd 100644
 @@ -515,6 +557,9 @@ const TEXT = {
      "objectAudio.layoutHelp": "Układ, pod który renderowany jest dźwięk obiektowy. Odbiornik lub soundbar dopasowuje go do posiadanych głośników, więc 9.1.6 wybieraj tylko dla systemu z głośnikami szerokimi i środkowymi wysokości.",
      "objectAudio.layout714": "7.1.4 lub mniej głośników",
-     "subtitles.styledHelp": "Stylizowane napisy, popularne w anime, zachowują własne czcionki, kolory i położenie, chyba że ta opcja jest włączona. Wtedy wyświetlane są jako zwykły tekst w Twoim stylu. Napisy z płyt Blu-ray i DVD zachowują swój wygląd, w rozmiarze wybranym powyżej.",
+     "subtitles.styledHelp": "Stylizowane napisy, popularne w anime, zachowują własne czcionki, kolory i położenie, chyba że ta opcja jest włączona. Wtedy dialogi dostają Twój styl, a napisy ekranowe i piosenki zachowują swój wygląd. Napisy z płyt Blu-ray i DVD zachowują swój wygląd, w rozmiarze wybranym powyżej.",
 +    "subtitles.hdrCard": "HDR",
 +    "subtitles.hdrBrightnessLabel": "Jasność w HDR: {percent}%",
 +    "subtitles.hdrBrightnessHelp": "Jak jasne są napisy podczas odtwarzania wideo HDR lub Dolby Vision, w którym biały tekst może razić w porównaniu z obrazem. Filmy SDR zachowują napisy w pełnej jasności.",
@@ -219,7 +219,7 @@ index 9eb14a7..436e5fd 100644
 @@ -550,6 +595,9 @@ const TEXT = {
      "objectAudio.layoutHelp": "A disposição para a qual o áudio de objetos é processado. O seu recetor ou soundbar adapta-a às colunas que tem, por isso escolha 9.1.6 apenas para um sistema com colunas de altura laterais e centrais.",
      "objectAudio.layout714": "7.1.4, ou menos colunas",
-     "subtitles.styledHelp": "As legendas com estilo, comuns em anime, mantêm os seus próprios tipos de letra, cores e posição, a menos que esta opção esteja ativada: nesse caso, são apresentadas como texto simples no seu estilo. As legendas de Blu-ray e DVD mantêm o seu aspeto, no tamanho escolhido acima.",
+     "subtitles.styledHelp": "As legendas com estilo, comuns em anime, mantêm os seus próprios tipos de letra, cores e posição, a menos que esta opção esteja ativada: nesse caso, os diálogos assumem o seu estilo e as placas e as canções mantêm o seu aspeto. As legendas de Blu-ray e DVD mantêm o seu aspeto, no tamanho escolhido acima.",
 +    "subtitles.hdrCard": "HDR",
 +    "subtitles.hdrBrightnessLabel": "Brilho em HDR: {percent}%",
 +    "subtitles.hdrBrightnessHelp": "O brilho das legendas enquanto um vídeo HDR ou Dolby Vision é reproduzido, onde o texto branco pode encandear face à imagem. Os vídeos SDR mantêm as legendas com o brilho total.",
@@ -229,7 +229,7 @@ index 9eb14a7..436e5fd 100644
 @@ -585,6 +633,9 @@ const TEXT = {
      "objectAudio.layoutHelp": "O layout para o qual o áudio de objetos é renderizado. Seu receiver ou soundbar o ajusta às caixas de som que tem, então escolha 9.1.6 apenas para um sistema com caixas de altura laterais e centrais.",
      "objectAudio.layout714": "7.1.4, ou menos caixas de som",
-     "subtitles.styledHelp": "Legendas estilizadas, comuns em animes, mantêm suas próprias fontes, cores e posição, a menos que esta opção esteja ativada: nesse caso, elas aparecem como texto simples no seu estilo. As legendas de Blu-ray e DVD mantêm a aparência, no tamanho escolhido acima.",
+     "subtitles.styledHelp": "Legendas estilizadas, comuns em animes, mantêm suas próprias fontes, cores e posição, a menos que esta opção esteja ativada: nesse caso, os diálogos assumem o seu estilo, e as placas e as músicas mantêm a aparência. As legendas de Blu-ray e DVD mantêm a aparência, no tamanho escolhido acima.",
 +    "subtitles.hdrCard": "HDR",
 +    "subtitles.hdrBrightnessLabel": "Brilho em HDR: {percent}%",
 +    "subtitles.hdrBrightnessHelp": "O brilho das legendas enquanto um vídeo HDR ou Dolby Vision é reproduzido, quando o texto branco pode ofuscar em relação à imagem. Vídeos SDR mantêm as legendas com brilho total.",
@@ -239,7 +239,7 @@ index 9eb14a7..436e5fd 100644
 @@ -620,6 +671,9 @@ const TEXT = {
      "objectAudio.layoutHelp": "Configurația pentru care se redă sunetul pe obiecte. Receiverul sau soundbarul o adaptează la boxele pe care le are, așa că alege 9.1.6 doar pentru un sistem cu boxe de înălțime late și centrale.",
      "objectAudio.layout714": "7.1.4 sau mai puține boxe",
-     "subtitles.styledHelp": "Subtitrările formatate, frecvente la anime, își păstrează fonturile, culorile și poziția, cu excepția cazului în care aceasta este activată: atunci sunt afișate ca text simplu, în stilul tău. Subtitrările Blu-ray și DVD își păstrează aspectul, la dimensiunea aleasă mai sus.",
+     "subtitles.styledHelp": "Subtitrările formatate, frecvente la anime, își păstrează fonturile, culorile și poziția, cu excepția cazului în care aceasta este activată: atunci dialogurile preiau stilul tău, iar inscripțiile și melodiile își păstrează aspectul. Subtitrările Blu-ray și DVD își păstrează aspectul, la dimensiunea aleasă mai sus.",
 +    "subtitles.hdrCard": "HDR",
 +    "subtitles.hdrBrightnessLabel": "Luminozitate în HDR: {percent}%",
 +    "subtitles.hdrBrightnessHelp": "Cât de luminoase sunt subtitrările în timpul unui videoclip HDR sau Dolby Vision, unde textul alb poate orbi față de imagine. Videoclipurile SDR își păstrează subtitrările la luminozitate maximă.",
@@ -249,7 +249,7 @@ index 9eb14a7..436e5fd 100644
 @@ -655,6 +709,9 @@ const TEXT = {
      "objectAudio.layoutHelp": "Раскладка, для которой отображается объектный звук. Ресивер или саундбар подстраивает её под имеющиеся колонки, поэтому выбирайте 9.1.6 только для системы с широкими и средними колонками высоты.",
      "objectAudio.layout714": "7.1.4 или меньше колонок",
-     "subtitles.styledHelp": "Стилизованные субтитры, распространённые в аниме, сохраняют свои шрифты, цвета и расположение, если эта функция не включена: тогда они показываются простым текстом в вашем стиле. Субтитры Blu-ray и DVD сохраняют свой вид в размере, выбранном выше.",
+     "subtitles.styledHelp": "Стилизованные субтитры, распространённые в аниме, сохраняют свои шрифты, цвета и расположение, если эта функция не включена: тогда диалоги получают ваш стиль, а надписи и песни сохраняют свой вид. Субтитры Blu-ray и DVD сохраняют свой вид в размере, выбранном выше.",
 +    "subtitles.hdrCard": "HDR",
 +    "subtitles.hdrBrightnessLabel": "Яркость в HDR: {percent}%",
 +    "subtitles.hdrBrightnessHelp": "Насколько яркие субтитры во время воспроизведения видео в HDR или Dolby Vision, где белый текст может слепить на фоне изображения. В видео SDR субтитры остаются на полной яркости.",
@@ -259,7 +259,7 @@ index 9eb14a7..436e5fd 100644
 @@ -690,6 +747,9 @@ const TEXT = {
      "objectAudio.layoutHelp": "Razporeditev, za katero se izriše objektni zvok. Sprejemnik ali zvočna vrstica jo prilagodi zvočnikom, ki jih ima, zato 9.1.6 izberite le za sistem s širokimi in srednjimi višinskimi zvočniki.",
      "objectAudio.layout714": "7.1.4 ali manj zvočnikov",
-     "subtitles.styledHelp": "Stilizirani podnapisi, pogosti pri animeju, obdržijo svoje pisave, barve in položaj, razen če je to vklopljeno: takrat so prikazani kot navadno besedilo v vašem slogu. Podnapisi Blu-ray in DVD ohranijo svoj videz v velikosti, izbrani zgoraj.",
+     "subtitles.styledHelp": "Stilizirani podnapisi, pogosti pri animeju, obdržijo svoje pisave, barve in položaj, razen če je to vklopljeno: takrat dialogi dobijo vaš slog, napisi in pesmi pa ohranijo svoj videz. Podnapisi Blu-ray in DVD ohranijo svoj videz v velikosti, izbrani zgoraj.",
 +    "subtitles.hdrCard": "HDR",
 +    "subtitles.hdrBrightnessLabel": "Svetlost v HDR: {percent} %",
 +    "subtitles.hdrBrightnessHelp": "Kako svetli so podnapisi med predvajanjem videa HDR ali Dolby Vision, kjer lahko bel tekst blešči ob sliki. Videi SDR ohranijo podnapise pri polni svetlosti.",
@@ -269,7 +269,7 @@ index 9eb14a7..436e5fd 100644
 @@ -725,6 +785,9 @@ const TEXT = {
      "objectAudio.layoutHelp": "Den layout som objektljudet renderas för. Din receiver eller soundbar anpassar den efter de högtalare den har, så välj bara 9.1.6 för ett system med breda högtalare och högtalare för mittenhöjd.",
      "objectAudio.layout714": "7.1.4, eller färre högtalare",
-     "subtitles.styledHelp": "Formaterade undertexter, vanliga i anime, behåller sina egna typsnitt, färger och placering, om inte detta är på. Då visas de som vanlig text i din stil. Undertexter från Blu-ray och DVD behåller sitt utseende, i storleken som valts ovan.",
+     "subtitles.styledHelp": "Formaterade undertexter, vanliga i anime, behåller sina egna typsnitt, färger och placering, om inte detta är på. Då får dialogen din stil, medan skyltar och sånger behåller sitt utseende. Undertexter från Blu-ray och DVD behåller sitt utseende, i storleken som valts ovan.",
 +    "subtitles.hdrCard": "HDR",
 +    "subtitles.hdrBrightnessLabel": "Ljusstyrka i HDR: {percent} %",
 +    "subtitles.hdrBrightnessHelp": "Hur ljusa undertexterna är när en HDR- eller Dolby Vision-video spelas, där vit text kan blända mot bilden. SDR-videor behåller undertexterna med full ljusstyrka.",
@@ -279,7 +279,7 @@ index 9eb14a7..436e5fd 100644
 @@ -760,6 +823,9 @@ const TEXT = {
      "objectAudio.layoutHelp": "Nesne tabanlı sesin işlendiği düzen. Alıcınız veya soundbar'ınız bunu sahip olduğu hoparlörlere uyarlar; bu yüzden 9.1.6'yı yalnızca geniş ve orta yükseklik hoparlörleri olan bir sistemde seçin.",
      "objectAudio.layout714": "7.1.4 veya daha az hoparlör",
-     "subtitles.styledHelp": "Animelerde sık görülen biçimlendirilmiş altyazılar, bu ayar açık olmadıkça kendi yazı tiplerini, renklerini ve konumlarını korur. Ayar açıksa düz metin olarak sizin stilinizle gösterilir. Blu-ray ve DVD altyazıları görünümlerini, yukarıda seçilen boyutta korur.",
+     "subtitles.styledHelp": "Animelerde sık görülen biçimlendirilmiş altyazılar, bu ayar açık olmadıkça kendi yazı tiplerini, renklerini ve konumlarını korur. Ayar açıksa diyaloglar sizin stilinizi alır; tabelalar ve şarkılar görünümlerini korur. Blu-ray ve DVD altyazıları görünümlerini, yukarıda seçilen boyutta korur.",
 +    "subtitles.hdrCard": "HDR",
 +    "subtitles.hdrBrightnessLabel": "HDR’de parlaklık: %{percent}",
 +    "subtitles.hdrBrightnessHelp": "HDR veya Dolby Vision video oynatılırken altyazıların ne kadar parlak olduğu; bu videolarda beyaz yazı görüntüye göre göz alabilir. SDR videolarda altyazılar tam parlaklıkta kalır.",
@@ -289,7 +289,7 @@ index 9eb14a7..436e5fd 100644
 @@ -795,6 +861,9 @@ const TEXT = {
      "objectAudio.layoutHelp": "对象音频渲染所使用的布局。你的接收器或条形音箱会根据自身的扬声器进行适配，因此只有系统配有宽声场和中置高度扬声器时才选择 9.1.6。",
      "objectAudio.layout714": "7.1.4，或更少扬声器",
-     "subtitles.styledHelp": "动漫中常见的样式化字幕会保留自己的字体、颜色和位置，开启此选项后则会以你设置的样式显示为纯文本。蓝光和 DVD 字幕保留原有外观，大小按上方所选设置。",
+     "subtitles.styledHelp": "动漫中常见的样式化字幕会保留自己的字体、颜色和位置，开启此选项后，对白会采用你设置的样式，标牌和歌曲则保留原有外观。蓝光和 DVD 字幕保留原有外观，大小按上方所选设置。",
 +    "subtitles.hdrCard": "HDR",
 +    "subtitles.hdrBrightnessLabel": "HDR 下的亮度：{percent}%",
 +    "subtitles.hdrBrightnessHelp": "播放 HDR 或 Dolby Vision 视频时字幕的亮度，此时白色文字可能比画面刺眼。SDR 视频的字幕保持全亮度。",

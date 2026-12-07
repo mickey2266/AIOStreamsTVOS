@@ -69,16 +69,18 @@ final class Thumbnails {
     func want(url: String, headers: [String: String], positionMs: Double?, showingMs: Double?) {
         if url != self.url {
             close()
-            guard let address = URL(string: url) else { return }
+            guard URL(string: url) != nil else { return }
             self.url = url
             file += 1
             archive = engine.isLive ? nil : Timeshift(url)
-            // A live channel's pictures come from what the engine keeps of its rewind window
-            // (`liveScrubThumbnail`): a second connection could take the provider's only one from the player.
-            // An archive opens one for each minute asked for (`pump`).
-            if !engine.isLive, archive == nil {
-                extractor = engine.makeFrameExtractor(url: address, httpHeaders: headers)
-            }
+        }
+        // A live channel's pictures come from what the engine keeps of its rewind window
+        // (`liveScrubThumbnail`), and an archive's from what the player holds or kept from earlier asks
+        // (`pump`): a second connection could take the provider's only one from the player. Any other file
+        // gets its decoder here, as it's asked for and again after the idle timer closed it (`stayOpen`),
+        // which leaves `url` and `file` as they are, so the pictures already made are still the ones asked for.
+        if extractor == nil, archive == nil, !engine.isLive, let address = URL(string: url) {
+            extractor = engine.makeFrameExtractor(url: address, httpHeaders: headers)
         }
         stayOpen()
         guard extractor != nil || engine.isLive || archive != nil else { return }
@@ -280,8 +282,7 @@ final class Thumbnails {
                 guard let self, !self.working, let extractor = self.extractor else { return }
                 self.extractor = nil
                 Task { await extractor.shutdown() }
-                // The next ask opens it again.
-                self.url = nil
+                // The next ask opens it again (`want`), for the same file: its pictures are kept.
             }
         }
         idle = item

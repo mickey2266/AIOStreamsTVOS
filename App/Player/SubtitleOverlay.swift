@@ -50,6 +50,23 @@ final class SubtitleOverlay: UIView {
     private var cues: [SubtitleCue] = []
     private var time: Double = 0
     private var look: SubtitleLook?
+
+    /**
+     * The engine's clock is read about every 0.1 s (AVPlayer's periodic observer), so on its own it draws ASS
+     * animation, fades and karaoke at 10 frames a second and shows or removes each cue up to 100 ms late. Between
+     * readings, while the video plays, a display link runs the time on from the last reading at the video's
+     * speed, so libass is asked at the display's rate and a cue comes and goes within a frame of its time.
+     * It's only a run-on: each reading takes over, a stopped clock isn't followed more than `runOnLimit`
+     * past its last reading, and it rests while the video doesn't play or nothing is drawn.
+     */
+    private var displayLink: CADisplayLink?
+    /// The last engine reading, and when it came.
+    private var clockBase: (seconds: Double, at: CFTimeInterval)?
+    /// Seconds of media per second of the display's time while the video plays; 0 when it doesn't.
+    private var runRate: Double = 0
+    private static let runOnLimit: Double = 0.3
+    /// A reading this far behind where the link has run to is the same moment read a little late, not a step back.
+    private static let readingJitter: Double = 0.08
     private var cropped = false
     /// What's drawn now, so a tick that changes nothing draws nothing.
     private var drawn: (ids: [Int], rect: CGRect, bounds: CGRect)?
@@ -81,6 +98,7 @@ final class SubtitleOverlay: UIView {
         self.cues = cues
         if assLoaded { giveCues() }
         refresh()
+        updateLink()
     }
 
     /// Hands libass the cues it hasn't had, by id.
@@ -92,9 +110,67 @@ final class SubtitleOverlay: UIView {
         if !events.isEmpty { ass.add(events) }
     }
 
+    /// A reading of the engine's clock, on the track's own time.
     func setTime(_ seconds: Double) {
-        time = seconds
+        // While playing, one a little behind where the link has run to is the same moment read late.
+        let behind = time - seconds
+        if runRate <= 0 || behind <= 0 || behind >= Self.readingJitter { time = seconds }
+        clockBase = (seconds, CACurrentMediaTime())
         refresh()
+    }
+
+    /// The video plays at `rate` seconds of media a second, or doesn't (0): the display link runs the time
+    /// on between readings while it does, and rests otherwise, the time then being the last reading.
+    func setPlaying(rate: Double) {
+        let next = rate.isFinite ? max(0, rate) : 0
+        guard next != runRate else { return }
+        runRate = next
+        // Starts from where the subtitles are, not from a reading made before a pause.
+        if next > 0 { clockBase = (time, CACurrentMediaTime()) }
+        updateLink()
+    }
+
+    /// Runs while the video plays and something is drawn: libass's track, or cues to show and remove.
+    private func updateLink() {
+        let wanted = runRate > 0 && window != nil && (assLoaded || !cues.isEmpty)
+        guard wanted else {
+            displayLink?.invalidate()
+            displayLink = nil
+            return
+        }
+        guard displayLink == nil else { return }
+        let proxy = LinkProxy(self)
+        let link = CADisplayLink(target: proxy, selector: #selector(LinkProxy.fire(_:)))
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+        link.add(to: .main, forMode: .common)
+        displayLink = link
+    }
+
+    private func runOn() {
+        guard runRate > 0, let base = clockBase else { return }
+        let ahead = min((CACurrentMediaTime() - base.at) * runRate, Self.runOnLimit)
+        let next = base.seconds + ahead
+        guard next > time else { return }
+        time = next
+        refresh()
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        updateLink()
+    }
+
+    /// What the display link calls, so it doesn't hold the overlay: it ends itself once the overlay is gone.
+    private final class LinkProxy: NSObject {
+        weak var overlay: SubtitleOverlay?
+        init(_ overlay: SubtitleOverlay) { self.overlay = overlay }
+
+        @objc func fire(_ link: CADisplayLink) {
+            MainActor.assumeIsolated {
+                guard let overlay else { return link.invalidate() }
+                overlay.runOn()
+            }
+        }
     }
 
     func setStyle(_ style: Style) {
@@ -133,8 +209,10 @@ final class SubtitleOverlay: UIView {
     func reset() {
         cues = []
         time = 0
+        clockBase = nil
         setASSTrack(id: nil, raw: false, header: nil)
         redraw()
+        updateLink()
     }
 
     override func layoutSubviews() {
@@ -149,6 +227,8 @@ final class SubtitleOverlay: UIView {
 
     /// Loads or drops the libass track to match what should draw it.
     private func updateASS() {
+        // Whether libass draws decides whether the display link has anything to do.
+        defer { updateLink() }
         if let header = libassHeader {
             guard !assLoaded else { return }
             assLoaded = true

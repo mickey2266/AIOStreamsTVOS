@@ -915,6 +915,15 @@ final class AetherPlayer {
         look()
     }
 
+    /// The video is playing, not paused, buffering, loading or seeking, which is when the overlay's display
+    /// link runs its time on between the engine's clock readings (`SubtitleOverlay.setPlaying`).
+    private var subtitlesPlaying = false
+
+    /// The speed the page asked for, up to what the engine plays at; 0 while the video doesn't play.
+    private func applySubtitleRate() {
+        subtitles.setPlaying(rate: subtitlesPlaying ? min(speed, Double(engine.maxSupportedRate)) : 0)
+    }
+
     /**
      * The subtitle overlay's clock. An added subtitle runs on the programme's time, which a catch-up's archive
      * from a later minute starts after (`timeshiftOffset`, to within the panel's cut of that minute); the
@@ -1237,6 +1246,7 @@ final class AetherPlayer {
         if let speed = change.speed {
             self.speed = speed
             engine.setRate(Float(speed))
+            applySubtitleRate()
             listener?.playerState(["speed": Double(min(Float(speed), engine.maxSupportedRate))])
         }
         if case .track(let id)? = change.audio, let index = Int(id) {
@@ -1282,7 +1292,16 @@ final class AetherPlayer {
                 engine.clearSubtitle()
             }
         }
-        if let delay = change.subtitleDelayMs { subtitles.delay = delay / 1000 }
+        if let delay = change.subtitleDelayMs {
+            subtitles.delay = delay / 1000
+            // The software player's picture-in-picture frames carry the subtitles composited into them by
+            // the engine, which takes the delay itself; AVPlayer's own renditions can't be moved. A negative
+            // delay (an advance) makes the engine read subtitles ahead on a second connection to the source,
+            // which an Xtream catch-up's panel may refuse, so a catch-up goes without.
+            if current.map({ Timeshift($0.url) == nil }) ?? true {
+                engine.setSoftwareSubtitleDelay(delay / 1000)
+            }
+        }
     }
 
     private var subtitlePickCheck: Task<Void, Never>?
@@ -1848,11 +1867,17 @@ final class AetherPlayer {
     /**
      * The page's subtitle mode, as mpv's options for it pick: `default` the
      * first preferred language, else the file's default track, else forced
-     * ones in the audio's language; `always` falls back to any track; `smart`
-     * shows only forced ones when the audio is already in a preferred language;
-     * `forced` only a forced one in the audio's language or with no language,
-     * as mpv's `subs-fallback-forced`; `none` none. "Forced ones" above are
-     * always that kind: none in another language.
+     * ones; `always` falls back to any track; `smart` shows only forced ones
+     * when the audio is already in a preferred language; `forced` only a
+     * forced one; `none` none.
+     *
+     * "Forced" is the page's reading of a track (`subtitleType` in its
+     * `lib/subtitles/tracks.ts`): the file's flag, or a title that says forced
+     * or signs and songs, which anime releases often leave unflagged
+     * (`isForcedLike`). A forced track is taken in the audio's language, else in
+     * a preferred subtitle language (a Signs & Songs track in English over
+     * Japanese audio is that), else with no language; never one in another
+     * language, which would subtitle the film's foreign lines in a language not chosen.
      */
     private func pickSubtitle(_ request: LoadRequest) {
         lastPickedOver = (engine.subtitleTracks.count, engine.activeSubtitleTrackIndex)
@@ -1874,20 +1899,28 @@ final class AetherPlayer {
         }
         func preferred() -> TrackInfo? {
             for code in wanted {
-                if let track = tracks.first(where: { speaks($0, code) && !$0.isForced }) ?? tracks.first(where: { speaks($0, code) }) {
+                if let track = tracks.first(where: { speaks($0, code) && !Self.isForcedLike($0) }) ?? tracks.first(where: { speaks($0, code) }) {
                     return track
                 }
             }
             return nil
         }
-        let forced = tracks.first { $0.isForced && speaks($0, audioLanguage) } ?? tracks.first { $0.isForced && $0.language == nil }
+        func forcedPick() -> TrackInfo? {
+            let candidates = tracks.filter(Self.isForcedLike)
+            if let track = candidates.first(where: { speaks($0, audioLanguage) }) { return track }
+            for code in wanted {
+                if let track = candidates.first(where: { speaks($0, code) }) { return track }
+            }
+            return candidates.first(where: { $0.language == nil })
+        }
+        let forced = forcedPick()
         var pick: TrackInfo?
         switch request.subtitleMode {
         case .none:
             pick = nil
         case .forced:
-            // mpv's `subs-fallback-forced`: a forced track in the audio's language or with none set, never
-            // one in another language, which would subtitle the film's foreign lines in a language not chosen.
+            // As mpv's `subs-fallback-forced`, with the page's reading of what is forced and its subtitle
+            // languages too, for a Signs & Songs track over audio that isn't in them.
             pick = forced
         case .always:
             pick = preferred() ?? tracks.first { $0.isDefault } ?? tracks.first
@@ -1895,10 +1928,10 @@ final class AetherPlayer {
             let audioWanted = wanted.contains { code in audioLanguage.map { Self.sameLanguage($0, code) } ?? false }
             pick = audioWanted ? forced : preferred() ?? forced
         case .default:
-            pick = preferred() ?? tracks.first { $0.isDefault && !$0.isForced } ?? forced
+            pick = preferred() ?? tracks.first { $0.isDefault && !Self.isForcedLike($0) } ?? forced
         }
         if request.isTrailer {
-            let listed = tracks.map { "\($0.id) \($0.language ?? "no language")\($0.isForced ? " forced" : "")\($0.isDefault ? " default" : "")" }
+            let listed = tracks.map { "\($0.id) \($0.language ?? "no language")\(Self.isForcedLike($0) ? " forced" : "")\($0.isDefault ? " default" : "")" }
             EngineLogBook.note("[player] trailer subtitles on the whole screen: mode \(request.subtitleMode.rawValue), "
                 + "wanted \(wanted.isEmpty ? "none" : wanted.joined(separator: ",")), tracks [\(listed.joined(separator: "; "))], "
                 + "active \(engine.activeSubtitleTrackIndex.map(String.init) ?? "none"), picked \(pick.map { String($0.id) } ?? "none")")
@@ -1985,6 +2018,19 @@ final class AetherPlayer {
         let now = (tracks: engine.subtitleTracks.count, active: engine.activeSubtitleTrackIndex)
         if let last = lastPickedOver, last.tracks == now.tracks, last.active == now.active { return }
         pickSubtitle(request)
+    }
+
+    /**
+     * A subtitle track the page counts as forced (`forcedOnly` over its `subtitleType`): flagged forced, or
+     * its title says forced, or signs or songs (`Signs & Songs`), which files often flag neither. A track
+     * titled commentary never is. The page's own correction can't make up for a track the app leaves off:
+     * it only refines one the app has already turned on.
+     */
+    static func isForcedLike(_ track: TrackInfo) -> Bool {
+        let title = track.name.lowercased()
+        func says(_ pattern: String) -> Bool { title.range(of: pattern, options: .regularExpression) != nil }
+        if says(#"\bcommentary\b"#) { return false }
+        return track.isForced || says(#"\b(signs?|songs?)\b"#) || says(#"\bforced\b"#)
     }
 
     /// `en` and `eng`, or `pt` and `pt-BR`, as mpv matches them.
@@ -2127,6 +2173,13 @@ final class AetherPlayer {
             .store(in: &watching)
         engine.clock.$sourceTime
             .sink { [weak self] seconds in self?.setOverlayTime(seconds) }
+            .store(in: &watching)
+        // The clock is read about every 0.1 s: while the video plays, the overlay runs its time on between them.
+        Publishers.CombineLatest(engine.$state, engine.$isBuffering)
+            .sink { [weak self] state, buffering in
+                self?.subtitlesPlaying = state == .playing && !buffering
+                self?.applySubtitleRate()
+            }
             .store(in: &watching)
         // A switch between the file's own subtitle and an added one moves the overlay's clock at once.
         engine.$activeSubtitleTrackIndex

@@ -308,14 +308,34 @@ styles, positioning, animation, karaoke and drawings. Dialogue is drawn 20% unde
 and scaled by the page's subtitle size, as the text subtitles are; signs keep theirs. Fonts
 come from tvOS through CoreText, and from a script's own `[Fonts]` section; fonts attached to an
 MKV aren't read, as the engine doesn't hand them over, so a typeset that names one gets the
-nearest tvOS font. When the page forces its style on ASS, they're drawn as plain text in that
-style instead.
+nearest tvOS font. When the page forces its style on ASS (Apply to styled subtitles too), libass
+puts it on the dialogue, as mpv does, and signs keep their own look.
+
+The engine's clock is read about every 0.1 s, so on its own it would draw ASS animation, fades and
+karaoke at 10 frames a second and show or remove each subtitle up to 100 ms late. While the video
+plays and a subtitle is selected, a display link runs the time on from the last reading at the
+video's speed, so libass is asked at the display's rate; each reading takes over, and the run-on
+goes no further than 0.3 s past it (`SubtitleOverlay.setPlaying`).
+
+The page's subtitle mode picks the file's own track as mpv's options would, with the page's reading
+of what is forced (`subtitleType` in its `lib/subtitles/tracks.ts`): a track the file flags forced,
+or whose title says forced or signs and songs, which anime releases often leave unflagged, and never
+one titled commentary. That forced track is taken in the audio's language, else in a subtitle
+language the page lists (an English Signs & Songs track over Japanese audio), else with no language
+(`AetherPlayer.pickSubtitle`). The page's own correction after the app's pick only refines a track
+that is already on, so it can't find one the app leaves off. A subtitle delay also goes to the
+engine for the software player's picture-in-picture window (`setSoftwareSubtitleDelay`), except in
+an Xtream catch-up; AVPlayer's own subtitle renditions in its window can't be moved.
 
 The page's automatic subtitle sync lines an added subtitle (an addon's, the server's or your own)
 up with one of the file's own tracks. The app answers its `player-subtitle-lines` asks: the engine
 decodes that track on its second subtitle channel, without drawing it, and the app sends the page
 each line's start and end as it comes. A file with no subtitles of its own has nothing to sync
 against.
+
+The page's Add subtitle file picker offers the files the app reads: srt, vtt, ass, ssa and sup. The
+Android app also takes a `.sub`, which the app doesn't, so the page doesn't offer it
+(`patches/web/0134-tvos-subtitle-files-the-player-reads.patch`).
 
 ### Trailers
 

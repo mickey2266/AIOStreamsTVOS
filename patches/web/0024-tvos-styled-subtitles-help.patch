@@ -20,7 +20,7 @@ index 019c117..8bafed4 100644
 + */
 +const TVOS_STYLED_HELP =
 +  // eslint-disable-next-line lingui/no-unlocalized-strings -- the Apple TV app's own build, untranslated
-+  'Styled subtitles, common in anime, keep their own fonts, colours and placement unless this is on, which shows them as plain text in your style. Blu-ray and DVD subtitles keep their look, at the size chosen above.';
++  'Styled subtitles, common in anime, keep their own fonts, colours and placement unless this is on, which gives their dialogue your style, while signs and songs keep their look. Blu-ray and DVD subtitles keep their look, at the size chosen above.';
 +
  const subtitleTypeOptions = (): { value: SubtitleType; label: string }[] => [
    { value: 'normal', label: t`Full` },

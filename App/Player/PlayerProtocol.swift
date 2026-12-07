@@ -265,7 +265,8 @@ enum PlayerProtocol {
     }
 
     private static let colourPattern = "^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"
-    private static let languagePattern = "^[A-Za-z0-9-]{1,16}$"
+    // Tags as written elsewhere: `pt-BR`, and `pt_BR`, which `AetherPlayer.sameLanguage` reads as the same.
+    private static let languagePattern = "^[A-Za-z0-9_-]{1,16}$"
     private static let passthroughFormats: Set<String> = ["ac3", "eac3", "dts", "dts-hd", "truehd"]
     /// The peaks the page's HDR10 tone mapping offers (`HDR_TONE_MAPS` in patches/web/0072).
     private static let hdrToneMapPeaks: Set<Double> = [200, 300, 400, 600, 800, 1000, 1500, 2000]
