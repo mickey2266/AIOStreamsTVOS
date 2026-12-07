@@ -483,6 +483,10 @@ final class AetherPlayer {
         // load that lands partway into its minute, also until it has landed (`landingHold`).
         landingHold = reopen && landWithin != nil
         holdingForLink = primes || landingHold
+        // The engine keeps the picture-in-picture subtitle delay from one load to the next, and the page's
+        // delay arrives before the load it belongs to: so each load sets it for its own kind, the page's
+        // delay for a file and none for an Xtream catch-up, whose panel mustn't be read ahead on.
+        engine.setSoftwareSubtitleDelay(Timeshift(request.url) == nil ? subtitleDelaySeconds : 0)
         loading?.cancel()
         // A live stream has to be declared to the engine; it plays from the live edge. A Live TV channel
         // comes declared by the page, which spares it `LiveHLS`'s requests (the master playlist, then its
@@ -919,6 +923,10 @@ final class AetherPlayer {
     /// link runs its time on between the engine's clock readings (`SubtitleOverlay.setPlaying`).
     private var subtitlesPlaying = false
 
+    /// The page's subtitle delay in seconds, as it last sent it, for the engine's picture-in-picture
+    /// subtitles (`applyRest`, `start`).
+    private var subtitleDelaySeconds = 0.0
+
     /// The speed the page asked for, up to what the engine plays at; 0 while the video doesn't play.
     private func applySubtitleRate() {
         subtitles.setPlaying(rate: subtitlesPlaying ? min(speed, Double(engine.maxSupportedRate)) : 0)
@@ -1294,10 +1302,12 @@ final class AetherPlayer {
         }
         if let delay = change.subtitleDelayMs {
             subtitles.delay = delay / 1000
+            subtitleDelaySeconds = delay / 1000
             // The software player's picture-in-picture frames carry the subtitles composited into them by
             // the engine, which takes the delay itself; AVPlayer's own renditions can't be moved. A negative
             // delay (an advance) makes the engine read subtitles ahead on a second connection to the source,
-            // which an Xtream catch-up's panel may refuse, so a catch-up goes without.
+            // which an Xtream catch-up's panel may refuse, so a catch-up goes without. The page sends the
+            // delay before the load it belongs to, so each load sets it again for its own kind (`start`).
             if current.map({ Timeshift($0.url) == nil }) ?? true {
                 engine.setSoftwareSubtitleDelay(delay / 1000)
             }
@@ -1911,7 +1921,9 @@ final class AetherPlayer {
             for code in wanted {
                 if let track = candidates.first(where: { speaks($0, code) }) { return track }
             }
-            return candidates.first(where: { $0.language == nil })
+            // No language as the page reads it: none given, or und, mul and zxx, which the engine passes
+            // through unchanged (it only fills in a disc's), and the track list leaves out (`noLanguages`).
+            return candidates.first(where: { Self.hasNoLanguage($0) })
         }
         let forced = forcedPick()
         var pick: TrackInfo?
@@ -2175,9 +2187,11 @@ final class AetherPlayer {
             .sink { [weak self] seconds in self?.setOverlayTime(seconds) }
             .store(in: &watching)
         // The clock is read about every 0.1 s: while the video plays, the overlay runs its time on between them.
-        Publishers.CombineLatest(engine.$state, engine.$isBuffering)
-            .sink { [weak self] state, buffering in
-                self?.subtitlesPlaying = state == .playing && !buffering
+        // A seek takes the engine back to `.playing` before it has landed, with `isSeeking` still set: the
+        // picture is frozen then, and the subtitles from before the seek mustn't run on over it.
+        Publishers.CombineLatest3(engine.$state, engine.$isBuffering, engine.$isSeeking)
+            .sink { [weak self] state, buffering, seeking in
+                self?.subtitlesPlaying = state == .playing && !buffering && !seeking
                 self?.applySubtitleRate()
             }
             .store(in: &watching)
@@ -2733,8 +2747,17 @@ final class AetherPlayer {
         ["pgssub", "dvdsub", "dvbsub", "hdmv_pgs_subtitle", "dvd_subtitle", "dvb_subtitle"].contains(codec.lowercased())
     }
 
-    /// ISO 639 codes for no language: undetermined, no linguistic content, uncoded, multiple.
-    private static let noLanguages: Set<String> = ["und", "zxx", "mis", "mul"]
+    /// ISO 639 codes for no language: undetermined, no linguistic content, uncoded, multiple; and the
+    /// words `unknown` and `undetermined`, which the page also takes for none and some muxers write out.
+    private static let noLanguages: Set<String> = ["und", "zxx", "mis", "mul", "unknown", "undetermined"]
+
+    /// The track names no language, by none given or one of `noLanguages`.
+    private static func hasNoLanguage(_ track: TrackInfo) -> Bool {
+        guard let language = track.language?.trimmingCharacters(in: .whitespaces).lowercased(), !language.isEmpty else {
+            return true
+        }
+        return noLanguages.contains(language)
+    }
 
     private func reportChapters() {
         guard current != nil else { return }
