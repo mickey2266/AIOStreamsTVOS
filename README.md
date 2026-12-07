@@ -544,6 +544,31 @@ Two more of the bridge script's switches, set while chasing those memory kills, 
 
 Setting either back to `true` in `App/Web/BridgeScript.swift` draws them again.
 
+The app draws "Background from artwork"'s wash itself beneath the page (`WashStage`), so the page's
+own wash, its `[data-ui=art-wash]` box with a canvas inside, isn't drawn while the app's shows, and
+custom CSS styling it used to change nothing. The page now reads what custom CSS does to that box
+and its canvas and the app's wash follows it (`tvos-wash-look`,
+`patches/web/0139-tvos-app-wash-follows-custom-css.patch`): the box's `display`, `visibility` and
+`opacity` hide or fade the whole wash, the canvas's `display` and `opacity` hide or fade its picture,
+and the box's `background-color` is drawn beneath the picture. A theme that hides the canvas and
+colours the box with `--art-tint` gets its flat wash, as on other devices. Filters, blend modes,
+masks, overlays (`::before`, `::after`) and gradients or images on the box still don't reach the
+app's wash. They're read as the wash changes and each second after, and without custom CSS the wash
+is drawn as before.
+
+The backdrops the app draws (the hero's, the one following the card in focus, a title page's)
+follow custom CSS the same way (`patches/web/0140-tvos-app-backdrop-follows-custom-css.patch`): the
+art's frame and each box up to the art's own hide it (`display`, `visibility`) or fade it
+(`opacity`, multiplied), and the art's box's `border-radius`, else its frame's, rounds its corners
+(Core Animation rounds one radius, so the largest, on the corners that have one). They're read once
+the page's own fades of those boxes have settled, as the app makes those itself, and not while a
+trailer plays in the art's place. Placement (`object-position` on the picture) can't be followed:
+the page draws no picture while the app does, so there's nothing for the CSS to land on. Card
+trailers already take the card's rounding (upstream's `card-preview.tsx` reads its
+`border-top-left-radius`). And the page's `body` is kept clear while the app draws the page's colour
+(`BridgeScript`), so a theme that paints it no longer covers the art, the wash and the colour
+beneath the whole page.
+
 ### Posing as the Android TV app
 
 The web app picks its behaviour from the bridge's `platform`, and only knows `android`, `windows`,

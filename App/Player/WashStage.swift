@@ -18,6 +18,16 @@ final class WashStage {
     var reply: (Message) -> Void = { _ in }
     /// The wash shown, for the keyboard's box to be drawn the same (SearchKeyboard's `KeyboardLook`).
     private(set) var image: UIImage?
+    /// The wash's picture as it shows, nil where custom CSS hides it (`look`): the keyboard's box then
+    /// takes the page's colour instead.
+    var shownImage: UIImage? { picture.alpha > 0 && view.alpha > 0 ? image : nil }
+
+    /**
+     * Holds the pictures, above the view's own colour: the page's wash is a box (`[data-ui=art-wash]`)
+     * with its canvas inside, and custom CSS can fade or hide either, or colour the box beneath the
+     * picture (`look`).
+     */
+    private let picture = UIView()
 
     private var shown: UIImageView?
     private var owner: Int?
@@ -31,6 +41,35 @@ final class WashStage {
         view.backgroundColor = .clear
         view.clipsToBounds = true
         view.isHidden = true
+        picture.frame = view.bounds
+        picture.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        picture.isUserInteractionEnabled = false
+        view.addSubview(picture)
+    }
+
+    /**
+     * The page's `tvos-wash-look` (patches/web/0139): how custom CSS styles the page's own wash, which
+     * this one is drawn in place of. `opacity` is the box's (0 where it's hidden), `image` the picture's
+     * (0 where its canvas is hidden), and `tint` the box's background colour beneath the picture, which
+     * shows where the picture is faded or hidden, as a theme's flat wash does. Without custom CSS the box
+     * has no colour and both are 1, so the wash is drawn as before.
+     */
+    func look(_ message: Message) {
+        let unit = { (value: Double?) in CGFloat(min(max(value ?? 1, 0), 1)) }
+        view.alpha = unit(message.number("opacity"))
+        picture.alpha = unit(message.number("image"))
+        let tint = message.object("tint")
+        let channel = { (name: String) in CGFloat(min(max(tint?.number(name) ?? 0, 0), 255)) / 255 }
+        let alpha = CGFloat(min(max(tint?.number("a") ?? 0, 0), 1))
+        view.backgroundColor = alpha > 0
+            ? UIColor(red: channel("r"), green: channel("g"), blue: channel("b"), alpha: alpha) : .clear
+    }
+
+    /// As the page has it with no custom CSS: the picture whole, and no colour beneath it.
+    private func plainLook() {
+        view.alpha = 1
+        picture.alpha = 1
+        view.backgroundColor = .clear
     }
 
     /// The page's `tvos-wash`: the wash of the art at `src`, or none.
@@ -63,7 +102,10 @@ final class WashStage {
     }
 
     /// The page reloaded, or its process ended.
-    func reset() { clear() }
+    func reset() {
+        clear()
+        plainLook()
+    }
 
     /// The backdrop is loading new art (BackdropStage's `awaitingArt`).
     var waitForArt: () -> Bool = { false }
@@ -116,7 +158,8 @@ final class WashStage {
         // Stretched to cover, as the page's canvas was (`object-cover`); smoothed as a canvas is.
         next.contentMode = .scaleAspectFill
         next.layer.magnificationFilter = .linear
-        view.addSubview(next)
+        next.frame = picture.bounds
+        picture.addSubview(next)
         guard let last = shown, !UIAccessibility.isReduceMotionEnabled else {
             shown?.removeFromSuperview()
             shown = next

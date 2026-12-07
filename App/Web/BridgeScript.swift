@@ -327,6 +327,10 @@ enum BridgeScript {
       // cut for it, and follows the page's scroll there frame by frame.
       "html[data-app-color] [data-ui='page-background']{background-color:transparent!important}",
       'html.see-through[data-app-color][data-app-color][data-app-color]:not(.playing){background-color:transparent!important}',
+      // The page's body too, which upstream leaves clear: custom CSS that paints it (a theme's colour
+      // or gradient behind everything) covered the app's backdrop, wash and colour beneath the whole
+      // page, so the art vanished. Outweighs a theme's `!important` with the repeated attribute.
+      'html[data-app-color][data-app-color][data-app-color] body{background:transparent!important}',
       // Cleared, the background still takes a layer the screen's size, as `position: fixed`, and the
       // page over it layers of their own for overlapping it. Hidden instead (4117b98), composited
       // memory halved, but scrolling a title page while its trailer played drew the sidebar, fixed

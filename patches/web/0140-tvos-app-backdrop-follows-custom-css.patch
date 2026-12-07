@@ -1,0 +1,135 @@
+diff --git a/packages/web/src/lib/hosts/shell/app-backdrop.ts b/packages/web/src/lib/hosts/shell/app-backdrop.ts
+index 63e47358a..d351336ce 100644
+--- a/packages/web/src/lib/hosts/shell/app-backdrop.ts
++++ b/packages/web/src/lib/hosts/shell/app-backdrop.ts
+@@ -95,6 +95,70 @@ const frameFadeOf = (target: HTMLElement) =>
+       (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16)
+     : 0;
+ 
++/** The four corners' radii, in the page's pixels. */
++interface Corners {
++  tl: number;
++  tr: number;
++  br: number;
++  bl: number;
++}
++
++/** How custom CSS shows the art: faded or hidden (`opacity`), and its box's corners. */
++interface Look {
++  opacity: number;
++  corners: Corners;
++}
++
++const PLAIN_LOOK: Look = { opacity: 1, corners: { tl: 0, tr: 0, br: 0, bl: 0 } };
++
++/** A corner's radius: a length, or a percentage of the box's shorter side. */
++function cornerOf(value: string, rect: DOMRect): number {
++  const radius = parseFloat(value);
++  if (!(radius > 0)) return 0;
++  return value.trim().endsWith('%')
++    ? (radius / 100) * Math.min(rect.width, rect.height)
++    : radius;
++}
++
++function cornersOf(el: HTMLElement): Corners {
++  const style = getComputedStyle(el);
++  const rect = el.getBoundingClientRect();
++  return {
++    tl: cornerOf(style.borderTopLeftRadius, rect),
++    tr: cornerOf(style.borderTopRightRadius, rect),
++    br: cornerOf(style.borderBottomRightRadius, rect),
++    bl: cornerOf(style.borderBottomLeftRadius, rect),
++  };
++}
++
++const rounded = (c: Corners) => c.tl > 0 || c.tr > 0 || c.br > 0 || c.bl > 0;
++
++/**
++ * How custom CSS shows the art, for the app's to follow, as the page draws no copy of its own
++ * (AIOStreamsTVOS): its frame and each box up to the art's own hidden (`display`, `visibility`) or
++ * faded (`opacity`, multiplied), and the corners the art's box rounds, else its frame. Null while
++ * any of them animates, as the page's own fades of these boxes do (a slide coming round, the art
++ * giving way to a trailer), which the app makes itself: it's read once they've settled. Without
++ * custom CSS the art shows whole with square corners, as before.
++ */
++function lookOf(target: HTMLElement, art: HTMLElement): Look | null {
++  let opacity = 1;
++  for (
++    let el: HTMLElement | null = target;
++    el;
++    el = el === art ? null : el.parentElement
++  ) {
++    if (el.getAnimations().length) return null;
++    const style = getComputedStyle(el);
++    if (style.display === 'none' || style.visibility === 'hidden') opacity = 0;
++    else opacity *= Number(style.opacity) || 0;
++  }
++  const own = cornersOf(art);
++  return { opacity, corners: rounded(own) ? own : cornersOf(target) };
++}
++
++const sameLook = (a: Look, b: Look) => JSON.stringify(a) === JSON.stringify(b);
++
+ /**
+  * On an Apple TV, has the app draw `src` where `art`'s `frame` lies, within
+  * `art`, while `on`. Its edges fade out over `fade`, or with the artwork
+@@ -163,6 +227,8 @@ export function useAppBackdrop(
+     /** Counted among the backdrops the app draws, which hides the page's copies. */
+     let holding = false;
+     let frame = 0;
++    /** How custom CSS shows the art, as last read once settled (`lookOf`). */
++    let look: Look = PLAIN_LOOK;
+     const hold = (on: boolean) => {
+       if (on === holding) return;
+       holding = on;
+@@ -212,6 +278,10 @@ export function useAppBackdrop(
+       asked = next;
+       const scale = window.visualViewport?.scale || 1;
+       const fade = edgesNow();
++      // Read only while no trailer plays in the art's place: the page fades the art's frame off for it
++      // itself, which the app does on its own (`hidden`).
++      const box = art.current;
++      if (box && !options.current.hidden) look = lookOf(at.target, box) ?? look;
+       send({
+         src: next,
+         frame: scaled(at.box, scale),
+@@ -220,6 +290,14 @@ export function useAppBackdrop(
+         // Where the page was scrolled to as it measured, which the app follows the scroll from.
+         scrollY: (document.scrollingElement?.scrollTop ?? 0) * scale,
+         quick: !drawn,
++        // Custom CSS hiding or fading the art, and rounding its box (`lookOf`).
++        opacity: look.opacity,
++        corners: {
++          tl: look.corners.tl * scale,
++          tr: look.corners.tr * scale,
++          br: look.corners.br * scale,
++          bl: look.corners.bl * scale,
++        },
+         // No copy of the page's shows over it: the app fades it in from nothing itself.
+         noCopy: true,
+         ...(fade && {
+@@ -285,6 +363,16 @@ export function useAppBackdrop(
+       passive: true,
+     });
+     addEventListener('resize', later);
++    // A theme's CSS can come or change at any time: read each second, and sent when it differs.
++    const poll = window.setInterval(() => {
++      const el = art.current;
++      const target = el?.querySelector<HTMLElement>(
++        options.current.frameSelector
++      );
++      if (!el || !target || options.current.hidden) return;
++      const now = lookOf(target, el);
++      if (now && !sameLook(now, look)) show();
++    }, 1000);
+     // The second frame's callback runs once the first, with the page and its shades, is drawn.
+     firstFrame = requestAnimationFrame(() => {
+       firstFrame = requestAnimationFrame(() => {
+@@ -302,6 +390,7 @@ export function useAppBackdrop(
+       washes.disconnect();
+       document.removeEventListener('scroll', scrolled, { capture: true });
+       removeEventListener('resize', later);
++      clearInterval(poll);
+       unsubscribe();
+       hold(false);
+       // Already put away where the layout effect's cleanup ran first, as it does.

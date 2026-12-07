@@ -509,7 +509,7 @@ final class MainViewController: UIViewController, RemoteReceiver {
     /// The page's colour, and the wash: the page's copy, or the one drawn here beneath it (WashStage).
     private func keyboardLook(_ message: Message) -> KeyboardLook {
         var look = KeyboardLook(background: message.text("background"), wash: message.text("wash"))
-        if look.wash == nil, !wash.view.isHidden { look.wash = wash.image }
+        if look.wash == nil, !wash.view.isHidden { look.wash = wash.shownImage }
         return look
     }
 
@@ -749,6 +749,10 @@ final class MainViewController: UIViewController, RemoteReceiver {
         case "tvos-wash":
             // "Background from artwork"'s wash, drawn here beneath the page, or none (patches/web/0050).
             wash.handle(message)
+        case "tvos-wash-look":
+            // How custom CSS styles the page's wash, which that one follows: hidden, faded or tinted
+            // (patches/web/0139).
+            wash.look(message)
         case "tvos-page-color":
             // The page's colour, drawn here beneath the wash, the backdrop and the page, whose own
             // background is then clear (patches/web/0058), so the backdrop shows through it with no hole.

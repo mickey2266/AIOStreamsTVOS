@@ -60,6 +60,14 @@ final class BackdropStage {
     private static let keep = 3
     /// A trailer plays in the art's place (the page's `hidden`).
     private var pageHidden = false
+    /**
+     * How custom CSS shows the art (the page's `opacity`, patches/web/0140): hidden or faded on the
+     * art's frame or the boxes up to the art's own, multiplied, which the page's copy would have been
+     * drawn at. 1 without custom CSS.
+     */
+    private var cssAlpha: CGFloat = 1
+    /// The alpha the art rests at: none while a trailer plays in its place, else as the CSS has it.
+    private var restingAlpha: CGFloat { pageHidden ? 0 : cssAlpha }
     /// Fading in from nothing at its next showing.
     private var appearing = false
 
@@ -130,6 +138,13 @@ final class BackdropStage {
         self.src = src
         // A trailer playing in its place: the art fades off it, and back once it ends.
         pageHidden = message.flag("hidden") == true
+        // Custom CSS hiding or fading the art, or rounding its box's corners (patches/web/0140).
+        if let opacity = message.number("opacity"), opacity.isFinite {
+            cssAlpha = CGFloat(min(max(opacity, 0), 1))
+        } else {
+            cssAlpha = 1
+        }
+        roundCorners(message.object("corners"), scale: scale)
         if !wasShown { appearing = true }
         // Where the page was scrolled to as it measured, which the art follows the scroll on from.
         if let y = message.number("scrollY"), y.isFinite {
@@ -220,10 +235,13 @@ final class BackdropStage {
         measuredAt = nil
         appearing = false
         pageHidden = false
+        cssAlpha = 1
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         picture?.removeFromSuperview()
         view.layer.mask = nil
+        view.layer.cornerRadius = 0
+        view.layer.maskedCorners = []
         view.isHidden = true
         view.layer.removeAnimation(forKey: "opacity")
         view.alpha = 1
@@ -248,8 +266,9 @@ final class BackdropStage {
             if !pageHidden {
                 view.layer.removeAnimation(forKey: "opacity")
                 view.alpha = 0
+                let alpha = restingAlpha
                 UIView.animate(withDuration: Self.appearSeconds, delay: 0, options: [.curveEaseOut]) { [view] in
-                    view.alpha = 1
+                    view.alpha = alpha
                 }
             }
         }
@@ -309,9 +328,32 @@ final class BackdropStage {
         }
     }
 
-    /// Unseen while a trailer plays in its place, faded off it and back.
+    /**
+     * The art's box rounded as custom CSS rounds the page's (patches/web/0140): each corner's radius in
+     * the page's measure, or none. Core Animation rounds one radius, so the largest is used, on the
+     * corners that have one. The fades' mask, if any, applies over the rounding.
+     */
+    private func roundCorners(_ corners: Message?, scale: CGFloat) {
+        func radius(_ key: String) -> CGFloat {
+            guard let value = corners?.number(key), value.isFinite, value > 0 else { return 0 }
+            return CGFloat(min(value, 10_000)) * scale
+        }
+        let (tl, tr, br, bl) = (radius("tl"), radius("tr"), radius("br"), radius("bl"))
+        var mask: CACornerMask = []
+        if tl > 0 { mask.insert(.layerMinXMinYCorner) }
+        if tr > 0 { mask.insert(.layerMaxXMinYCorner) }
+        if br > 0 { mask.insert(.layerMaxXMaxYCorner) }
+        if bl > 0 { mask.insert(.layerMinXMaxYCorner) }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        view.layer.cornerRadius = max(tl, tr, br, bl)
+        view.layer.maskedCorners = mask
+        CATransaction.commit()
+    }
+
+    /// Unseen while a trailer plays in its place, faded off it and back; else as custom CSS shows it.
     private func applyAlpha(animated: Bool) {
-        let alpha: CGFloat = pageHidden ? 0 : 1
+        let alpha = restingAlpha
         guard view.alpha != alpha else { return }
         if animated {
             UIView.animate(withDuration: Self.fadeSeconds, delay: 0,
