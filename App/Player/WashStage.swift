@@ -55,6 +55,8 @@ final class WashStage {
      * has no colour and both are 1, so the wash is drawn as before.
      */
     func look(_ message: Message) {
+        looks += 1
+        lastLook = Date()
         let unit = { (value: Double?) in CGFloat(min(max(value ?? 1, 0), 1)) }
         view.alpha = unit(message.number("opacity"))
         picture.alpha = unit(message.number("image"))
@@ -65,8 +67,35 @@ final class WashStage {
             ? UIColor(red: channel("r"), green: channel("g"), blue: channel("b"), alpha: alpha) : .clear
     }
 
+    /// How many `tvos-wash-look` messages came since the page loaded, and when the last did.
+    private var looks = 0
+    private var lastLook: Date?
+
+    /**
+     * For the app menu's report: whether the wash shows, which art it's of, and the look custom CSS
+     * gave it, with how many looks the page sent, so a theme the wash doesn't follow can be told apart
+     * from a look that never arrived.
+     */
+    var summary: String {
+        let shownText = view.isHidden ? "none" : "shown"
+        let art = src.flatMap { URL(string: $0)?.lastPathComponent } ?? "no art"
+        var tintText = "no tint"
+        if let color = view.backgroundColor {
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            if color.getRed(&r, green: &g, blue: &b, alpha: &a), a > 0 {
+                tintText = String(format: "tint rgb(%.0f %.0f %.0f / %.2f)", r * 255, g * 255, b * 255, a)
+            }
+        }
+        let ago = lastLook.map { String(format: ", last %.0f s ago", Date().timeIntervalSince($0)) } ?? ""
+        return "\(shownText) (\(art)), alpha \(String(format: "%.2f", view.alpha)), "
+            + "picture \(String(format: "%.2f", picture.alpha)), \(tintText), "
+            + "\(looks) look\(looks == 1 ? "" : "s") from the page\(ago)"
+    }
+
     /// As the page has it with no custom CSS: the picture whole, and no colour beneath it.
     private func plainLook() {
+        looks = 0
+        lastLook = nil
         view.alpha = 1
         picture.alpha = 1
         view.backgroundColor = .clear

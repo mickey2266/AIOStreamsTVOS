@@ -393,7 +393,9 @@ final class MainViewController: UIViewController, RemoteReceiver {
             lines.append("")
         }
         // What the app draws beneath the page now, beside the page's marks in the memory lines below.
-        lines.append("Backdrop: \(backdrop.summary) · wash: \(wash.view.isHidden ? "none" : "shown")")
+        lines.append("Backdrop: \(backdrop.summary)")
+        // How the wash is drawn, and the look custom CSS gave it (patches/web/0139).
+        lines.append("Wash: \(wash.summary)")
         lines.append("Video: \(stage.summary), \(videoView.isHidden ? "video view hidden" : "video view shown")")
         lines.append("")
         lines += AppAnswers.videoLines(player: engine, window: view.window)
