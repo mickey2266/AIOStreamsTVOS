@@ -638,9 +638,11 @@ enum BridgeScript {
       // A WebKit that can't read the selector leaves the page's own blur as it is.
       document.documentElement.matches(SPOILER_ART);
       const spoilerStyle = document.createElement('style');
+      // Inside `:where()`, so a theme's own `!important` filter on spoiler art (a greyscale, say) wins
+      // and is drawn on the blurred copy; upstream's blur, with none, still comes off it.
       spoilerStyle.textContent =
-        "html[data-blur-spoilers] img[data-ui='artwork'][src^='" + fitPrefix + "'][src*='" + BLURRED_COPY +
-        "']{filter:none!important}";
+        ":where(html[data-blur-spoilers] img[data-ui='artwork'][src^='" + fitPrefix + "'][src*='" + BLURRED_COPY +
+        "']){filter:none!important}";
       (document.head || document.documentElement).appendChild(spoilerStyle);
       // In the copy's own pixels, which the page asks for at its ratio: 1.5 on a 1280-wide page.
       const spoilerRadius = () => Math.round(SPOILER_BLUR * Math.min(2, screen.width / innerWidth || 1));

@@ -586,8 +586,10 @@ More for custom CSS:
   which it can't compare with Android's.
 - **A way back from CSS that breaks the page**: the app menu's **Reload without custom CSS** loads the
   page with `?safe` (`WebApp.safeURL`), which leaves out every theme, community item and the server's
-  CSS until the next reload. A page that ends three times in a row as it loads is loaded so too, with
-  a notice saying how to turn it back on.
+  CSS. A page that ends three times in a row as it loads is loaded so too, with a notice saying how to
+  turn it back on. The app keeps to it (`safeMode`): every load after, the reloads after the page's
+  process ends included, keeps `?safe`, so a theme that keeps taking the page down isn't switched back
+  on by the next quick end. Only the menu's **Reload**, or resetting the app's data, turns it off.
 
 ### Posing as the Android TV app
 

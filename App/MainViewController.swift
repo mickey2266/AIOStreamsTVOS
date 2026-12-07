@@ -183,6 +183,15 @@ final class MainViewController: UIViewController, RemoteReceiver {
      * The bridge script carries the app's copy of the page's storage, so it's made fresh for each load,
      * a reload after the page's process ended included. `url` is where the page was, if it's one of the app's.
      */
+    /**
+     * Custom CSS is off until the user turns it back on (`WebApp.safeURL`): set by the menu's Reload
+     * without custom CSS and by a page that kept ending as it loaded. Every load from the start then
+     * keeps it off, the reloads after the page's process ends included, so a theme that keeps taking
+     * the page down isn't switched back on by the next quick end. Only the menu's Reload, or resetting
+     * the app's data, clears it.
+     */
+    private var safeMode = false
+
     private func loadPage(at url: URL? = nil) {
         guard let web else { return }
         connected = false
@@ -196,9 +205,16 @@ final class MainViewController: UIViewController, RemoteReceiver {
             hours24: Identity.hours24,
             storage: storage.json
         ))
-        let ours = url.flatMap { $0.scheme?.lowercased() == WebApp.scheme ? $0 : nil }
+        var ours = url.flatMap { $0.scheme?.lowercased() == WebApp.scheme ? $0 : nil }
+        // In safe mode a page loaded again where it was keeps custom CSS off too, `?safe` added if its
+        // address had lost it.
+        if safeMode, let address = ours, var parts = URLComponents(url: address, resolvingAgainstBaseURL: false),
+           !(parts.queryItems ?? []).contains(where: { $0.name == "safe" }) {
+            parts.queryItems = (parts.queryItems ?? []) + [URLQueryItem(name: "safe", value: nil)]
+            ours = parts.url ?? WebApp.safeURL
+        }
         // `loadURL:` in Objective-C; Swift names it `load(_:)`.
-        web.load(ours ?? WebApp.startURL)
+        web.load(ours ?? (safeMode ? WebApp.safeURL : WebApp.startURL))
     }
 
     /// When the page's process last ended, newest last, to tell a page that ends again as it loads.
@@ -247,8 +263,11 @@ final class MainViewController: UIViewController, RemoteReceiver {
             // screen, as the theme is gone until the next reload (the app menu's Reload brings it back).
             pageEnds = []
             DispatchQueue.main.asyncAfter(deadline: .now() + Self.retryDelay) { [weak self] in
-                self?.safeNoticeDue = true
-                self?.loadPage(at: WebApp.safeURL)
+                guard let self else { return }
+                // Said once, as it goes off; later loads in safe mode stay quiet.
+                if !self.safeMode { self.safeNoticeDue = true }
+                self.safeMode = true
+                self.loadPage()
             }
         }
     }
@@ -417,10 +436,15 @@ final class MainViewController: UIViewController, RemoteReceiver {
                 self?.shareLog(report)
             },
             AppMenu.Action(title: "Play a test video…", destructive: false) { [weak self] in self?.askTestVideo() },
-            AppMenu.Action(title: "Reload", destructive: false) { [weak self] in self?.loadPage() },
-            // Every theme, community CSS item and the server's CSS off until the next reload (`WebApp.safeURL`).
+            // With custom CSS back on, if safe mode had turned it off.
+            AppMenu.Action(title: "Reload", destructive: false) { [weak self] in
+                self?.safeMode = false
+                self?.loadPage()
+            },
+            // Every theme, community CSS item and the server's CSS off until Reload (`safeMode`).
             AppMenu.Action(title: "Reload without custom CSS", destructive: false) { [weak self] in
-                self?.loadPage(at: WebApp.safeURL)
+                self?.safeMode = true
+                self?.loadPage()
             },
             AppMenu.Action(title: held ? "Use ranged source requests" : "Hold one source connection", destructive: false) {
                 [weak self] in
@@ -498,7 +522,11 @@ final class MainViewController: UIViewController, RemoteReceiver {
             DispatchQueue.global(qos: .userInitiated).async { [weak self] in
                 ArtworkCache.reset()
                 DispatchQueue.main.async { [weak self] in
-                    self?.web?.removeAllWebData { [weak self] in self?.loadPage() }
+                    self?.web?.removeAllWebData { [weak self] in
+                // The data, and any theme with it, is gone: nothing left for safe mode to keep off.
+                self?.safeMode = false
+                self?.loadPage()
+            }
                 }
             }
         })
@@ -662,7 +690,7 @@ final class MainViewController: UIViewController, RemoteReceiver {
             }
             if safeNoticeDue {
                 safeNoticeDue = false
-                flashStatus("The page kept closing as it loaded, so custom CSS is off for now.\n"
+                flashStatus("The page kept closing as it loaded, so custom CSS, if any, is off for now.\n"
                     + "Reload from the app menu (hold Play/Pause) to turn it back on.")
             }
         case "tvos-pip":
