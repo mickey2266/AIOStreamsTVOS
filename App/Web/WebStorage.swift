@@ -40,20 +40,57 @@ final class WebStorage {
         }
     }
 
-    /// A `tvos-storage` message from the page.
+    /// The page's copies of custom CSS items (upstream's lib/css-items), each under its text's hash.
+    private static let cssPrefix = "aiostreams-web-css:"
+
+    private static func isCss(_ key: String) -> Bool {
+        key.hasPrefix(cssPrefix)
+    }
+
+    /**
+     * A `tvos-storage` message from the page. A value the copy has no room for leaves the one it had,
+     * so a full copy never loses the session or the settings by their being written again. The CSS
+     * items' copies, which a few large themes can fill it with, only take the room that's left: the
+     * page fetches them again where it can, so any other value pushes them out first.
+     */
     func apply(_ message: Message) {
         guard let origin = message.text("origin"), !origin.isEmpty else { return }
-        var entries = items[origin] ?? [:]
         if message.flag("clear") == true {
-            entries.removeAll()
-        } else {
-            guard let key = message.text("key") else { return }
+            items[origin] = [:]
+            scheduleSave()
+            return
+        }
+        guard let key = message.text("key") else { return }
+        var entries = items[origin] ?? [:]
+        guard let value = message.text("value") else {
             entries.removeValue(forKey: key)
             items[origin] = entries
-            if let value = message.text("value"), value.count <= Self.maxValue,
-               size + key.count + value.count <= Self.maxChars {
-                entries[key] = value
+            scheduleSave()
+            return
+        }
+        guard value.count <= Self.maxValue else {
+            // Too long to keep: a CSS item's copy goes, as the page fetches it again; any other value
+            // keeps the one it had.
+            if Self.isCss(key) { entries.removeValue(forKey: key) }
+            items[origin] = entries
+            scheduleSave()
+            return
+        }
+        let old = entries[key].map { key.count + $0.count } ?? 0
+        var room = Self.maxChars - (size - old)
+        if room < key.count + value.count, !Self.isCss(key) {
+            for (other, otherEntries) in items {
+                for (cssKey, text) in otherEntries where Self.isCss(cssKey) && room < key.count + value.count {
+                    items[other]?.removeValue(forKey: cssKey)
+                    room += cssKey.count + text.count
+                }
             }
+            entries = items[origin] ?? [:]
+        }
+        if room >= key.count + value.count {
+            entries[key] = value
+        } else if Self.isCss(key) {
+            entries.removeValue(forKey: key)
         }
         items[origin] = entries
         scheduleSave()

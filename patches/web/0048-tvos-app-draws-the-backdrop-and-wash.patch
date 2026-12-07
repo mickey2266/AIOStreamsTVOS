@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/app/item/_components/backdrop.tsx b/packages/web/src/app/item/_components/backdrop.tsx
-index 494f76d..d6fbaa3 100644
+index 494f76ddc..d6fbaa34d 100644
 --- a/packages/web/src/app/item/_components/backdrop.tsx
 +++ b/packages/web/src/app/item/_components/backdrop.tsx
 @@ -5,6 +5,8 @@ import { useTrailersOn } from '@/features/trailers/preview';
@@ -43,7 +43,7 @@ index 494f76d..d6fbaa3 100644
        data-ui="item-backdrop"
        data-band={band || undefined}
 diff --git a/packages/web/src/app/item/_components/trailer.tsx b/packages/web/src/app/item/_components/trailer.tsx
-index 77400d6..cdc149f 100644
+index 77400d684..cdc149f05 100644
 --- a/packages/web/src/app/item/_components/trailer.tsx
 +++ b/packages/web/src/app/item/_components/trailer.tsx
 @@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
@@ -66,7 +66,7 @@ index 77400d6..cdc149f 100644
            >
              <div className="absolute inset-0 bg-gradient-to-r from-[--background] to-transparent rtl:bg-gradient-to-l" />
 diff --git a/packages/web/src/components/media/hero.tsx b/packages/web/src/components/media/hero.tsx
-index ed1492d..a2861b0 100644
+index ed1492d5d..a2861b010 100644
 --- a/packages/web/src/components/media/hero.tsx
 +++ b/packages/web/src/components/media/hero.tsx
 @@ -12,6 +12,10 @@ import { useSession } from '@/lib/jellyfin/session';
@@ -181,7 +181,7 @@ index ed1492d..a2861b0 100644
        </div>
        <Shade />
 diff --git a/packages/web/src/components/shell/art-wash.tsx b/packages/web/src/components/shell/art-wash.tsx
-index 7beb8a8..2b6bf7f 100644
+index 7beb8a8cc..2b6bf7f11 100644
 --- a/packages/web/src/components/shell/art-wash.tsx
 +++ b/packages/web/src/components/shell/art-wash.tsx
 @@ -2,23 +2,114 @@ import React from 'react';
@@ -311,7 +311,7 @@ index 7beb8a8..2b6bf7f 100644
      <div
        data-ui="art-wash"
 diff --git a/packages/web/src/components/shell/layout.tsx b/packages/web/src/components/shell/layout.tsx
-index 30432e4..1af4a54 100644
+index 30432e475..1af4a5444 100644
 --- a/packages/web/src/components/shell/layout.tsx
 +++ b/packages/web/src/components/shell/layout.tsx
 @@ -75,6 +75,7 @@ import {
@@ -343,7 +343,7 @@ index 30432e4..1af4a54 100644
    );
  }
 diff --git a/packages/web/src/features/trailers/preview.tsx b/packages/web/src/features/trailers/preview.tsx
-index e118a7d..fb52a16 100644
+index e118a7d1d..fb52a1601 100644
 --- a/packages/web/src/features/trailers/preview.tsx
 +++ b/packages/web/src/features/trailers/preview.tsx
 @@ -10,6 +10,7 @@ import {
@@ -470,10 +470,10 @@ index e118a7d..fb52a16 100644
    React.useEffect(
 diff --git a/packages/web/src/lib/hosts/shell/app-backdrop.ts b/packages/web/src/lib/hosts/shell/app-backdrop.ts
 new file mode 100644
-index 0000000..74754b0
+index 000000000..05bc605d1
 --- /dev/null
 +++ b/packages/web/src/lib/hosts/shell/app-backdrop.ts
-@@ -0,0 +1,348 @@
+@@ -0,0 +1,376 @@
 +import React from 'react';
 +import { appBridge, appleTv } from './bridge';
 +
@@ -763,10 +763,22 @@ index 0000000..74754b0
 +const COLOR = 'data-app-color';
 +
 +/**
++ * The root's states in which BridgeScript clears the page's background, as it's shown over the
++ * app's colour or wash (its `PAGE_CLEARED`): a trailer's hole cut in it, or the app's wash with none
++ * of the app's colour beneath. Otherwise the background is hidden, or the page's own, and keeps its
++ * colour.
++ */
++const PAGE_CLEARED =
++  '[data-app-color][data-video-hole],[data-app-wash][data-video-hole],[data-app-wash]:not([data-app-color])';
++
++/**
 + * On an Apple TV, the page's colour drawn by the app beneath everything, so
 + * the page's background is clear and the art the app draws shows through it
-+ * without a hole (AIOStreamsTVOS). Read off a probe, as a theme or the user's
-+ * CSS may change it, and told again when it does.
++ * without a hole (AIOStreamsTVOS). The background's own colour, as a theme may
++ * set it there (`[data-ui='page-background']`) or set `--background` on a box
++ * the background is in; while BridgeScript clears it (`PAGE_CLEARED`), the last
++ * one read, or else `--background` off a probe inside it. Read again as a theme
++ * or the user's CSS may change it, and told again when it does.
 + */
 +export function useAppPageColor() {
 +  React.useEffect(() => {
@@ -777,8 +789,7 @@ index 0000000..74754b0
 +    probe.dataset.ui = 'page-color-probe';
 +    probe.style.cssText =
 +      // eslint-disable-next-line lingui/no-unlocalized-strings -- CSS
-+      'position: fixed; width: 0; height: 0; pointer-events: none; background-color: var(--background)';
-+    document.body.append(probe);
++      'position: absolute; width: 0; height: 0; pointer-events: none; background-color: var(--background)';
 +    let sent = '';
 +    let seen = '';
 +    // Through a pixel of a canvas, so the app gets plain red, green and blue whatever form the
@@ -787,15 +798,32 @@ index 0000000..74754b0
 +    canvas.width = 1;
 +    canvas.height = 1;
 +    const pixel = canvas.getContext('2d', { willReadFrequently: true });
++    const probed = (page: HTMLElement) => {
++      if (probe.parentElement !== page) page.append(probe);
++      return getComputedStyle(probe).backgroundColor;
++    };
 +    const check = () => {
-+      const css = getComputedStyle(probe).backgroundColor;
-+      if (!css || css === seen || !pixel) return;
++      const page = document.querySelector<HTMLElement>(
++        "[data-ui='page-background']"
++      );
++      if (!page || !pixel) return;
++      const cleared = html.matches(PAGE_CLEARED);
++      if (cleared && sent) return;
++      let css = cleared ? probed(page) : getComputedStyle(page).backgroundColor;
++      // A background with no colour of its own (a theme's gradient or picture in its place) gives the
++      // page's colour, as the page's boxes over it are drawn in.
++      if (!cleared && /^(transparent|rgba\(.*,\s*0\))$/.test(css)) css = probed(page);
++      if (!css || css === seen) return;
 +      seen = css;
 +      pixel.clearRect(0, 0, 1, 1);
++      // A colour the canvas can't read leaves this, so it's black, as with nothing beneath.
++      pixel.fillStyle = 'transparent';
 +      pixel.fillStyle = css;
 +      pixel.fillRect(0, 0, 1, 1);
-+      const [r, g, b] = pixel.getImageData(0, 0, 1, 1).data;
-+      const color = `rgb(${r}, ${g}, ${b})`;
++      const [r, g, b, a] = pixel.getImageData(0, 0, 1, 1).data;
++      // Over black, as the app has nothing beneath the page's colour.
++      const over = (c: number) => Math.round((c * a) / 255);
++      const color = `rgb(${over(r)}, ${over(g)}, ${over(b)})`;
 +      if (color === sent) return;
 +      sent = color;
 +      shell.send({ type: 'tvos-page-color', color });

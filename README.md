@@ -527,43 +527,49 @@ kept that from happening while browsing:
 The app menu (hold Play/Pause) shows the app's memory, the pictures, cards and elements the page
 holds, and, when the page's process was ended, what it held just before.
 
-Two more of the bridge script's switches, set while chasing those memory kills, are still off:
+Two more of the bridge script's switches were set while chasing those memory kills:
 
-- **`EFFECTS`**: no masks, filters or backdrop filters anywhere. WebKit draws each into a surface
-  of its own at the TV's 2x scale, and the kills came within a second or two of an item page
-  opening its version picker, which draws its backdrop under two masks or a poster under a blur
-  across most of the screen. Edges that would fade end sharply, and blurred washes are plain.
-  The few washes the page needs are drawn once on a tiny canvas instead (patches 0004 and 0005).
-  The page background keeps its mask: a trailer playing in the hero or behind a title page shows
-  through a hole the page cuts in it, and without the mask the video plays unseen behind it.
-  The one exception: with the page's **Blur episodes you haven't started** on (Settings →
-  Interface → Spoilers), the episode pictures and text it blurs keep their filters.
-- **`LAYERS`**: nothing kept as a layer at rest (`will-change`), except the glide layers the slides
-  use, and loading placeholders hold still instead of pulsing. The rotating hero kept several
-  full-screen backdrops as standing layers, about 33 MB each at the TV's 2x.
-
-Setting either back to `true` in `App/Web/BridgeScript.swift` draws them again.
+- **`EFFECTS`**, on since 1.3.0 (`20d2adc`): masks, filters and backdrop filters are drawn as
+  upstream draws them, custom CSS's included. Off, there were none anywhere: WebKit draws each into
+  a surface of its own at the TV's 2x scale, and the kills came within a second or two of an item
+  page opening its version picker, which draws its backdrop under two masks or a poster under a
+  blur across most of the screen. With it on, the screen-sized masks that took a title page there
+  again are still replaced: the hero's and a title backdrop's shades, the art's 2px bottom edge and
+  the frame's 12rem fade are drawn as the gradients those masks make (`solidFades`), which need no
+  surface, and a theme's own rule on them wins (`:where()`). Spoiler blur is drawn without a
+  filter too: the text as a shadow of itself, the pictures as the app's blurred copies. Set it to
+  `false` to take every mask and filter off again, if the memory kills come back.
+- **`LAYERS`**, off: nothing kept as a layer at rest (`will-change`), except the glide layers the
+  slides use, and loading placeholders hold still instead of pulsing. The rotating hero kept
+  several full-screen backdrops as standing layers, about 33 MB each at the TV's 2x. Setting it to
+  `true` in `App/Web/BridgeScript.swift` keeps them again.
 
 The app draws "Background from artwork"'s wash itself beneath the page (`WashStage`), so the page's
 own wash, its `[data-ui=art-wash]` box with a canvas inside, isn't drawn while the app's shows, and
 custom CSS styling it used to change nothing. The page now reads what custom CSS does to that box
 and its canvas and the app's wash follows it (`tvos-wash-look`,
 `patches/web/0139-tvos-app-wash-follows-custom-css.patch`): the box's `display`, `visibility` and
-`opacity` hide or fade the whole wash, the canvas's `display` and `opacity` hide or fade its picture,
-and the box's `background-color` is drawn beneath the picture. A theme that hides the canvas and
+`opacity` hide or fade the whole wash, and so do the `visibility` and `opacity` of
+`[data-ui=page-background]`, which the box is in (not its `display`, which the bridge sets), the
+canvas's `display` and `opacity` hide or fade its picture, and the box's `background-color` is drawn
+beneath the picture. A theme that hides the canvas and
 colours the box with `--art-tint` gets its flat wash, as on other devices. Filters, blend modes,
 masks, overlays (`::before`, `::after`) and gradients or images on the box still don't reach the
-app's wash. They're read as the wash changes and each second after, and without custom CSS the wash
-is drawn as before.
+app's wash. They're read as the wash changes and as the CSS does (`watchStyles`, below), and without
+custom CSS the wash is drawn as before.
 
 The backdrops the app draws (the hero's, the one following the card in focus, a title page's)
-follow custom CSS the same way (`patches/web/0140-tvos-app-backdrop-follows-custom-css.patch`): the
-art's frame and each box up to the art's own hide it (`display`, `visibility`) or fade it
-(`opacity`, multiplied), and the art's box's `border-radius`, else its frame's, rounds its corners
-(Core Animation rounds one radius, so the largest, on the corners that have one). They're read once
-the page's own fades of those boxes have settled, as the app makes those itself, and not while a
-trailer plays in the art's place. Placement (`object-position` on the picture) can't be followed:
-the page draws no picture while the app does, so there's nothing for the CSS to land on. Card
+follow custom CSS the same way (`patches/web/0140-tvos-app-backdrop-follows-custom-css.patch`). The
+page loads no picture while the app draws it, so an empty box stands in its place (`ArtStandIn`),
+with the picture's `data-ui` (`hero-backdrop`, `item-backdrop-image`), its layout and
+`data-app-stand-in`, which the bridge leaves shown. That box, the art's frame and each box up to the
+art's own hide it (`display`, `visibility`) or fade it (`opacity`, multiplied), and the stand-in's
+`border-radius`, else the art's box's, else its frame's, rounds its corners (Core Animation rounds
+one radius, so the largest, on the corners that have one). They're read once the page's own fades of
+those boxes have settled, as the app makes those itself, and not while a trailer plays in the art's
+place; an animation that never ends (a theme's slow zoom or pulse) isn't waited for. Placement
+(`object-position`) and filters on the picture aren't followed: the app's backdrop layer has neither
+yet. Card
 trailers already take the card's rounding (upstream's `card-preview.tsx` reads its
 `border-top-left-radius`). And the page's `body` is kept clear while the app draws the page's colour
 (`BridgeScript`), so a theme that paints it no longer covers the art, the wash and the colour
@@ -574,11 +580,29 @@ More for custom CSS:
   The page poses as the Android TV app (`data-host='android-app'`, `data-tv`), which rules written for
   Android TV still match.
 - **The bridge's stand-ins give way to themes**: the gradients drawn in place of the hero's and a
-  title's shade masks, the art's 2px bottom edge and the frame's 12rem fade (`::after`), the spoilers'
-  text shadow and the compact top bar's spacing are inside `:where()`, so they weigh nothing, and a
-  theme's own rule on the same parts wins: with `!important` for the shades, spoilers and spacing,
-  which keep theirs to beat upstream's own classes, and any rule for the `::after` edges. Taking the
-  masks off, which saves memory, stays as it was.
+  title's shade masks, and the art's 2px bottom edge and the frame's 12rem fade (`::after`), are in a
+  sheet of their own (`tvos-cosmetic`) put just after upstream's stylesheet as the page loads. The
+  release build has the one `<link rel=stylesheet>` in its head and no CSS that loads later with a
+  chunk, so at upstream's own weight (one attribute for the shades, none for the edges) they need no
+  `!important`, and a theme's rule on the same parts wins, plain or `!important`, as upstream's CSS
+  reference assumes. The spoilers' text shadow and blurred-art filter and the compact top bar's
+  spacing stay in the early sheet inside `:where()`, so a theme's `!important` rule on them wins.
+  Taking the masks off, which saves memory, stays as it was.
+- **Read as the CSS changes**: the wash's and the backdrops' looks are read again when a style sheet
+  is added, removed or edited, the root's attributes change or focus moves, and every 5 seconds
+  besides (`watchStyles`, `patches/web/0142-tvos-custom-css-read-on-style-changes-and-cards-numbered.patch`),
+  rather than every second.
+- **The page's colour as a theme sets it**: the colour the app draws beneath the page
+  (`useAppPageColor`, patch 0048) and the keyboard's background are read off
+  `[data-ui=page-background]` itself, so a theme's `background-color` on it, or `--background` set on
+  a box it's in, is followed; one with no colour of its own (a gradient or picture) gives
+  `--background`. Colours with alpha are drawn over black, as nothing is beneath, and both go through
+  a 1-pixel canvas, so `oklch()`, `lab()`, `color()` and `color-mix()` reach the keyboard too. The
+  bridge clears the background's colour only while it's shown over the app's (a trailer's hole, or
+  the app's wash with none of the app's colour beneath, `PAGE_CLEARED`); hidden, it keeps it.
+- **Cards keep their numbers**: each card in a row has `data-index`, its place from 0. A long row
+  holds its undrawn cards in one box (`RowGap`, patch 0044), which `:nth-child` and CSS counters
+  count as one card, so a "Top 10" numbering theme can match `[data-index]` instead.
 - **Community CSS versions**: the community site is told the Android release the web code ships in
   (`android-v0.19.1` at the pinned commit, read from its `.release-please-manifest.json` by
   `scripts/fetch-web.sh` into the build's `APP_VERSION`,
@@ -843,7 +867,11 @@ Back behaviour and the bundled-player path. It also means:
 tvOS can drop a web view's stored data between launches, and with it the page's sign-in. The app
 keeps a copy of the page's localStorage in its own settings (about 350,000 characters at most,
 values over 100,000 left out), puts back what is missing as the page starts, and hears of every
-change. **Reset the app's data** in the app menu clears both, then loads the page again.
+change (`WebStorage`). A value it has no room for leaves the one it had, so a full copy never loses
+the sign-in or the settings by their being written again. The page's copies of community and URL
+CSS items (`aiostreams-web-css:<hash>`), which a few large themes could fill it with, only take the
+room that's left, and any other value pushes them out first; the page fetches them again where it
+can. **Reset the app's data** in the app menu clears both, then loads the page again.
 
 ## External players
 

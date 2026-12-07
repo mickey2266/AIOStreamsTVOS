@@ -196,8 +196,50 @@ enum BridgeScript {
   try {
     document.documentElement.setAttribute('data-tvos', '');
   } catch {}
+  /*
+   * The root's states in which the page's background is shown over the app's colour or wash, and so
+   * cleared (the rules below): while a trailer cuts its hole in it (`data-video-hole`), or with the
+   * app's wash beneath and none of the app's colour (`data-app-wash` alone). Otherwise it's hidden,
+   * or the page's own, and keeps its colour. Patch 0048's `useAppPageColor` reads it by the same.
+   */
+  const PAGE_CLEARED =
+    '[data-app-color][data-video-hole],[data-app-wash][data-video-hole],[data-app-wash]:not([data-app-color])';
+  /*
+   * The rules that only stand in for upstream's look (the shades' gradients, the art's edges) go in a
+   * sheet of their own, put just after upstream's stylesheet as the parser adds it to the head, before
+   * anything is drawn: the standalone build has the one `<link rel=stylesheet>` (static/css/index.*.css)
+   * and no CSS that comes later with a chunk. After upstream's, at upstream's weight, they need no
+   * `!important`, and a theme's rule (the server's in the head after them, a theme's or community
+   * item's in the body) wins over them as it does over upstream's. Should the link never show, they go
+   * at the head's end once the page has loaded.
+   */
+  const placeCosmetic = (text) => {
+    const sheet = document.createElement('style');
+    sheet.dataset.ui = 'tvos-cosmetic';
+    sheet.textContent = text;
+    const link = () => document.querySelector("head link[rel~='stylesheet']");
+    const place = (at) => {
+      if (sheet.isConnected) return;
+      if (at) at.after(sheet);
+      else (document.head || document.documentElement).appendChild(sheet);
+    };
+    if (link()) return place(link());
+    const watch = new MutationObserver(() => {
+      const at = link();
+      if (!at) return;
+      watch.disconnect();
+      place(at);
+    });
+    watch.observe(document.documentElement, { childList: true, subtree: true });
+    document.addEventListener('DOMContentLoaded', () => {
+      watch.disconnect();
+      place(link());
+    }, { once: true });
+  };
   try {
     const rules = [];
+    /** The stand-ins for upstream's look, placed after upstream's CSS (`placeCosmetic`). */
+    const cosmetic = [];
     // With SLIDES on, the glide layers keep their own will-change, so they slide as before.
     if (!LAYERS)
       rules.push(
@@ -271,8 +313,6 @@ enum BridgeScript {
      * name of their own, so they're found by their mask's class.
      */
     const mix = (p) => 'color-mix(in srgb,var(--background) ' + p + '%,transparent)';
-    const shade = (dir, mid) =>
-      '{background:linear-gradient(to ' + dir + ',var(--background),' + mid + ',transparent)!important}';
     const SIDE = "[data-ui='hero-shade'][data-name='side']";
     const TRAILER_SIDE = "[class*='[mask-image:linear-gradient(to_right,black,rgb(0_0_0/0.6)_30%']";
     const TRAILER_BOTTOM = "[class*='[mask-image:linear-gradient(to_top,black,rgb(0_0_0/0.6)_30%']";
@@ -291,39 +331,46 @@ enum BridgeScript {
     const SOLID = "html:not([data-art-wash]) ";
     /*
      * The gradients and edges drawn in the masks' place only stand in for upstream's look, so custom
-     * CSS restyling the same shades or edges wins over them: inside `:where()` they weigh nothing,
-     * and a theme's own `!important` rule on them (a vignette on the art's `::after`, its own shade
-     * gradient) is drawn instead. They keep `!important` themselves, so upstream's own classes, which
-     * have none, still give way to them. Taking the masks off stays as it was: that's what saves the
-     * memory (`NO_MASK`).
+     * CSS restyling the same shades or edges wins over them, with or without `!important` (a vignette
+     * on the art's `::after`, its own shade gradient): they're in the sheet after upstream's
+     * (`placeCosmetic`), at one attribute's weight for the shades and none for the edges. Taking the
+     * masks off stays here, `!important`, as that's what saves the memory (`NO_MASK`).
      */
     const zero = (selector) => ':where(' + selector + ')';
-    // Upstream draws nothing on these `::after`s, so the edges need no `!important`: any theme rule on
+    // Upstream draws nothing on these `::after`s, so the edges need no weight at all: any theme rule on
     // them wins.
     const edge = (dir, size) =>
       "{content:'';position:absolute;pointer-events:none;" + size +
       ';background:linear-gradient(to ' + dir + ',var(--background),transparent)}';
-    const solidFades = [
+    // The gradients, with no `!important`: their sheet comes after upstream's (`placeCosmetic`), so at
+    // one attribute's weight they beat upstream's own class (`bg-[--background]`) and lose to a theme's
+    // plain rule, which comes later still, as upstream's CSS reference assumes.
+    const plain = (dir, mid) =>
+      '{background:linear-gradient(to ' + dir + ',var(--background),' + mid + ',transparent)}';
+    const ONE_SIDE = ":where([data-name='side'])[data-ui='hero-shade']";
+    rules.push(
       [SIDE, TRAILER_SIDE, TRAILER_BOTTOM, TRAILER_TOP,
         "[data-ui='hero-shade'][data-name='bottom']", "[data-ui='item-backdrop-shade'][data-name='bottom']"]
         .join(',') + NO_MASK,
-      zero("[data-ui='item-backdrop-shade'][data-name='bottom']") + shade('top', mix(70)),
-      zero(SIDE) + shade('right', mix(70) + ' 35%'),
-      zero("html[dir='rtl'] " + SIDE) + shade('left', mix(70) + ' 35%'),
-      zero("[data-ui='hero-shade'][data-name='bottom']") + shade('top', mix(60)),
-      zero(TRAILER_SIDE) + shade('right', mix(60) + ' 30%'),
-      zero("html[dir='rtl'] " + TRAILER_SIDE) + shade('left', mix(60) + ' 30%'),
-      zero(TRAILER_BOTTOM) + shade('top', mix(60) + ' 30%'),
-      zero(TRAILER_TOP) + '{background:linear-gradient(to bottom,' + mix(70) + ',transparent)!important}',
       [SOLID + "[data-ui='item-backdrop']", SOLID + "[data-ui='hero-art']", SOLID + "[data-ui='backdrop-frame']"]
-        .join(',') + NO_MASK,
+        .join(',') + NO_MASK
+    );
+    // RTL after LTR, at the same weight, so it wins.
+    cosmetic.push(
+      ":where([data-name='bottom'])[data-ui='item-backdrop-shade']" + plain('top', mix(70)),
+      ONE_SIDE + plain('right', mix(70) + ' 35%'),
+      ":where(html[dir='rtl'] [data-name='side'])[data-ui='hero-shade']" + plain('left', mix(70) + ' 35%'),
+      ":where([data-name='bottom'])[data-ui='hero-shade']" + plain('top', mix(60)),
+      TRAILER_SIDE + plain('right', mix(60) + ' 30%'),
+      ":where(html[dir='rtl'])" + TRAILER_SIDE + plain('left', mix(60) + ' 30%'),
+      TRAILER_BOTTOM + plain('top', mix(60) + ' 30%'),
+      TRAILER_TOP + '{background:linear-gradient(to bottom,' + mix(70) + ',transparent)}',
       [zero(SOLID + "[data-ui='item-backdrop']") + '::after', zero(SOLID + "[data-ui='hero-art']") + '::after'].join(',') +
         edge('top', 'left:0;right:0;bottom:0;height:2px'),
       zero(SOLID + "[data-ui='backdrop-frame']") + '::after' + edge('right', 'top:0;bottom:0;left:0;width:12rem'),
       zero("html[dir='rtl']:not([data-art-wash]) [data-ui='backdrop-frame']") + '::after' +
-        edge('left', 'top:0;bottom:0;right:0;left:auto;width:12rem'),
-    ];
-    rules.push(...solidFades);
+        edge('left', 'top:0;bottom:0;right:0;left:auto;width:12rem')
+    );
     /*
      * The app draws the backdrop shown at 4K beneath the page (patches/web/0048, BackdropStage.swift),
      * through a hole in the page's background, once the page has held still. Its own copy is hidden
@@ -340,12 +387,14 @@ enum BridgeScript {
      * root's rule is upstream's for an on-screen keyboard, outweighed here.
      */
     rules.push(
-      "html[data-app-wash] [data-ui='page-background']{background-color:transparent!important}",
-      'html.see-through[data-app-wash][data-app-wash][data-app-wash]:not(.playing){background-color:transparent!important}',
-      // The page's colour, drawn by the app beneath everything whether or not the wash is on
+      // The page's colour is drawn by the app beneath everything whether or not the wash is on
       // (patches/web/0058, `tvos-page-color`), so the app's art shows through the page with no hole
-      // cut for it, and follows the page's scroll there frame by frame.
-      "html[data-app-color] [data-ui='page-background']{background-color:transparent!important}",
+      // cut for it, and follows the page's scroll there frame by frame. The background is cleared
+      // only while it's shown over the app's (`PAGE_CLEARED`): hidden, it keeps its colour, which a
+      // theme may set on it rather than in `--background`, for the page and the keyboard to read.
+      PAGE_CLEARED.split(',').map((html) => 'html' + html + " [data-ui='page-background']").join(',') +
+        '{background-color:transparent!important}',
+      'html.see-through[data-app-wash][data-app-wash][data-app-wash]:not(.playing){background-color:transparent!important}',
       'html.see-through[data-app-color][data-app-color][data-app-color]:not(.playing){background-color:transparent!important}',
       // The page's body too, which upstream leaves clear: custom CSS that paints it (a theme's colour
       // or gradient behind everything) covered the app's backdrop, wash and colour beneath the whole
@@ -359,8 +408,8 @@ enum BridgeScript {
       // with scripts/inspect-memory.py layers, the background's 31.6 MB went, and with it the 45 to
       // 60 MB layer the page's content took for overlapping it (125 MB of layers at rest down to 49,
       // 236 MB at the peak down to 150). While a trailer plays it's shown as before, so the case the
-      // sidebar was drawn out of place in is as it was. The keyboard reads the page's colour off a
-      // probe inside it, which a hidden box still gives.
+      // sidebar was drawn out of place in is as it was. The page and the keyboard read its colour
+      // off it, which a hidden box still gives.
       "html[data-app-color]:not([data-video-hole]) [data-ui='page-background']{display:none!important}"
     );
     // The rotating hero's art and the one following the card in focus (whole window or corner), and a title page's.
@@ -374,8 +423,12 @@ enum BridgeScript {
       // have faded is at its end at once, unseen. Animations stay: they don't outrank this, and
       // taken off and given back, the newest picture's fade in would start again at each scroll.
       [APP_BACKDROP + "[data-ui='hero-art'] img", APP_BACKDROP + "[data-ui='hero-corner'] img",
-        APP_BACKDROP + "[data-ui='item-backdrop-image']"].join(',') +
+        APP_BACKDROP + "[data-ui='item-backdrop-image']:not([data-app-stand-in])"].join(',') +
         '{visibility:hidden!important;opacity:0!important;transition:none!important}',
+      // The empty box in the picture's place while the app draws it (patches/web/0140, `ArtStandIn`)
+      // stays as custom CSS has it, as the app follows that; it draws nothing, so a theme's mask on
+      // it would only cost a surface.
+      '[data-app-stand-in]' + NO_MASK,
       // Not with "Background from artwork" on, where the masks fade the art into the wash: given
       // back as the page took over from the app's art, WebKit drew the copy before its masks, so
       // for a moment after each move the art showed with hard bottom and start edges. They stay,
@@ -410,6 +463,7 @@ enum BridgeScript {
       style.textContent = rules.join('\n');
       (document.head || document.documentElement).appendChild(style);
     }
+    if (cosmetic.length) placeCosmetic(cosmetic.join('\n'));
   } catch {}
   // When the last slide that is still running ends, so the artwork sweep below can wait for it.
   let slidingUntil = 0;
@@ -1611,20 +1665,48 @@ enum BridgeScript {
    * the theme's colour, and with "Background from artwork" on, the artwork wash the page shows
    * (upstream's components/shell/art-wash.tsx), a 320x180 canvas stretched over the screen.
    */
+  let keyboardPixel = null;
   const keyboardLook = () => {
     const look = {};
     try {
       const page = document.querySelector("[data-ui='page-background']");
-      // Read off a probe in the page's colour: the background itself is clear over the app's wash.
+      // As the page's colour is read for the app (patches/web/0048, `useAppPageColor`): the
+      // background's own, which a theme may set, unless this script has cleared it (a trailer's hole,
+      // or the app's wash with no colour of the app's beneath), and then off a probe in it.
       let colour = '';
       if (page) {
-        const probe = document.createElement('div');
-        probe.style.cssText = 'position:absolute;width:0;height:0;background:var(--background)';
-        page.appendChild(probe);
-        colour = getComputedStyle(probe).backgroundColor;
-        probe.remove();
+        const probed = () => {
+          const probe = document.createElement('div');
+          probe.style.cssText = 'position:absolute;width:0;height:0;background:var(--background)';
+          page.appendChild(probe);
+          const css = getComputedStyle(probe).backgroundColor;
+          probe.remove();
+          return css;
+        };
+        const cleared = document.documentElement.matches(PAGE_CLEARED);
+        colour = cleared ? probed() : getComputedStyle(page).backgroundColor;
+        // A background with no colour of its own (a theme's gradient or picture) gives `--background`.
+        if (!cleared && /^(transparent|rgba\(.*,\s*0\))$/.test(colour)) colour = probed();
       }
-      if (colour) look.background = colour;
+      // Through a pixel of a canvas, as WebKit gives `oklch()`, `lab()`, `color()` and `color-mix()`
+      // in their own form, and the keyboard reads `rgb()`; over black, as the app has nothing beneath.
+      if (colour) {
+        if (!keyboardPixel) {
+          const canvas = document.createElement('canvas');
+          canvas.width = 1;
+          canvas.height = 1;
+          keyboardPixel = canvas.getContext('2d', { willReadFrequently: true });
+        }
+        if (keyboardPixel) {
+          keyboardPixel.clearRect(0, 0, 1, 1);
+          keyboardPixel.fillStyle = 'transparent';
+          keyboardPixel.fillStyle = colour;
+          keyboardPixel.fillRect(0, 0, 1, 1);
+          const [r, g, b, a] = keyboardPixel.getImageData(0, 0, 1, 1).data;
+          const over = (c) => Math.round((c * a) / 255);
+          look.background = 'rgb(' + over(r) + ', ' + over(g) + ', ' + over(b) + ')';
+        }
+      }
       // Over the app's own wash, the app adds it to the keyboard itself.
       if (document.documentElement.hasAttribute('data-art-wash') &&
           !document.documentElement.hasAttribute('data-app-wash')) {

@@ -1,8 +1,83 @@
+diff --git a/packages/web/src/app/item/_components/backdrop.tsx b/packages/web/src/app/item/_components/backdrop.tsx
+index cef692403..84cda6d64 100644
+--- a/packages/web/src/app/item/_components/backdrop.tsx
++++ b/packages/web/src/app/item/_components/backdrop.tsx
+@@ -5,7 +5,7 @@ import { useTrailersOn } from '@/features/trailers/preview';
+ import { CachedImage } from '@/components/cached-image';
+ import { DrawnWash } from '@/components/drawn-wash';
+ import { currentHost } from '@/lib/hosts';
+-import { useAppBackdrop } from '@/lib/hosts/shell/app-backdrop';
++import { ArtStandIn, useAppBackdrop } from '@/lib/hosts/shell/app-backdrop';
+ import { appleTv } from '@/lib/hosts/shell/bridge';
+ import { usePageShown } from '@/lib/page-shown';
+ 
+@@ -75,7 +75,10 @@ export function Backdrop({
+       key,
+       count: (f.key === key ? f.count : 0) + 1,
+     }));
+-  const image = !copy && !wash ? null : src && wash && currentHost().tv ? (
++  // While the app draws it, an empty box in its place, for custom CSS on it (`ArtStandIn`).
++  const image = !copy && !wash ? (
++    src && <ArtStandIn ui="item-backdrop-image" />
++  ) : src && wash && currentHost().tv ? (
+     // A CSS blur is drawn again on each frame the page scrolls, which a TV can't keep up with.
+     <DrawnWash
+       key={src}
+diff --git a/packages/web/src/components/media/hero.tsx b/packages/web/src/components/media/hero.tsx
+index 0802ddcb0..30440d14f 100644
+--- a/packages/web/src/components/media/hero.tsx
++++ b/packages/web/src/components/media/hero.tsx
+@@ -13,6 +13,7 @@ import { settings, useSetting } from '@/lib/settings';
+ import { currentHost } from '@/lib/hosts';
+ import { appleTv } from '@/lib/hosts/shell/bridge';
+ import {
++  ArtStandIn,
+   CORNER_FADE,
+   useAppBackdrop,
+ } from '@/lib/hosts/shell/app-backdrop';
+@@ -872,8 +873,10 @@ export function Hero({
+               className={cn(slideClass(role), role && 'z-[1]')}
+             >
+               <BackdropFrame className="max-w-[calc(26rem*2.6)] sm:max-w-[calc(30rem*2.6)] lg:max-w-[calc(var(--hero-height)*2.6)]">
+-                {copy && (
++                {copy ? (
+                   <Backdrops current={backdropSrc(client, item)} fade={!role} />
++                ) : (
++                  <ArtStandIn ui="hero-backdrop" />
+                 )}
+               </BackdropFrame>
+             </div>
+@@ -1000,7 +1003,11 @@ function FollowBackdrop({
+           )}
+         >
+           <div className="absolute inset-0 [mask-image:linear-gradient(to_bottom,black_45%,rgb(0_0_0/0.4)_75%,transparent)]">
+-            {copy && <Backdrops current={src} />}
++            {copy ? (
++              <Backdrops current={src} />
++            ) : (
++              <ArtStandIn ui="hero-backdrop" />
++            )}
+           </div>
+         </div>
+       </>
+@@ -1013,7 +1020,11 @@ function FollowBackdrop({
+       {box}
+       <div ref={art} data-ui="hero-art" className="absolute inset-0">
+         <BackdropFrame className={cn('max-w-[calc(100vh*2.6)]', fade)}>
+-          {copy && <Backdrops current={src} />}
++          {copy ? (
++            <Backdrops current={src} />
++          ) : (
++            <ArtStandIn ui="hero-backdrop" />
++          )}
+         </BackdropFrame>
+       </div>
+       <Shade />
 diff --git a/packages/web/src/lib/hosts/shell/app-backdrop.ts b/packages/web/src/lib/hosts/shell/app-backdrop.ts
-index 63e47358a..d351336ce 100644
+index d4f41f0b4..9a76aeba0 100644
 --- a/packages/web/src/lib/hosts/shell/app-backdrop.ts
 +++ b/packages/web/src/lib/hosts/shell/app-backdrop.ts
-@@ -95,6 +95,70 @@ const frameFadeOf = (target: HTMLElement) =>
+@@ -95,6 +95,102 @@ const frameFadeOf = (target: HTMLElement) =>
        (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16)
      : 0;
  
@@ -44,28 +119,60 @@ index 63e47358a..d351336ce 100644
 +
 +const rounded = (c: Corners) => c.tl > 0 || c.tr > 0 || c.br > 0 || c.bl > 0;
 +
++/** On the empty box in the picture's place while the app draws it (`ArtStandIn`). */
++const STAND_IN = 'data-app-stand-in';
++
++/**
++ * In the picture's place while the app draws it, as the page loads none of its own: an empty box with
++ * the picture's `data-ui` and layout, so custom CSS written for the picture (`hero-backdrop`,
++ * `item-backdrop-image`) has something to style, which the app follows (`lookOf`). BridgeScript
++ * leaves it shown, as it draws nothing (AIOStreamsTVOS).
++ */
++export function ArtStandIn({ ui }: { ui: string }) {
++  const props = {
++    'aria-hidden': true,
++    'data-ui': ui,
++    [STAND_IN]: '',
++    // eslint-disable-next-line lingui/no-unlocalized-strings -- CSS classes
++    className: 'absolute inset-0 h-full w-full object-cover object-top',
++  };
++  return React.createElement('div', props);
++}
++
++/**
++ * An animation the read waits out: the page's own fades of these boxes (a slide coming round, the art
++ * giving way to a trailer), which end. One that never does, as a theme's slow zoom or pulse, would
++ * keep it waiting for good, so it's read through those.
++ */
++const settling = (animation: Animation) =>
++  animation.playState === 'running' &&
++  animation.effect?.getTiming().iterations !== Infinity;
++
 +/**
 + * How custom CSS shows the art, for the app's to follow, as the page draws no copy of its own
-+ * (AIOStreamsTVOS): its frame and each box up to the art's own hidden (`display`, `visibility`) or
-+ * faded (`opacity`, multiplied), and the corners the art's box rounds, else its frame. Null while
-+ * any of them animates, as the page's own fades of these boxes do (a slide coming round, the art
-+ * giving way to a trailer), which the app makes itself: it's read once they've settled. Without
-+ * custom CSS the art shows whole with square corners, as before.
++ * (AIOStreamsTVOS): the picture's stand-in (`ArtStandIn`), its frame and each box up to the art's own
++ * hidden (`display`, `visibility`) or faded (`opacity`, multiplied), and the corners the picture
++ * rounds, else the art's box, else its frame. Null while any of them animates to an end (`settling`),
++ * which the app makes itself: it's read once they've settled. Without custom CSS the art shows whole
++ * with square corners, as before.
 + */
 +function lookOf(target: HTMLElement, art: HTMLElement): Look | null {
++  const picture = target.querySelector<HTMLElement>(`[${STAND_IN}]`);
 +  let opacity = 1;
 +  for (
-+    let el: HTMLElement | null = target;
++    let el: HTMLElement | null = picture ?? target;
 +    el;
 +    el = el === art ? null : el.parentElement
 +  ) {
-+    if (el.getAnimations().length) return null;
++    if (el.getAnimations().some(settling)) return null;
 +    const style = getComputedStyle(el);
 +    if (style.display === 'none' || style.visibility === 'hidden') opacity = 0;
 +    else opacity *= Number(style.opacity) || 0;
 +  }
-+  const own = cornersOf(art);
-+  return { opacity, corners: rounded(own) ? own : cornersOf(target) };
++  const own = picture && cornersOf(picture);
++  if (own && rounded(own)) return { opacity, corners: own };
++  const box = cornersOf(art);
++  return { opacity, corners: rounded(box) ? box : cornersOf(target) };
 +}
 +
 +const sameLook = (a: Look, b: Look) => JSON.stringify(a) === JSON.stringify(b);
@@ -73,7 +180,7 @@ index 63e47358a..d351336ce 100644
  /**
   * On an Apple TV, has the app draw `src` where `art`'s `frame` lies, within
   * `art`, while `on`. Its edges fade out over `fade`, or with the artwork
-@@ -163,6 +227,8 @@ export function useAppBackdrop(
+@@ -163,6 +259,8 @@ export function useAppBackdrop(
      /** Counted among the backdrops the app draws, which hides the page's copies. */
      let holding = false;
      let frame = 0;
@@ -82,7 +189,7 @@ index 63e47358a..d351336ce 100644
      const hold = (on: boolean) => {
        if (on === holding) return;
        holding = on;
-@@ -212,6 +278,10 @@ export function useAppBackdrop(
+@@ -212,6 +310,10 @@ export function useAppBackdrop(
        asked = next;
        const scale = window.visualViewport?.scale || 1;
        const fade = edgesNow();
@@ -93,7 +200,7 @@ index 63e47358a..d351336ce 100644
        send({
          src: next,
          frame: scaled(at.box, scale),
-@@ -220,6 +290,14 @@ export function useAppBackdrop(
+@@ -220,6 +322,14 @@ export function useAppBackdrop(
          // Where the page was scrolled to as it measured, which the app follows the scroll from.
          scrollY: (document.scrollingElement?.scrollTop ?? 0) * scale,
          quick: !drawn,
@@ -108,7 +215,7 @@ index 63e47358a..d351336ce 100644
          // No copy of the page's shows over it: the app fades it in from nothing itself.
          noCopy: true,
          ...(fade && {
-@@ -285,6 +363,16 @@ export function useAppBackdrop(
+@@ -285,6 +395,16 @@ export function useAppBackdrop(
        passive: true,
      });
      addEventListener('resize', later);
@@ -125,7 +232,7 @@ index 63e47358a..d351336ce 100644
      // The second frame's callback runs once the first, with the page and its shades, is drawn.
      firstFrame = requestAnimationFrame(() => {
        firstFrame = requestAnimationFrame(() => {
-@@ -302,6 +390,7 @@ export function useAppBackdrop(
+@@ -302,6 +422,7 @@ export function useAppBackdrop(
        washes.disconnect();
        document.removeEventListener('scroll', scrolled, { capture: true });
        removeEventListener('resize', later);
@@ -133,3 +240,19 @@ index 63e47358a..d351336ce 100644
        unsubscribe();
        hold(false);
        // Already put away where the layout effect's cleanup ran first, as it does.
+diff --git a/packages/web/src/lib/page-open.ts b/packages/web/src/lib/page-open.ts
+index ee4216f43..042d0e3a2 100644
+--- a/packages/web/src/lib/page-open.ts
++++ b/packages/web/src/lib/page-open.ts
+@@ -43,7 +43,10 @@ const opened = (before: Element | null, title: boolean) =>
+     // Not by frame: none are drawn until the update finishes.
+     const check = () => {
+       const page = document.querySelector('main [data-page]:not([inert])');
+-      const art = onPage("[data-ui='item-backdrop-image']");
++      // Not the empty box in its place while the Apple TV app draws it, which shows from the start.
++      const art = onPage(
++        "[data-ui='item-backdrop-image']:not([data-app-stand-in])"
++      );
+       const shown =
+         page !== before &&
+         (!title || (art && getComputedStyle(art).opacity !== '0'));
