@@ -271,7 +271,7 @@ enum PlayerProtocol {
     /// The peaks the page's HDR10 tone mapping offers (`HDR_TONE_MAPS` in patches/web/0072).
     private static let hdrToneMapPeaks: Set<Double> = [200, 300, 400, 600, 800, 1000, 1500, 2000]
     /// The minutes the page's Live TV rewind offers (`LIVE_REWIND_MINUTES` in patches/web/0127).
-    private static let liveRewindChoices: Set<Double> = [0, 15, 30, 60]
+    private static let liveRewindChoices: Set<Double> = [0, 15, 30, 60, 120]
     private static let headerNameCharacters = CharacterSet(
         charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&'*+-.^_`|~"
     )

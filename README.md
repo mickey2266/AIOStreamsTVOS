@@ -642,9 +642,9 @@ Back behaviour and the bundled-player path. It also means:
 - A live channel can be rewound and fast forwarded as soon as it plays: the seek bar over its rewind
   window shows once there is a second of it, where it waited for 15 s before. How far back it reaches
   is Settings → Player → Live TV → **Rewind**, kept on this Apple TV only: Off, 15 minutes, 30 minutes
-  (the default) or 1 hour, from when the channel was tuned to. The history is kept on disk, bounded by
+  (the default), 1 hour or 2 hours, from when the channel was tuned to. The history is kept on disk, bounded by
   the free space alone (a quarter of it at most, the engine's rule): the 2 GiB the engine would also cap
-  it at is lifted, as an hour of an HD channel passes it, so a channel with a high bitrate or a fuller
+  it at is lifted, as an hour of an HD channel passes it (two hours, about 7 GB at 8 Mbit/s), so a channel with a high bitrate or a fuller
   Apple TV keeps less than it asks for, and the seek bar shows what it holds. Off keeps none and shows
   no seek bar, even for a channel whose playlist AVPlayer reads with a window of its own. A change takes
   effect from the next channel tuned to (`AetherPlayer.options`,
