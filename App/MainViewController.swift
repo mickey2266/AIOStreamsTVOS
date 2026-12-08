@@ -227,7 +227,9 @@ final class MainViewController: UIViewController, RemoteReceiver {
             device: Identity.device,
             deviceId: Identity.deviceId,
             hours24: Identity.hours24,
-            storage: storage.json
+            storage: storage.json,
+            // The page loading now is the one whose storage writes count, from here on.
+            load: storage.begin()
         ))
         var ours = url.flatMap { $0.scheme?.lowercased() == WebApp.scheme ? $0 : nil }
         // In safe mode a page loaded again where it was keeps custom CSS off too, `?safe` added if its

@@ -21,13 +21,27 @@ final class WebStorage {
     private static let maxValueBytes = 200_000
 
     private var items: [String: [String: String]] = [:]
+    /// Each entry's bytes (`bytes`), and their sum, kept as entries change: measured afresh on every
+    /// write, each scanning the whole copy, a start's catch-up scanned tens of megabytes on the main
+    /// thread.
+    private var costs: [String: [String: Int]] = [:]
+    private var size = 0
+
+    /**
+     * The page load whose writes count (`begin`), which the bridge sends with each: nil while the app's
+     * data is reset, until the next page loads. The old page runs on through a reset, and its writes
+     * meanwhile went back into the cleared copy, to be put back into the new page as it started.
+     */
+    private var load: String?
 
     init() {
         for old in Self.oldKeys { UserDefaults.standard.removeObject(forKey: old) }
         let saved = UserDefaults.standard.dictionary(forKey: Self.key) ?? [:]
         for (origin, value) in saved {
             guard let entries = value as? [String: Any] else { continue }
-            items[origin] = entries.compactMapValues { $0 as? String }
+            for (key, text) in entries {
+                if let text = text as? String { put(text, at: key, in: origin) }
+            }
         }
         // A copy saved by a build that counted characters can be past the budget in bytes: its CSS
         // items' copies, which the page fetches again, go first, the longest first.
@@ -56,10 +70,34 @@ final class WebStorage {
         bytes(key) + bytes(value)
     }
 
-    private var size: Int {
-        items.values.reduce(0) { total, entries in
-            entries.reduce(total) { $0 + Self.bytes($1.key, $1.value) }
-        }
+    /// Keeps `value` under `key`, its cost with it. Every change to `items` goes through here or `take`.
+    private func put(_ value: String, at key: String, in origin: String) {
+        let cost = Self.bytes(key, value)
+        size += cost - (costs[origin]?[key] ?? 0)
+        items[origin, default: [:]][key] = value
+        costs[origin, default: [:]][key] = cost
+    }
+
+    /// Takes `key` out. Whether it was there.
+    @discardableResult
+    private func take(_ key: String, from origin: String) -> Bool {
+        guard items[origin]?.removeValue(forKey: key) != nil else { return false }
+        size -= costs[origin]?.removeValue(forKey: key) ?? 0
+        return true
+    }
+
+    /// Takes everything of `origin` out.
+    private func takeAll(_ origin: String) {
+        size -= costs[origin]?.values.reduce(0, +) ?? 0
+        items[origin] = [:]
+        costs[origin] = [:]
+    }
+
+    /// A new page load, whose writes count from now on; the bridge script sends its id with each.
+    func begin() -> String {
+        let id = UUID().uuidString
+        load = id
+        return id
     }
 
     /// The page's copies of custom CSS items (upstream's lib/css-items), each under its text's hash.
@@ -80,9 +118,9 @@ final class WebStorage {
         var room = Self.maxBytes - size
         guard room < needed else { return false }
         var copies: [(origin: String, key: String, bytes: Int)] = []
-        for (origin, entries) in items {
-            for (key, text) in entries where Self.isCss(key) {
-                copies.append((origin: origin, key: key, bytes: Self.bytes(key, text)))
+        for (origin, entries) in costs {
+            for (key, cost) in entries where Self.isCss(key) {
+                copies.append((origin: origin, key: key, bytes: cost))
             }
         }
         let freeable = copies.reduce(0) { $0 + $1.bytes }
@@ -90,7 +128,7 @@ final class WebStorage {
         guard needed == 0 || room + freeable >= needed else { return false }
         var removed = false
         for copy in copies.sorted(by: { $0.bytes > $1.bytes }) where room < max(needed, 0) || room < 0 {
-            items[copy.origin]?.removeValue(forKey: copy.key)
+            take(copy.key, from: copy.origin)
             room += copy.bytes
             removed = true
         }
@@ -107,8 +145,10 @@ final class WebStorage {
      */
     func apply(_ message: Message) {
         guard let origin = message.text("origin"), !origin.isEmpty else { return }
+        // Only the page loaded last: none through a reset, and not the page it replaced.
+        guard let load, message.text("load") == load else { return }
         if message.flag("clear") == true {
-            items[origin] = [:]
+            takeAll(origin)
             scheduleSave()
             return
         }
@@ -118,8 +158,7 @@ final class WebStorage {
         }
         guard let key = message.text("key") else { return }
         guard let value = message.text("value") else {
-            items[origin]?.removeValue(forKey: key)
-            scheduleSave()
+            if take(key, from: origin) { scheduleSave() }
             return
         }
         if store(value, at: key, in: origin) { scheduleSave() }
@@ -139,16 +178,16 @@ final class WebStorage {
             // Too long to keep: any other value keeps the one it had.
             return false
         }
-        let old = items[origin]?[key].map { Self.bytes(key, $0) } ?? 0
+        let old = costs[origin]?[key] ?? 0
         var changed = false
         if !css, Self.maxBytes - (size - old) < needed {
             changed = freeCss(toFit: needed - old)
         }
         if Self.maxBytes - (size - old) >= needed {
-            items[origin, default: [:]][key] = value
+            put(value, at: key, in: origin)
             return true
         }
-        if css, items[origin]?.removeValue(forKey: key) != nil { return true }
+        if css, take(key, from: origin) { return true }
         return changed
     }
 
@@ -164,13 +203,15 @@ final class WebStorage {
         let before = items[origin] ?? [:]
         // Kept as the page has them; what differs is taken out to go back in below, the page's or, with no
         // room for that, what was there.
-        items[origin] = before.filter { snapshot[$0.key] == nil || snapshot[$0.key] == $0.value }
+        for (key, value) in before where snapshot[key] != nil && snapshot[key] != value {
+            take(key, from: origin)
+        }
         let others = snapshot.filter { !Self.isCss($0.key) && before[$0.key] != $0.value }
         let css = snapshot.filter { Self.isCss($0.key) && before[$0.key] != $0.value }
         for (key, value) in others.sorted(by: { Self.bytes($0.key, $0.value) < Self.bytes($1.key, $1.value) }) {
             if !store(value, at: key, in: origin), let had = before[key] {
                 // No room for the page's: the copy keeps what it had, if that fits.
-                if Self.maxBytes - size >= Self.bytes(key, had) { items[origin, default: [:]][key] = had }
+                if Self.maxBytes - size >= Self.bytes(key, had) { put(had, at: key, in: origin) }
             }
         }
         for (key, value) in css.sorted(by: { Self.bytes($0.key, $0.value) < Self.bytes($1.key, $1.value) }) {
@@ -195,10 +236,14 @@ final class WebStorage {
         UserDefaults.standard.set(items, forKey: Self.key)
     }
 
+    /// The app's data reset: nothing the page writes counts until the next page loads (`begin`).
     func clear() {
         pendingSave?.cancel()
         pendingSave = nil
+        load = nil
         items.removeAll()
+        costs.removeAll()
+        size = 0
         UserDefaults.standard.removeObject(forKey: Self.key)
     }
 }

@@ -11,13 +11,16 @@ import Foundation
  * App to page: `__aioReceive(message)`. The remote: `__aioTV.down/up/type`.
  */
 enum BridgeScript {
-    /// `storage` is the app's copy of localStorage by origin, as JSON.
-    static func make(version: String, device: String, deviceId: String, hours24: Bool, storage: String) -> String {
+    /// `storage` is the app's copy of localStorage by origin, as JSON; `load` the page load whose
+    /// storage writes it takes (WebStorage's `begin`), sent with each.
+    static func make(version: String, device: String, deviceId: String, hours24: Bool, storage: String,
+                     load: String) -> String {
         template
             .replacingOccurrences(of: "__VERSION__", with: literal(version))
             .replacingOccurrences(of: "__DEVICE__", with: literal(device))
             .replacingOccurrences(of: "__DEVICE_ID__", with: literal(deviceId))
             .replacingOccurrences(of: "__HOURS24__", with: hours24 ? "true" : "false")
+            .replacingOccurrences(of: "__STORAGE_LOAD__", with: literal(load))
             .replacingOccurrences(of: "__STORAGE__", with: storage)
     }
 
@@ -1056,18 +1059,21 @@ enum BridgeScript {
       }
     };
     const origin = location.origin;
+    // This load's id, without which the app takes none of these: through a reset of the app's data, the
+    // page it replaces still writes until the new one loads.
+    const load = __STORAGE_LOAD__;
     proto.setItem = function (key, value) {
       setItem.call(this, key, value);
       if (local(this))
-        send({ type: 'tvos-storage', origin, key: String(key), value: String(value) });
+        send({ type: 'tvos-storage', origin, load, key: String(key), value: String(value) });
     };
     proto.removeItem = function (key) {
       removeItem.call(this, key);
-      if (local(this)) send({ type: 'tvos-storage', origin, key: String(key), value: null });
+      if (local(this)) send({ type: 'tvos-storage', origin, load, key: String(key), value: null });
     };
     proto.clear = function () {
       clear.call(this);
-      if (local(this)) send({ type: 'tvos-storage', origin, clear: true });
+      if (local(this)) send({ type: 'tvos-storage', origin, load, clear: true });
     };
     // Once the page has started, all it holds, which brings the app's copy up to it (WebStorage's
     // `snapshot`): a value the copy had no room for as it was written, or pushed out for another, gets
@@ -1081,7 +1087,7 @@ enum BridgeScript {
           const value = localStorage.getItem(key);
           if (value !== null) all[key] = value;
         }
-        send({ type: 'tvos-storage', origin, snapshot: all });
+        send({ type: 'tvos-storage', origin, load, snapshot: all });
       } catch {}
     };
     addEventListener('load', () => setTimeout(snapshot, 5000), { once: true });
