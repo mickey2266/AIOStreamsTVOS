@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/app/live-tv/_components/guide.tsx b/packages/web/src/app/live-tv/_components/guide.tsx
-index bf0135a..3df924f 100644
+index bf0135a..91803be 100644
 --- a/packages/web/src/app/live-tv/_components/guide.tsx
 +++ b/packages/web/src/app/live-tv/_components/guide.tsx
 @@ -6,7 +6,12 @@ import { useSession } from '@/lib/jellyfin/session';
@@ -33,7 +33,16 @@ index bf0135a..3df924f 100644
    onRange(first: number, last: number): void;
    /** Up from the first row, which the page sends on to what is above. */
    onLeaveUp(): void;
-@@ -413,7 +421,27 @@ export function Guide({
+@@ -393,6 +401,8 @@ export function Guide({
+       role="grid"
+       tabIndex={0}
+       data-focus="own"
++      // A held Select opens the menu, which the keys' layer leaves a grid's own (AIOStreamsTVOS).
++      data-holds
+       aria-label={t`Guide`}
+       aria-rowcount={total}
+       // One surface with the sticky channels and times that hide what scrolls under them.
+@@ -413,7 +423,27 @@ export function Guide({
          const channel = channels[at?.row ?? focus.row];
          if (!channel || !openMenu) return;
          e.preventDefault();
@@ -142,7 +151,7 @@ index 968b58d..01be2cb 100644
          <ContextMenuItem
            data-name="add-to-playlist"
 diff --git a/packages/web/src/features/live-tv/channel-list.tsx b/packages/web/src/features/live-tv/channel-list.tsx
-index 6f68e4e..369c002 100644
+index 6f68e4e..e67ae08 100644
 --- a/packages/web/src/features/live-tv/channel-list.tsx
 +++ b/packages/web/src/features/live-tv/channel-list.tsx
 @@ -6,7 +6,13 @@ import { useSession } from '@/lib/jellyfin/session';
@@ -177,8 +186,23 @@ index 6f68e4e..369c002 100644
    onRange(first: number, last: number): void;
    /** Up from the first row, which goes to what is above where not given. */
    onLeaveUp?: () => void;
-@@ -277,7 +286,21 @@ export function ChannelList({
-           e.clientX || e.clientY || !box
+@@ -247,6 +256,8 @@ export function ChannelList({
+       role="listbox"
+       tabIndex={0}
+       data-focus="own"
++      // A held Select opens the menu, which the keys' layer leaves a list's own (AIOStreamsTVOS).
++      data-holds
+       aria-label={t`Channels`}
+       aria-activedescendant={
+         channels[active] ? `channel-${channels[active].Id}` : undefined
+@@ -273,11 +284,26 @@ export function ChannelList({
+         // A key's menu opens beside the active row.
+         const row = scroller.current?.querySelector(`[data-index="${index}"]`);
+         const box = row?.getBoundingClientRect();
++        // A long press's comes as a click mid-list, so any not on a row opens there (AIOStreamsTVOS).
+         const at =
+-          e.clientX || e.clientY || !box
++          pointed >= 0 || !box
              ? e
              : { clientX: box.left + 24, clientY: box.bottom };
 -        openMenu({ item: channel }, at);
@@ -409,3 +433,21 @@ index da57ac6..b3150ee 100644
    },
  } as const;
  /* eslint-enable lingui/no-unlocalized-strings */
+diff --git a/packages/web/src/lib/input/dispatch.ts b/packages/web/src/lib/input/dispatch.ts
+index 0d842c9..85f511a 100644
+--- a/packages/web/src/lib/input/dispatch.ts
++++ b/packages/web/src/lib/input/dispatch.ts
+@@ -223,8 +223,11 @@ function takesHold(e: KeyboardEvent, input: string): boolean {
+     holding = null;
+   }
+   const target = e.target instanceof Element ? e.target : null;
+-  if (!holdable(input) || isTextField(target) || inKeyedList(target))
+-    return false;
++  // A list the page keeps on screen and moves through with the keys, as Live TV's guide and
++  // channels are, takes a hold as other items do, for their long-press menu; a popup list's keys
++  // stay its own (AIOStreamsTVOS).
++  const keyedList = inKeyedList(target) && !target?.closest('[data-holds]');
++  if (!holdable(input) || isTextField(target) || keyedList) return false;
+   swallow(e);
+   holding = {
+     key: e.key,
