@@ -72,18 +72,90 @@ index bf0135a..91803be 100644
      >
        <div
 diff --git a/packages/web/src/app/live-tv/page.tsx b/packages/web/src/app/live-tv/page.tsx
-index 8ebd08e..8e53e94 100644
+index 8ebd08e..2f7b576 100644
 --- a/packages/web/src/app/live-tv/page.tsx
 +++ b/packages/web/src/app/live-tv/page.tsx
-@@ -580,6 +580,7 @@ export function LiveTvPage({
-                 playingId={playingId}
+@@ -295,8 +295,28 @@ export function LiveTvPage({
+       });
+     else picker.play(channel);
+   };
++  // What plays docked can be a channel's programme played from its start (AIOStreamsTVOS), whose
++  // channel is found among the programmes shown, or from the press that started it.
++  const startedFrom = React.useRef(new Map<string, string>());
++  const playingChannelId = React.useMemo(() => {
++    if (!playingId) return undefined;
++    for (const list of schedules.values()) {
++      const found = list.find((p) => p.Id === playingId);
++      if (found?.ChannelId) return found.ChannelId;
++    }
++    return startedFrom.current.get(playingId) ?? playingId;
++  }, [playingId, schedules]);
++  const airingOn = (channel: BaseItemDto) => {
++    const list = schedules.get(channel.Id!);
++    return (list && airingAt(list, now)) ?? channel.CurrentProgram ?? undefined;
++  };
++  // The channel live, or what it's showing now played from its start (AIOStreamsTVOS).
++  const watching = (channel: BaseItemDto) =>
++    docked &&
++    !!playingId &&
++    (playingId === channel.Id || playingId === airingOn(channel)?.Id);
+   const watch = (channel: BaseItemDto) => {
+-    if (docked && playingId === channel.Id) expandPlayback();
++    if (watching(channel)) expandPlayback();
+     else play(channel);
+   };
+   // Up from the channels lands on the group they are from, which a pill
+@@ -381,6 +401,8 @@ export function LiveTvPage({
+     numbers.type(e.key);
+   };
+   const fromStart = (programme: BaseItemDto) => {
++    if (programme.ChannelId)
++      startedFrom.current.set(programme.Id!, programme.ChannelId);
+     if (canPreview())
+       playDocked({ itemId: programme.Id!, sourceId: '', startMs: 0 });
+     else picker.play(programme);
+@@ -393,8 +415,13 @@ export function LiveTvPage({
+   };
+   // One on now plays its channel, an earlier one from its start where the
+   // channel keeps it, and a later one sets a reminder.
++  // The programme playing goes full screen, as its channel does live (AIOStreamsTVOS).
+   const playFromGuide = (channel: BaseItemDto, programme?: BaseItemDto) => {
+-    if (!programme || (startOf(programme) <= now && now < endOf(programme)))
++    if (docked && programme && playingId === programme.Id) expandPlayback();
++    else if (
++      !programme ||
++      (startOf(programme) <= now && now < endOf(programme))
++    )
+       watch(channel);
+     else if (startOf(programme) > now) remind(programme);
+     else if (caughtUp(programme)) fromStart(programme);
+@@ -547,7 +574,7 @@ export function LiveTvPage({
+               channel={shown}
+               programme={programme}
+               now={now}
+-              playing={docked && playingId === shown.Id}
++              playing={watching(shown)}
+               onWatch={() => watch(shown)}
+               onFromStart={() => programme && fromStart(programme)}
+               reminded={reminders.has(programme?.Id)}
+@@ -577,9 +604,10 @@ export function LiveTvPage({
+                 dayStart={dayStart}
+                 now={now}
+                 placed={focusFrom}
+-                playingId={playingId}
++                playingId={playingChannelId}
                  onFocus={(next) => follow(next.row, next.at)}
                  onPlay={playFromGuide}
 +                onFromStart={fromStart}
                  onRange={onRange}
                  onLeaveUp={leaveGuideUp}
                  reminded={reminded}
-@@ -610,6 +611,7 @@ export function LiveTvPage({
+@@ -606,10 +634,11 @@ export function LiveTvPage({
+         schedules={schedules}
+         now={now}
+         placed={focusFrom}
+-        playingId={playingId}
++        playingId={playingChannelId}
          onActive={follow}
          onLeaveUp={leaveUp}
          onPlay={watch}
@@ -91,6 +163,15 @@ index 8ebd08e..8e53e94 100644
          onRange={onRange}
        />
      )
+@@ -657,7 +686,7 @@ export function LiveTvPage({
+                 channel={shown}
+                 programmes={shownProgrammes}
+                 now={now}
+-                playing={docked && playingId === shown.Id}
++                playing={watching(shown)}
+                 onWatch={() => watch(shown)}
+               />
+             )}
 diff --git a/packages/web/src/components/media/item-menu.tsx b/packages/web/src/components/media/item-menu.tsx
 index 968b58d..01be2cb 100644
 --- a/packages/web/src/components/media/item-menu.tsx
