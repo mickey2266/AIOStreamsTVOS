@@ -1069,6 +1069,22 @@ enum BridgeScript {
       clear.call(this);
       if (local(this)) send({ type: 'tvos-storage', origin, clear: true });
     };
+    // Once the page has started, all it holds, which brings the app's copy up to it (WebStorage's
+    // `snapshot`): a value the copy had no room for as it was written, or pushed out for another, gets
+    // its chance again, rather than waiting for the page to write that key again.
+    const snapshot = () => {
+      try {
+        const all = {};
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (key === null) continue;
+          const value = localStorage.getItem(key);
+          if (value !== null) all[key] = value;
+        }
+        send({ type: 'tvos-storage', origin, snapshot: all });
+      } catch {}
+    };
+    addEventListener('load', () => setTimeout(snapshot, 5000), { once: true });
   } catch {}
 
   /*
