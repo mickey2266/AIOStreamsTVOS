@@ -428,6 +428,7 @@ final class AetherPlayer {
         generation += 1
         let generation = generation
         loadBegan = ProcessInfo.processInfo.systemUptime
+        readBegan = loadBegan
         watchRouteDuringStart()
         audioReadyAt = nil
         loadedAt = nil
@@ -2371,6 +2372,8 @@ final class AetherPlayer {
         case .paused:
             listener?.playerState(["paused": true])
         case .ended:
+            // A catch-up of a programme still on air reads on in its archive rather than ending.
+            if readOnInArchive() { return }
             keepLastVideo(ending: "played to the end")
             ended = true
             holdingForLink = false
@@ -2389,6 +2392,38 @@ final class AetherPlayer {
             break
         }
     }
+
+    /**
+     * A catch-up from an Xtream archive whose read ended short of the programme's length: the panel held
+     * the programme only up to when it was asked for, as it was still on air, and it has recorded more
+     * since. It's asked for again from where it got to, landing on that second (`start`'s `at`), and the
+     * page, which isn't told it ended, plays on, as far behind the channel as before. Only after a read
+     * of `archiveReadOnSeconds` or more: about as much more has been recorded in that time, so a short one
+     * means it has nearly caught the channel up, and it ends as before, where the page goes on to the
+     * live channel (patches/web/0123). Within `archiveEndSeconds` of the programme's length, it ended
+     * where the programme did, and ends too. Needs no clock: the address's start is in the panel's own
+     * time zone, which it doesn't name. Returns whether it read on.
+     */
+    private func readOnInArchive() -> Bool {
+        guard let request = current, !request.live, !request.isTrailer, !engine.isLive, queued == nil,
+              let archive = Timeshift(request.url), let began = readBegan else { return false }
+        let reached = shownSeconds
+        let length = Double(archive.minutes * 60)
+        let readFor = ProcessInfo.processInfo.systemUptime - began
+        guard reached > 0, reached < length - Self.archiveEndSeconds, readFor >= Self.archiveReadOnSeconds
+        else { return false }
+        EngineLogBook.note("[player] catch-up: its archive ended at \(Int(reached)) s of \(Int(length)) s after "
+            + "\(Int(readFor)) s, still being recorded; asked for again from there")
+        start(request, sequential: true, at: reached, reopen: true)
+        return true
+    }
+    /// When this load asked for its video: a catch-up's archive held what had been recorded by then. Not
+    /// `loadBegan`, which the start's timing line clears.
+    private var readBegan: TimeInterval?
+    /// A read shorter than this ends at the channel's edge, near enough to go on to it live.
+    private static let archiveReadOnSeconds: TimeInterval = 120
+    /// An end this near the programme's length is the programme's own.
+    private static let archiveEndSeconds: Double = 90
 
     private func positionChanged(_ seconds: Double) {
         if !ended { noteReached() }
