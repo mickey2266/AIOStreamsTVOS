@@ -68,10 +68,11 @@ final class WebStorage {
             scheduleSave()
             return
         }
-        guard value.count <= Self.maxValue else {
-            // Too long to keep: a CSS item's copy goes, as the page fetches it again; any other value
-            // keeps the one it had.
-            if Self.isCss(key) { entries.removeValue(forKey: key) }
+        // A CSS item's copy may run past `maxValue` where there's room for it, as it's the first to go
+        // when there isn't: a community theme is often longer, and without its copy it waited on the
+        // community site at every launch before it showed.
+        guard value.count <= Self.maxValue || Self.isCss(key) else {
+            // Too long to keep: any other value keeps the one it had.
             items[origin] = entries
             scheduleSave()
             return
