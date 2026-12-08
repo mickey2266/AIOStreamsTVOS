@@ -17,6 +17,11 @@ import QuartzCore
  * Dolby Vision to SDR, and backs off while the playing video is short of data.
  * Asks are rounded to the second, so the scrub row's neighbours and repeats
  * come from what was made before. All on the main thread but the decoding.
+ *
+ * A torrent's or a usenet release's stream, served by the app's engine (`EngineStreams`), gets its
+ * pictures only from what the player already holds (`buffered`): an extractor's reads elsewhere in
+ * the file would have the engine fetch those pieces or articles ahead of the ones playing, so the page
+ * leaves the in-app engine's streams without pictures everywhere else.
  */
 @MainActor
 final class Thumbnails {
@@ -41,6 +46,11 @@ final class Thumbnails {
      * the archive, as a panel allowing one connection may refuse that one or take it from playback.
      */
     private var archive: Timeshift?
+    /**
+     * A stream the app's engine serves: its pictures come only from what the player holds, played and
+     * buffered since the last seek, and from earlier asks kept. Nothing opens it a second time.
+     */
+    private var buffered = false
     /// The newest ask not yet answered, in rounded milliseconds, and the picture showing then.
     private var wanted: (ms: Int64, showing: Int64?)?
     private var working = false
@@ -72,18 +82,19 @@ final class Thumbnails {
             guard URL(string: url) != nil else { return }
             self.url = url
             file += 1
-            archive = engine.isLive ? nil : Timeshift(url)
+            buffered = !engine.isLive && EngineStreams.shared.serves(url)
+            archive = engine.isLive || buffered ? nil : Timeshift(url)
         }
         // A live channel's pictures come from what the engine keeps of its rewind window
         // (`liveScrubThumbnail`), and an archive's from what the player holds or kept from earlier asks
         // (`pump`): a second connection could take the provider's only one from the player. Any other file
         // gets its decoder here, as it's asked for and again after the idle timer closed it (`stayOpen`),
         // which leaves `url` and `file` as they are, so the pictures already made are still the ones asked for.
-        if extractor == nil, archive == nil, !engine.isLive, let address = URL(string: url) {
+        if extractor == nil, archive == nil, !buffered, !engine.isLive, let address = URL(string: url) {
             extractor = engine.makeFrameExtractor(url: address, httpHeaders: headers)
         }
         stayOpen()
-        guard extractor != nil || engine.isLive || archive != nil else { return }
+        guard extractor != nil || engine.isLive || archive != nil || buffered else { return }
         guard let positionMs else {
             if let extractor { Task { await extractor.prewarm() } }
             return
@@ -114,6 +125,7 @@ final class Thumbnails {
         if let extractor { Task { await extractor.shutdown() } }
         extractor = nil
         archive = nil
+        buffered = false
         url = nil
         wanted = nil
         failed = []
@@ -124,12 +136,13 @@ final class Thumbnails {
     }
 
     private func pump() {
-        guard !working, let ask = wanted, extractor != nil || engine.isLive || archive != nil else { return }
+        guard !working, let ask = wanted, extractor != nil || engine.isLive || archive != nil || buffered else { return }
         wanted = nil
         working = true
         let file = file
         let extractor = extractor, engine = engine
         let archive = archive
+        let buffered = buffered
         // The programme's seconds the address now playing starts at, which the engine's own run from.
         let offset = archive != nil ? catchUpOffset() : 0
         let generation = archive != nil ? catchUpGeneration() : 0
@@ -159,6 +172,11 @@ final class Thumbnails {
                 if picture == nil {
                     let minute = min(Int(ask.ms / 60_000), archive.minutes - 1)
                     keep = Int64(minute) * 60_000
+                }
+            } else if buffered {
+                // The engine's stream: only what the player holds, which asks the engine for nothing more.
+                if engine.supportsCacheBackedStills {
+                    picture = await engine.scrubThumbnail(atSeconds: seconds, maxWidth: Self.width)
                 }
             } else {
                 picture = await engine.liveScrubThumbnail(atSessionSeconds: seconds, maxWidth: Self.width)
@@ -209,14 +227,16 @@ final class Thumbnails {
         if engine.isLive { return }
         // A catch-up is the same, but one retry lets its one-minute read reach a position just ahead of the
         // playhead while the scrub row rests there. It never contributes to `hasNone`.
-        if archive != nil {
+        // So is the engine's stream, past what the player holds.
+        if archive != nil || buffered {
             let count = (tries[ask.ms] ?? 0) + 1
             tries[ask.ms] = count
             guard count == 1, wanted == nil else { return }
             retry?.cancel()
             let item = DispatchWorkItem { [weak self] in
                 MainActor.assumeIsolated {
-                    guard let self, self.wanted == nil, self.archive != nil, !self.hasNone else { return }
+                    guard let self, self.wanted == nil, self.archive != nil || self.buffered, !self.hasNone
+                    else { return }
                     self.wanted = ask
                     self.pump()
                 }

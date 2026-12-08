@@ -117,6 +117,12 @@ final class EngineStreams {
         return stoppedWhileAway
     }
 
+    /// Whether `url` is served by the running host: a torrent's or a usenet release's stream.
+    func serves(_ url: String) -> Bool {
+        guard let servedFrom else { return false }
+        return url.hasPrefix(servedFrom + "/")
+    }
+
     /// Whether `url` was served by a host since stopped, so nothing answers at it.
     func isGone(_ url: String) -> Bool {
         guard let stoppedFrom else { return false }
