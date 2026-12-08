@@ -14,8 +14,11 @@ import UIKit
  * moment: each box where it lies, in the page's pixels, on the screen or on the page's document
  * (`scrolls`, the hero's, moved here with the page's scroll), with its `linear-gradient()`s as
  * `tvos-page-art`'s layers are (PageArtStage), and whether the trailer shows (`shown`). They fade in
- * with it and out as it goes over the page's box's own `transition-duration` (`fade`). The page hides
- * its own once they're drawn (BridgeScript, `data-app-shades`). A theme's shade the app can't draw
+ * with it and out as it goes over the page's box's own `transition-duration` (`fade`), or come and go at
+ * once (`fade` 0) where the page hands the backdrop's own shades over to them as this replies that
+ * they show: a title page's (patches/web/0151), whose two sets fading across each other left the text
+ * over a lighter picture for a moment. The page hides its own once they're drawn (BridgeScript,
+ * `data-app-shades`). A theme's shade the app can't draw
  * never comes here: the page keeps drawing its own.
  */
 @MainActor
