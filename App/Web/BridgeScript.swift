@@ -1929,6 +1929,9 @@ enum BridgeScript {
       },
       /** Whether the player's picture-in-picture button shows. */
       pip(offered) {
+        // A bar already open as the button is offered has settled: the button goes in at once.
+        const bar = document.querySelector('[data-ui=player-bottom-bar]');
+        if (offered && bar && !pipBarsSeen.has(bar)) pipBarsSeen.set(bar, -Infinity);
         pipOffered = !!offered;
         watchPip(pipOffered);
         queuePip();
@@ -2006,6 +2009,9 @@ enum BridgeScript {
     pipLabel.style.top = `${button.top - label.height - PIP_LABEL_GAP}px`;
   };
   const hidePipLabel = () => pipLabel?.remove();
+  /** When each bar was first seen, and how long one is on screen before the button goes in (`placePip`). */
+  const pipBarsSeen = new WeakMap();
+  const PIP_BAR_SETTLE_MS = 600;
   const placePip = () => {
     pipQueued = false;
     if (!pipOffered) {
@@ -2014,9 +2020,36 @@ enum BridgeScript {
       return;
     }
     // The bar's last row holds play, the skips and the option buttons.
-    const row = document.querySelector('[data-ui=player-bottom-bar]')?.lastElementChild;
+    const bar = document.querySelector('[data-ui=player-bottom-bar]');
+    const row = bar?.lastElementChild;
     const like = row?.querySelector('[data-ui=player-button]');
     if (!row || !like || pipButton?.parentElement === row) return;
+    /*
+     * Not into a bar that has only just come, nor while it fades: offered already as the bar opens (a
+     * title page's trailer taken full screen with Up, the button offered while it played behind the
+     * page), the button went in on the bar's first frame, as it faded in over the page turning into
+     * the player, and WebKit drew a black dot in its place until the player closed. Offered later,
+     * into a bar on screen, it was drawn.
+     */
+    const now = performance.now();
+    const seen = pipBarsSeen.get(bar) ?? (pipBarsSeen.set(bar, now), now);
+    if (now - seen < PIP_BAR_SETTLE_MS) {
+      pipQueued = true;
+      setTimeout(() => {
+        pipQueued = false;
+        queuePip();
+      }, PIP_BAR_SETTLE_MS - (now - seen));
+      return;
+    }
+    const fading = (bar.getAnimations?.() ?? []).filter((a) => a.playState === 'running');
+    if (fading.length) {
+      pipQueued = true;
+      Promise.all(fading.map((a) => a.finished.catch(() => {}))).then(() => {
+        pipQueued = false;
+        queuePip();
+      });
+      return;
+    }
     if (!pipButton) {
       pipButton = document.createElement('button');
       pipButton.type = 'button';
