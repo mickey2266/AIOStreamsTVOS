@@ -181,7 +181,12 @@ final class Thumbnails {
             } else {
                 picture = await engine.liveScrubThumbnail(atSessionSeconds: seconds, maxWidth: Self.width)
             }
-            let jpeg = picture.flatMap { Self.jpeg($0) }
+            // Off the main thread, which this task runs on (the class is the main actor's): while scrubbing,
+            // each picture's encode held up the remote's presses.
+            var jpeg: Data?
+            if let picture {
+                jpeg = await Task.detached(priority: .userInitiated) { Self.jpeg(picture) }.value
+            }
             guard let self else { return }
             self.working = false
             guard file == self.file else { return self.pump() }
@@ -312,7 +317,7 @@ final class Thumbnails {
     /// The picture's width; the page shows it about 224 points wide.
     private static let width = 384
     private static let idleTimeout: TimeInterval = 45
-    private static let quality = 0.75
+    nonisolated private static let quality = 0.75
     /// A position given no picture is tried again this long after.
     private static let retrySeconds: TimeInterval = 1
     /// Once the file has given a picture, a position is given up after this many tries.
@@ -322,7 +327,7 @@ final class Thumbnails {
     private static let triesBeforeNone = 8
     private static let secondsBeforeNone: TimeInterval = 10
 
-    private static func jpeg(_ image: CGImage) -> Data? {
+    nonisolated private static func jpeg(_ image: CGImage) -> Data? {
         let out = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(out as CFMutableData, "public.jpeg" as CFString, 1, nil)
         else { return nil }

@@ -1511,17 +1511,24 @@ enum BridgeScript {
     };
     let watched = null;
     const sizes = new ResizeObserver(soonTabs);
-    // The bar comes and goes with the navigation setting, and its style remakes the row.
+    // The bar comes and goes with the navigation setting, and its style remakes the row. Measured again
+    // only when the bar or its columns are new: their sizes are the ResizeObserver's, and every other change
+    // to the page (a row's cards as it scrolls, the player's clock) measured it again each frame for nothing.
+    let watchedColumns = [];
     new MutationObserver(() => {
       const row = document.querySelector(TABS_ROW);
-      if (row !== watched) {
-        sizes.disconnect();
-        watched = row;
+      const columns = row ? [...row.children] : [];
+      const newRow = row !== watched;
+      if (!newRow && columns.length === watchedColumns.length && columns.every((el, i) => el === watchedColumns[i])) return;
+      sizes.disconnect();
+      watched = row;
+      watchedColumns = columns;
+      if (newRow) {
         namedTabs = 0;
         roomAsIs = 0;
         gapAsIs = 0;
-        if (row) for (const el of [row, ...row.children]) sizes.observe(el);
       }
+      if (row) for (const el of [row, ...columns]) sizes.observe(el);
       soonTabs();
     }).observe(document.documentElement, { childList: true, subtree: true });
     addEventListener('resize', soonTabs);

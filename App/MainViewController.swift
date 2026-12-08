@@ -148,6 +148,9 @@ final class MainViewController: UIViewController, RemoteReceiver {
                 // tvOS is short of memory, and the page's process is the most likely to be ended: its
                 // artwork near the screen only, until it's scrolled back to.
                 self?.callTV("trim()")
+                // The app's own decoded art kept for coming back to, 4K each: all but what shows.
+                self?.backdrop.trim()
+                self?.pageArt.trim()
             }
         }
         web.onOpenURL = { [weak self] in self?.open($0) }

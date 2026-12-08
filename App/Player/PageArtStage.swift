@@ -225,6 +225,7 @@ final class PageArtStage {
         let mine = freshAsks
         // Every picture first, so the boxes change at once, not a picture at a time.
         let sources = Set(layers.filter { $0.text("kind") == "image" }.compactMap { $0.text("src") })
+        showing = sources
         let group = DispatchGroup()
         let batch = Batch()
         for src in sources {
@@ -547,6 +548,18 @@ final class PageArtStage {
         shade.locations = locations
         holder.addSubview(band)
         return (holder, nil)
+    }
+
+    /// The pictures the theme's layers last asked for, which `trim` keeps.
+    private var showing = Set<String>()
+
+    /**
+     * tvOS is short of memory: the decoded pictures and tiles kept for coming back to go, all but those
+     * the layers shown use. Those wanted again are decoded again.
+     */
+    func trim() {
+        decoded.removeAll { !showing.contains($0.src) }
+        tiles.removeAll { tile in !showing.contains { tile.key.hasSuffix(" " + $0) } }
     }
 
     private func remember(_ src: String, _ image: UIImage) {

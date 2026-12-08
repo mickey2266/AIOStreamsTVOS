@@ -630,6 +630,15 @@ final class BackdropStage {
         }
     }
 
+    /**
+     * tvOS is short of memory: the decoded art kept for coming back to goes, all but what shows, each a
+     * screen's worth of 4K (about 33 MB). Art that's wanted again is decoded again.
+     */
+    func trim() {
+        decoded.removeAll { $0.src != src }
+        if let kept = plain, kept.src != src { plain = nil }
+    }
+
     private func remember(_ src: String, _ image: UIImage) {
         decoded.removeAll { $0.src == src }
         decoded.append((src, image))
