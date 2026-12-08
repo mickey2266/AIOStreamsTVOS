@@ -82,6 +82,9 @@ final class VideoStage {
     weak var web: UIView? {
         didSet { refresh(animated: false) }
     }
+    /// A trailer's shades, drawn over the trailer and under the page (ShadeStage): a video
+    /// beneath the page goes beneath them too.
+    weak var shades: UIView?
     /// Picture in picture shows the video in the system's window, so the page keeps no hole for it.
     var pictureInPicture: () -> Bool = { false }
 
@@ -217,11 +220,15 @@ final class VideoStage {
         // anything in it moves: Live TV's guide scrolling beside a playing channel stuttered with it.
         let onTop = shown.map { $0.over && !$0.hidden } ?? false
         if let web, web.superview === container {
-            let above = container.subviews.firstIndex(of: view).flatMap { at in
-                container.subviews.firstIndex(of: web).map { at > $0 }
+            let above = { (other: UIView) -> Bool? in
+                container.subviews.firstIndex(of: self.view).flatMap { at in
+                    container.subviews.firstIndex(of: other).map { at > $0 }
+                }
             }
-            if onTop, above != true { container.insertSubview(view, aboveSubview: web) }
-            if !onTop, above != false { container.insertSubview(view, belowSubview: web) }
+            // Beneath the page, beneath the trailer's shades too, which lie just under the page.
+            let floor = shades.flatMap { $0.superview === container ? $0 : nil } ?? web
+            if onTop, above(web) != true { container.insertSubview(view, aboveSubview: web) }
+            if !onTop, above(floor) != false { container.insertSubview(view, belowSubview: floor) }
         }
         cutHole(onTop ? nil : shown, animated: animated)
     }

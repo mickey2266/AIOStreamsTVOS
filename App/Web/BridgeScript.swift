@@ -429,7 +429,14 @@ enum BridgeScript {
       // 236 MB at the peak down to 150). While a trailer plays it's shown as before, so the case the
       // sidebar was drawn out of place in is as it was. The page and the keyboard read its colour
       // off it, which a hidden box still gives.
-      "html[data-app-color]:not([data-video-hole]) [data-ui='page-background']{display:none!important}"
+      "html[data-app-color]:not([data-video-hole]) [data-ui='page-background']{display:none!important}",
+      // A trailer's shades (a title page's and the home page's hero's), once the app draws them between
+      // the trailer and the page (patches/web/0146, `useAppShades`, ShadeStage), which marks their box:
+      // drawn by WebKit, a title page's two full-screen gradients took about 190 MB of the page's memory
+      // for a moment as each trailer came in. Hidden, not taken out, so the page reads them with
+      // `data-tvos-reading` on the box; the boxes in it too, past a theme's `visibility: visible` there.
+      "[data-app-shades][data-app-shades][data-app-shades]:not([data-tvos-reading])," +
+        "[data-app-shades][data-app-shades][data-app-shades]:not([data-tvos-reading]) > *{visibility:hidden!important}"
     );
     // The rotating hero's art and the one following the card in focus (whole window or corner), and a title page's.
     rules.push(

@@ -488,6 +488,17 @@ final class PageArtStage {
      */
     private func gradient(_ layer: Message, in size: CGSize, scrolling: Bool)
         -> (view: UIView, scrolled: (start: CGPoint, end: CGPoint)?)? {
+        Self.gradient(layer, in: size, window: scrolling ? body.bounds.size : nil)
+    }
+
+    /**
+     * The same for any box of `size`, as the trailer's shades are drawn too (ShadeStage). Down a body
+     * that scrolls, `window` is the screen's size the layer is instead, its line's ends on the document
+     * given back (`scrolled`); nil for a box that holds still.
+     */
+    static func gradient(_ layer: Message, in size: CGSize, window scrollWindow: CGSize? = nil)
+        -> (view: UIView, scrolled: (start: CGPoint, end: CGPoint)?)? {
+        let scrolling = scrollWindow != nil
         let stops = layer.list("stops")
         guard stops.count >= 2, size.width > 0, size.height > 0 else { return nil }
         let angle = (layer.number("angle") ?? 180) * .pi / 180
@@ -508,7 +519,7 @@ final class PageArtStage {
         // along the document as the page scrolls (`followScroll`), rather than a layer the document's height.
         let degrees = (layer.number("angle") ?? 180).truncatingRemainder(dividingBy: 90)
         if abs(degrees) < 0.01 || abs(abs(degrees) - 90) < 0.01 {
-            let window = scrolling ? body.bounds.size : size
+            let window = scrollWindow ?? size
             let view = GradientView(frame: CGRect(origin: .zero, size: window))
             let shade = view.layer as! CAGradientLayer
             shade.startPoint = CGPoint(x: start.x / window.width, y: start.y / window.height)

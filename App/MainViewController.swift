@@ -19,6 +19,8 @@ final class MainViewController: UIViewController, RemoteReceiver {
     private let wash = WashStage()
     /// A theme's picture or gradient behind the page, beneath the wash (`tvos-page-art`, PageArtStage).
     private let pageArt = PageArtStage()
+    /// A trailer's shades, a title page's and the hero's, over the trailer and under the page (`tvos-shades`, ShadeStage).
+    private let shades = ShadeStage()
     private var web: AIOWebView?
     private let status = UILabel()
     private var engine: AetherPlayer?
@@ -97,10 +99,17 @@ final class MainViewController: UIViewController, RemoteReceiver {
         view.addSubview(web)
         view.addSubview(status)
         self.web = web
+        // Just under the page, over the video beneath it.
+        shades.view.frame = view.bounds
+        shades.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.insertSubview(shades.view, belowSubview: web)
+        shades.reply = { [weak self] in self?.sendToPage($0) }
+        stage.shades = shades.view
         stage.web = web
         backdrop.web = web
         backdrop.scrollView = web.scrollView
         pageArt.scrollView = web.scrollView
+        shades.scrollView = web.scrollView
         guard web.available else {
             return showStatus("This version of tvOS has no web engine the app can use.")
         }
@@ -257,6 +266,7 @@ final class MainViewController: UIViewController, RemoteReceiver {
         backdrop.reset()
         wash.reset()
         pageArt.reset()
+        shades.reset()
         let now = Date()
         pageEnds = pageEnds.filter { now.timeIntervalSince($0) < 10 * Self.quickEnd } + [now]
         var quick = 0
@@ -442,6 +452,7 @@ final class MainViewController: UIViewController, RemoteReceiver {
         // How the wash is drawn, and the look custom CSS gave it (patches/web/0139).
         lines.append("Wash: \(wash.summary)")
         lines.append("Theme background: \(pageArt.summary)")
+        lines.append("Trailer shades: \(shades.summary)")
         lines.append("Video: \(stage.summary), \(videoView.isHidden ? "video view hidden" : "video view shown")")
         lines.append("")
         lines += AppAnswers.videoLines(player: engine, window: view.window)
@@ -701,6 +712,7 @@ final class MainViewController: UIViewController, RemoteReceiver {
             view.backgroundColor = .black
             wash.reset()
             pageArt.reset()
+            shades.reset()
             web?.focusPage()
             pipButtonShown = false
             updatePipButton()
@@ -827,6 +839,10 @@ final class MainViewController: UIViewController, RemoteReceiver {
             // A theme's picture or gradient behind the page, which the page can't show while the app
             // draws its colour (patches/web/0143).
             pageArt.handle(message)
+        case "tvos-shades":
+            // A trailer's shades, a title page's or the hero's, drawn here over the trailer and under the
+            // page, which hides its own (patches/web/0146).
+            shades.handle(message)
         case "tvos-page-color":
             // The page's colour, drawn here beneath the wash, the backdrop and the page, whose own
             // background is then clear (patches/web/0058), so the backdrop shows through it with no hole.
