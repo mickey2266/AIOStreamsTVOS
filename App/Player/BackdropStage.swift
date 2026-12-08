@@ -307,24 +307,35 @@ final class BackdropStage {
             }
             let rect = CGRect(x: origin.x + number("x"), y: origin.y + number("y"),
                               width: max(number("width"), 1), height: max(number("height"), 1))
-            let shade = (wrap.layer.mask as? CAGradientLayer) ?? CAGradientLayer()
+            // The mask: the box, clipped to it (a theme's `clip-path: inset(… round …)` comes as a solid
+            // one, its corners rounded), holding a gradient straight down a band as long as CSS's line and
+            // as wide as the box is across it, turned to the angle about the box's centre (CSS's 180deg
+            // is straight down): a gradient layer's own line at an angle, in its unit square stretched
+            // over a wide box, skews its bands off square to the line.
+            let holder = wrap.layer.mask ?? CALayer()
+            let shade = (holder.sublayers?.first as? CAGradientLayer) ?? CAGradientLayer()
+            if shade.superlayer == nil { holder.addSublayer(shade) }
             CATransaction.begin()
             CATransaction.setDisableActions(true)
-            shade.frame = rect
-            let angle = (spec.number("angle") ?? 180) * .pi / 180
-            let dx = CGFloat(sin(angle.isFinite ? angle : .pi)), dy = CGFloat(-cos(angle.isFinite ? angle : .pi))
-            // As CSS lays a gradient's line: through the box's centre, as long as the box is across.
+            holder.frame = rect
+            holder.masksToBounds = true
+            let radius = min(number("radius"), min(rect.width, rect.height) / 2)
+            holder.cornerRadius = max(radius, 0)
+            let raw = (spec.number("angle") ?? 180) * .pi / 180
+            let angle = raw.isFinite ? raw : .pi
+            let dx = CGFloat(sin(angle)), dy = CGFloat(-cos(angle))
             let length = abs(rect.width * dx) + abs(rect.height * dy)
-            shade.startPoint = CGPoint(x: 0.5 - dx * length / 2 / rect.width, y: 0.5 - dy * length / 2 / rect.height)
-            shade.endPoint = CGPoint(x: 0.5 + dx * length / 2 / rect.width, y: 0.5 + dy * length / 2 / rect.height)
+            let across = abs(rect.width * dy) + abs(rect.height * dx)
+            shade.setAffineTransform(.identity)
+            shade.bounds = CGRect(x: 0, y: 0, width: max(across, 1), height: max(length, 1))
+            shade.position = CGPoint(x: rect.width / 2, y: rect.height / 2)
+            shade.setAffineTransform(CGAffineTransform(rotationAngle: CGFloat(angle) - .pi))
+            shade.startPoint = CGPoint(x: 0.5, y: 0)
+            shade.endPoint = CGPoint(x: 0.5, y: 1)
             let stops = spec.list("stops")
             shade.colors = stops.map { UIColor(white: 0, alpha: CGFloat(min(max($0.number("a") ?? 1, 0), 1))).cgColor }
             shade.locations = stops.map { NSNumber(value: min(max($0.number("at") ?? 0, 0), 1)) }
-            // A theme's `clip-path: inset(… round …)` comes as a solid mask with its corners rounded.
-            let radius = min(number("radius"), min(rect.width, rect.height) / 2)
-            shade.cornerRadius = max(radius, 0)
-            shade.masksToBounds = radius > 0
-            wrap.layer.mask = shade
+            wrap.layer.mask = holder
             CATransaction.commit()
         }
     }

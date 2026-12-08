@@ -60,6 +60,8 @@ final class PageArtStage {
     private var drawnKey: String?
     /// New backgrounds asked for, so only the newest one's drawing clears `drawingKey`.
     private var freshAsks = 0
+    /// The background box's `::before` and `::after` as last drawn, whose alpha a fade alone sets.
+    private var parts: [String: UIView] = [:]
     /// The document's height and whether every layer was drawn, as last laid out.
     private var drawnHeight: Double?
     private var drawnAll = false
@@ -71,7 +73,9 @@ final class PageArtStage {
     }
     /// Pictures by address, the newest last, so the page reading its CSS again loads none again.
     private var decoded: [(src: String, image: UIImage)] = []
-    private static let keep = 4
+    /// Two of each: a picture can be up to about 66 MB decoded and a tile 33 MB, and the Apple TV HD
+    /// still runs tvOS 17 on 2 GB, beside the backdrops' own (BackdropStage).
+    private static let keep = 2
     /// Tiles made for patterns, by picture and size, so the layers laid again make none again.
     private var tiles: [(key: String, image: UIImage)] = []
     /// The width the app draws a picture down to: the 4K screen's.
@@ -89,7 +93,7 @@ final class PageArtStage {
      * custom CSS comes back with the account on every launch, and safe mode only hears of the page's
      * process ending, not the app's.
      */
-    private static let drawingKey = "aiostreams.pageArtDrawing"
+    nonisolated private static let drawingKey = "aiostreams.pageArtDrawing"
 
     /// Whether the last launch ended while drawing a theme's background; asked once, as the app starts.
     static func endedWhileDrawing() -> Bool {
@@ -170,8 +174,10 @@ final class PageArtStage {
         asked = id
         let bodySpec = message.object("body")
         let pageSpec = message.object("page")
-        let layers = (bodySpec?.list("layers") ?? []) + (pageSpec?.list("layers") ?? [])
-            + (pageSpec?.object("before")?.list("layers") ?? []) + (pageSpec?.object("after")?.list("layers") ?? [])
+        var layers: [Message] = bodySpec?.list("layers") ?? []
+        layers += pageSpec?.list("layers") ?? []
+        layers += pageSpec?.object("before")?.list("layers") ?? []
+        layers += pageSpec?.object("after")?.list("layers") ?? []
         guard !layers.isEmpty || bodySpec?.object("color") != nil else {
             clear()
             return
@@ -192,6 +198,12 @@ final class PageArtStage {
         }
         if var page = pageSpec {
             page.removeValue(forKey: "opacity")
+            // And its `::before`'s and `::after`'s, each fading on its own.
+            for name in ["before", "after"] {
+                guard var part = page.object(name) else { continue }
+                part.removeValue(forKey: "opacity")
+                page[name] = part
+            }
             unchanged["page"] = page
         }
         unchanged.removeValue(forKey: "id")
@@ -201,6 +213,7 @@ final class PageArtStage {
         if !fresh, height == drawnHeight {
             body.alpha = Self.alpha(bodySpec)
             page.alpha = Self.alpha(pageSpec)
+            for (name, holder) in parts { holder.alpha = Self.alpha(pageSpec?.object(name)) }
             reply(["type": "tvos-page-art", "id": id, "drawn": drawnAll])
             return
         }
@@ -251,6 +264,7 @@ final class PageArtStage {
                 var pageMade = self.fill(self.page, pageSpec, images: loaded, scale: scale)
                 // The background box's `::before` and `::after` over its own layers, each the box's size
                 // and with its own opacity, as a theme's wallpaper or overlay there is (patches/web/0144).
+                self.parts = [:]
                 for name in ["before", "after"] {
                     guard let part = pageSpec?.object(name) else { continue }
                     let holder = UIView(frame: self.page.bounds)
@@ -258,6 +272,7 @@ final class PageArtStage {
                     holder.isUserInteractionEnabled = false
                     let made = self.fill(holder, part, images: loaded, scale: scale)
                     self.page.addSubview(holder)
+                    self.parts[name] = holder
                     pageMade.drawn += made.drawn
                     pageMade.missing += made.missing
                 }
@@ -292,6 +307,7 @@ final class PageArtStage {
         scrollers = []
         scrollTiles = []
         scrollGradients = []
+        parts = [:]
         documentHeight = nil
         lastScroll = nil
         drawnKey = nil
@@ -481,20 +497,45 @@ final class PageArtStage {
         let centre = CGPoint(x: size.width / 2, y: size.height / 2)
         let start = CGPoint(x: centre.x - dx * length / 2, y: centre.y - dy * length / 2)
         let end = CGPoint(x: centre.x + dx * length / 2, y: centre.y + dy * length / 2)
-        // Down a body that scrolls, the screen's size, its line moved along the document as the page
-        // scrolls (`followScroll`), rather than a layer the document's height.
-        let window = scrolling ? body.bounds.size : size
-        let view = GradientView(frame: CGRect(origin: .zero, size: window))
-        let shade = view.layer as! CAGradientLayer
-        shade.startPoint = CGPoint(x: start.x / window.width, y: start.y / window.height)
-        shade.endPoint = CGPoint(x: end.x / window.width, y: end.y / window.height)
         let channel = { (stop: Message, name: String) in CGFloat(min(max(stop.number(name) ?? 0, 0), 255)) / 255 }
-        shade.colors = stops.map {
+        let colors = stops.map {
             UIColor(red: channel($0, "r"), green: channel($0, "g"), blue: channel($0, "b"),
                     alpha: CGFloat(min(max($0.number("a") ?? 1, 0), 1))).cgColor
         }
-        shade.locations = stops.map { NSNumber(value: min(max($0.number("at") ?? 0, 0), 1)) }
-        return (view, scrolling ? (start, end) : nil)
+        let locations = stops.map { NSNumber(value: min(max($0.number("at") ?? 0, 0), 1)) }
+        // Along an axis, a gradient layer's line in its own unit square is the box's, so its bands lie
+        // across the box as CSS's do. Down a body that scrolls, it's the screen's size, its line moved
+        // along the document as the page scrolls (`followScroll`), rather than a layer the document's height.
+        let degrees = (layer.number("angle") ?? 180).truncatingRemainder(dividingBy: 90)
+        if abs(degrees) < 0.01 || abs(abs(degrees) - 90) < 0.01 {
+            let window = scrolling ? body.bounds.size : size
+            let view = GradientView(frame: CGRect(origin: .zero, size: window))
+            let shade = view.layer as! CAGradientLayer
+            shade.startPoint = CGPoint(x: start.x / window.width, y: start.y / window.height)
+            shade.endPoint = CGPoint(x: end.x / window.width, y: end.y / window.height)
+            shade.colors = colors
+            shade.locations = locations
+            return (view, scrolling ? (start, end) : nil)
+        }
+        // At another angle, a unit square stretched over a wide box skews the bands off square to the
+        // line. A gradient straight down a box as long as the line and as wide as the box is across it,
+        // turned to the angle about the box's centre (CSS's 180deg is straight down), and clipped to the
+        // box, lies as CSS's does. Down a body that scrolls, the document's size, moved with the page.
+        let across = abs(size.width * dy) + abs(size.height * dx)
+        let holder = UIView(frame: CGRect(origin: .zero, size: size))
+        holder.clipsToBounds = true
+        holder.isUserInteractionEnabled = false
+        let band = GradientView(frame: CGRect(x: 0, y: 0, width: across, height: length))
+        band.isUserInteractionEnabled = false
+        band.center = centre
+        band.transform = CGAffineTransform(rotationAngle: CGFloat(angle) - .pi)
+        let shade = band.layer as! CAGradientLayer
+        shade.startPoint = CGPoint(x: 0.5, y: 0)
+        shade.endPoint = CGPoint(x: 0.5, y: 1)
+        shade.colors = colors
+        shade.locations = locations
+        holder.addSubview(band)
+        return (holder, nil)
     }
 
     private func remember(_ src: String, _ image: UIImage) {
@@ -510,7 +551,7 @@ final class PageArtStage {
      */
     nonisolated private static func load(_ src: String, done: @escaping (UIImage?) -> Void) {
         guard let address = URL(string: src), let scheme = address.scheme?.lowercased() else { return done(nil) }
-        let decode: (Data?) -> Void = { data in done(data.flatMap { picture(from: $0) }) }
+        let decode: (Data?) -> Void = { data in done(data.flatMap { Self.picture(from: $0) }) }
         switch scheme {
         case "http", "https":
             // As it came (`width: 0`), kept in the artwork cache: shrunk here instead, so it keeps its
