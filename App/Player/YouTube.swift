@@ -65,10 +65,17 @@ enum YouTube {
         }
         guard valid else { return done(nil) }
         Task.detached {
+            // Within the page's wait for the answer (`resolveYouTube`, 20 s): a slow first client took up to
+            // 20 s itself, two asks of 10, and the page had given up before the second was tried.
+            let deadline = Date().addingTimeInterval(budget)
             var url: String?
             for client in clients {
+                guard deadline.timeIntervalSinceNow > 1 else {
+                    NSLog("[youtube] %@: not tried, out of time", client.name)
+                    break
+                }
                 do {
-                    url = try await ask(client, videoId)
+                    url = try await ask(client, videoId, until: deadline)
                 } catch {
                     NSLog("[youtube] %@: %@", client.name, error.localizedDescription)
                 }
@@ -79,10 +86,17 @@ enum YouTube {
         }
     }
 
-    private static func ask(_ client: Client, _ videoId: String) async throws -> String? {
+    /// The whole lookup, every client's asks, under the page's 20 s.
+    private static let budget: TimeInterval = 18
+    /// One ask, at most: so a slow first client leaves the second its turn.
+    private static let askLongest: TimeInterval = 6
+
+    private static func ask(_ client: Client, _ videoId: String, until deadline: Date) async throws -> String? {
         var visitor: String?
         for _ in 0..<2 {
-            let answer = try await player(client, videoId, visitor)
+            let left = deadline.timeIntervalSinceNow
+            guard left > 1 else { return nil }
+            let answer = try await player(client, videoId, visitor, timeout: min(askLongest, left))
             let status = (answer["playabilityStatus"] as? [String: Any])?["status"] as? String
             if status == "OK" {
                 let streaming = answer["streamingData"] as? [String: Any]
@@ -97,7 +111,8 @@ enum YouTube {
         return nil
     }
 
-    private static func player(_ client: Client, _ videoId: String, _ visitor: String?) async throws -> [String: Any] {
+    private static func player(_ client: Client, _ videoId: String, _ visitor: String?,
+                               timeout: TimeInterval) async throws -> [String: Any] {
         var fields: [String: Any] = ["clientName": client.name, "clientVersion": client.version, "hl": "en", "gl": "US"]
         if let visitor { fields["visitorData"] = visitor }
         for (name, value) in client.fields { fields[name] = value }
@@ -110,6 +125,7 @@ enum YouTube {
         let key = client.key.map { "key=\($0)&" } ?? ""
         var request = URLRequest(url: URL(string: "https://www.youtube.com/youtubei/v1/player?\(key)prettyPrint=false")!)
         request.httpMethod = "POST"
+        request.timeoutInterval = timeout
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue(client.userAgent, forHTTPHeaderField: "User-Agent")

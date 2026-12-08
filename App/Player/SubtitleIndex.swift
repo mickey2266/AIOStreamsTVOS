@@ -64,6 +64,25 @@ enum SubtitleIndex {
 
     /// How long a line whose index entry has no duration shows, at most, before the next.
     private static let untimedMs: UInt64 = 4_000
+
+    /*
+     * The file's numbers are read as they come, from a file that may be damaged or made to mislead, and
+     * Swift ends the app on an integer that overflows or a conversion out of range. So no time goes past
+     * `latestMs`, no place in the file past `farthest`, and no track past `maxSamples` samples: past
+     * those the file is misread, and the index goes without it (AIOStreamsTVOS).
+     */
+    /// Later than any line: about 31,000 years, so that a time plus a duration can't overflow.
+    static let latestMs: UInt64 = 1_000_000_000_000_000
+    /// Past any real file (a petabyte), for a box's or element's size and a seek's place.
+    private static let farthest: UInt64 = 1 << 50
+    /// More samples than any subtitle track has: past these, a sample table is misread.
+    private static let maxSamples: UInt64 = 1_000_000
+
+    /// `value` milliseconds, as a whole number no later than `latestMs`.
+    static func clampedMs(_ value: Double) -> UInt64 {
+        guard value.isFinite, value > 0 else { return 0 }
+        return value >= Double(latestMs) ? latestMs : UInt64(value.rounded(.down))
+    }
     /// A PGS entry this short clears the line before it.
     private static let pgsClearMs: UInt64 = 100
     /// Lines outside these are gaps or silences a PGS labelling took for lines.
@@ -175,6 +194,8 @@ enum SubtitleIndex {
                 return MP4Bytes(Array(wholeBox.dropFirst(size32 == 1 ? 16 : 8)))
             }
             if kind == "moof" { throw Failure("fragmented MP4") }
+            // Each box past the first read is a request, so `pos` stays far from overflowing under this.
+            guard size <= farthest else { throw Failure("a box of \(size) bytes") }
             pos += max(size, 8)
         }
     }
@@ -249,10 +270,12 @@ enum SubtitleIndex {
                     first = UInt64(media)
                     break
                 }
-                delayMs += length * 1000 / movieScale
+                delayMs = clampedMs(Double(delayMs) + Double(length) * 1000 / Double(movieScale))
             }
         }
-        func ms(_ time: UInt64) -> UInt64 { delayMs + (time > first ? time - first : 0) * 1000 / scale }
+        func ms(_ time: UInt64) -> UInt64 {
+            clampedMs(Double(delayMs) + Double(time > first ? time - first : 0) * 1000 / Double(scale))
+        }
         var lines: [(UInt64, UInt64)] = []
         var sample: UInt64 = 0
         var dts: UInt64 = 0
@@ -260,9 +283,12 @@ enum SubtitleIndex {
             guard let run = stts.u32(8 + 8 * i), let delta = stts.u32(12 + 8 * i) else { return nil }
             var left = run
             while left > 0, sample < count {
+                guard sample < maxSamples else { return lines }
                 guard let bytes = size(sample) else { return nil }
-                if bytes > empty, dts + delta > first { lines.append((ms(dts), ms(dts + delta))) }
-                dts += delta
+                let (next, overflowed) = dts.addingReportingOverflow(UInt64(delta))
+                guard !overflowed else { return lines }
+                if bytes > empty, next > first { lines.append((ms(dts), ms(next))) }
+                dts = next
                 sample += 1
                 left -= 1
             }
@@ -327,7 +353,7 @@ enum SubtitleIndex {
         }
 
         func ms(_ ticks: UInt64) -> UInt64 {
-            UInt64((Double(ticks) * Double(scaleNs) / 1_000_000).rounded(.down))
+            SubtitleIndex.clampedMs(Double(ticks) * Double(scaleNs) / 1_000_000)
         }
 
         static func open(_ r: RangeReader, head: [UInt8]) async throws -> Segment {
@@ -407,7 +433,7 @@ enum SubtitleIndex {
     private static func seekEntries(_ body: [UInt8], dataStart: UInt64) -> [(id: UInt32, position: UInt64)] {
         children(body).filter { $0.id == ID.seek }.compactMap { seek in
             guard let id = find(seek.body, ID.seekID).map(uint),
-                  let position = find(seek.body, ID.seekPosition).map(uint) else { return nil }
+                  let position = find(seek.body, ID.seekPosition).map(uint), position <= farthest else { return nil }
             return (UInt32(truncatingIfNeeded: id), dataStart + position)
         }
     }

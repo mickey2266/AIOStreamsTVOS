@@ -390,6 +390,9 @@ final class AetherPlayer {
         recoveryWait?.cancel()
         recoveryWait = nil
         retryOnReturn = nil
+        // A pick still settling was the last video's: a new one's tracks are numbered afresh, and a
+        // reopened load puts the page's pick back itself (`restorePicks`).
+        cancelSubtitlePicks()
         let shift = seconds.flatMap { at in Timeshift(request.url).map { (archive: $0, minute: Int(at / 60)) } }
         guard let url = URL(string: shift.map { $0.archive.address(from: $0.minute) } ?? request.url) else { return }
         // Each retry keeps the other's mark, so the two can't take turns on the same file.
@@ -1220,6 +1223,7 @@ final class AetherPlayer {
     func stop() {
         flushStartTiming()
         generation += 1
+        cancelSubtitlePicks()
         recoveryWait?.cancel()
         recoveryWait = nil
         retryOnReturn = nil
@@ -1322,6 +1326,14 @@ final class AetherPlayer {
 
     private var subtitlePickCheck: Task<Void, Never>?
     private var pendingSubtitlePick: Task<Void, Never>?
+
+    /// Drops a pick still settling and a pick's check under way, as the video they were for goes.
+    private func cancelSubtitlePicks() {
+        pendingSubtitlePick?.cancel()
+        pendingSubtitlePick = nil
+        subtitlePickCheck?.cancel()
+        subtitlePickCheck = nil
+    }
     /// `selectSubtitleAfresh`'s clear and pick are under way, so the page isn't told of the clear.
     private var reselectingSubtitle = false
 
@@ -1342,9 +1354,12 @@ final class AetherPlayer {
             return checkPickedSubtitle(index)
         }
         subtitlePickCheck?.cancel()
+        let generation = generation
         pendingSubtitlePick = Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: UInt64(Self.subtitlePickSettle * 1_000_000_000))
-            guard let self, !Task.isCancelled, self.current != nil, !self.ended else { return }
+            // The same load's: a pick for the video before, made on the next, picked whatever track had its number.
+            guard let self, !Task.isCancelled, generation == self.generation,
+                  self.current != nil, !self.ended else { return }
             self.pendingSubtitlePick = nil
             self.lastSubtitlePickAt = CACurrentMediaTime()
             if self.engine.activeSubtitleTrackIndex != index { self.engine.selectSubtitleTrack(index: index) }
@@ -2903,6 +2918,10 @@ final class AetherPlayer {
         // A catch-up's retry that came due in the background (`failed`), made now.
         if let retry = retryOnReturn {
             retryOnReturn = nil
+            // This return is handled: the next becoming active without leaving the screen (Control Center
+            // closing) mustn't take it for a return from the background, playing a paused video.
+            leftWithFile = false
+            heldByWindow = false
             if current?.url == retry.request.url, ended {
                 EngineLogBook.note("[player] back from the background: the catch-up's retry from \(Int(retry.seconds)) s")
                 start(retry.request, sequential: true, at: retry.seconds, reopen: true)
@@ -3035,7 +3054,8 @@ final class AetherPlayer {
                 stats["droppedFrames"] = dropped
                 // AVPlayer counts the frames it drops, not those it shows: the shown are estimated from the
                 // time played at the file's frame rate, less the dropped, for the page's Frames line.
-                if let fps = engine.sourceVideoFrameRate, fps > 0, health.playedSeconds > 0 {
+                // Finite too: a rate with a zero denominator is infinite, and its frame count can't be an Int.
+                if let fps = engine.sourceVideoFrameRate, fps > 0, fps.isFinite, health.playedSeconds > 0 {
                     stats["renderedFrames"] = max(0, Int((health.playedSeconds * fps).rounded()) - dropped)
                 }
             }

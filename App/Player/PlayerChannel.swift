@@ -209,6 +209,16 @@ final class PlayerChannel: PlayerListener {
         var rest = update
         let position = rest.removeValue(forKey: "positionMs")
         let buffered = rest.removeValue(forKey: "buffered")
+        // The video is over: its last position goes out now, before the page hears it's idle. Held for the
+        // throttle, it went out after, the last video's place reaching the page once it had none.
+        if rest.flag("idle") == true {
+            var held = heldPosition ?? [:]
+            if let position { held["positionMs"] = position }
+            if let buffered { held["buffered"] = buffered }
+            if !held.isEmpty { sendPosition(held) }
+            send(stateMessage(rest))
+            return
+        }
         if !rest.isEmpty { send(stateMessage(rest)) }
         guard position != nil || buffered != nil else { return }
         // Positions come several times a second, so they go out at most every 250 ms.
@@ -241,6 +251,8 @@ final class PlayerChannel: PlayerListener {
     }
 
     func playerEnded(reason: String, error: String?, cause: String?, status: Int?) {
+        // Its last position first, as the page takes the end to be after it (`playerState`).
+        if let held = heldPosition { sendPosition(held) }
         var message: Message = ["type": "player-ended", "reason": reason, "error": nullable(error)]
         if let cause { message["cause"] = cause }
         if let status { message["status"] = status }
