@@ -17,6 +17,8 @@ final class MainViewController: UIViewController, RemoteReceiver {
     private let backdrop = BackdropStage()
     /// "Background from artwork"'s wash, beneath the backdrop (`tvos-wash`, WashStage).
     private let wash = WashStage()
+    /// A theme's picture or gradient behind the page, beneath the wash (`tvos-page-art`, PageArtStage).
+    private let pageArt = PageArtStage()
     private var web: AIOWebView?
     private let status = UILabel()
     private var engine: AetherPlayer?
@@ -73,6 +75,11 @@ final class MainViewController: UIViewController, RemoteReceiver {
         wash.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.insertSubview(wash.view, at: 0)
         wash.reply = { [weak self] in self?.sendToPage($0) }
+        // Beneath the wash: a theme's background behind the page, which the wash is drawn over there.
+        pageArt.view.frame = view.bounds
+        pageArt.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.insertSubview(pageArt.view, at: 0)
+        pageArt.reply = { [weak self] in self?.sendToPage($0) }
 
         status.frame = view.bounds.insetBy(dx: 160, dy: 160)
         status.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -93,6 +100,7 @@ final class MainViewController: UIViewController, RemoteReceiver {
         stage.web = web
         backdrop.web = web
         backdrop.scrollView = web.scrollView
+        pageArt.scrollView = web.scrollView
         guard web.available else {
             return showStatus("This version of tvOS has no web engine the app can use.")
         }
@@ -143,6 +151,13 @@ final class MainViewController: UIViewController, RemoteReceiver {
 
         startPlayer()
         setUpInput()
+        // The app itself ended last time as it drew a theme's background (PageArtStage): custom CSS comes
+        // back with the account on every launch, so it would again. This launch starts with it off.
+        if PageArtStage.endedWhileDrawing() {
+            safeMode = true
+            safeNoticeDue = true
+            safeNoticeAfterCrash = true
+        }
         loadPage()
         // Once a launch: not as the app comes back from the background, nor as the page loads again.
         UpdateCheck.newer(than: Identity.version) { [weak self] version in
@@ -226,6 +241,8 @@ final class MainViewController: UIViewController, RemoteReceiver {
     /// The page is loading again with custom CSS off after ending as it loaded: said so once it's up
     /// (`hello` hides the status as the page connects, so it waits for that).
     private var safeNoticeDue = false
+    /// The notice is for the app having ended as it drew a theme's background, not the page's ends.
+    private var safeNoticeAfterCrash = false
 
     /**
      * The page's process ended. It loads again where it was; ended again within `quickEnd`, it
@@ -239,6 +256,7 @@ final class MainViewController: UIViewController, RemoteReceiver {
         stage.place(nil)
         backdrop.reset()
         wash.reset()
+        pageArt.reset()
         let now = Date()
         pageEnds = pageEnds.filter { now.timeIntervalSince($0) < 10 * Self.quickEnd } + [now]
         var quick = 0
@@ -423,6 +441,7 @@ final class MainViewController: UIViewController, RemoteReceiver {
         lines.append("Backdrop: \(backdrop.summary)")
         // How the wash is drawn, and the look custom CSS gave it (patches/web/0139).
         lines.append("Wash: \(wash.summary)")
+        lines.append("Theme background: \(pageArt.summary)")
         lines.append("Video: \(stage.summary), \(videoView.isHidden ? "video view hidden" : "video view shown")")
         lines.append("")
         lines += AppAnswers.videoLines(player: engine, window: view.window)
@@ -681,6 +700,7 @@ final class MainViewController: UIViewController, RemoteReceiver {
             backdrop.reset()
             view.backgroundColor = .black
             wash.reset()
+            pageArt.reset()
             web?.focusPage()
             pipButtonShown = false
             updatePipButton()
@@ -690,8 +710,11 @@ final class MainViewController: UIViewController, RemoteReceiver {
             }
             if safeNoticeDue {
                 safeNoticeDue = false
-                flashStatus("The page kept closing as it loaded, so custom CSS, if any, is off for now.\n"
-                    + "Reload from the app menu (hold Play/Pause) to turn it back on.")
+                let why = safeNoticeAfterCrash
+                    ? "The app closed last time as it drew a theme's background, so custom CSS is off for now.\n"
+                    : "The page kept closing as it loaded, so custom CSS, if any, is off for now.\n"
+                safeNoticeAfterCrash = false
+                flashStatus(why + "Reload from the app menu (hold Play/Pause) to turn it back on.")
             }
         case "tvos-pip":
             // The player's picture-in-picture button, which the bridge script adds.
@@ -800,16 +823,29 @@ final class MainViewController: UIViewController, RemoteReceiver {
             // How custom CSS styles the page's wash, which that one follows: hidden, faded or tinted
             // (patches/web/0139).
             wash.look(message)
+        case "tvos-page-art":
+            // A theme's picture or gradient behind the page, which the page can't show while the app
+            // draws its colour (patches/web/0143).
+            pageArt.handle(message)
         case "tvos-page-color":
             // The page's colour, drawn here beneath the wash, the backdrop and the page, whose own
             // background is then clear (patches/web/0058), so the backdrop shows through it with no hole.
             let text = message.text("color")
             guard let text, let color = Self.pageColor(text) else {
                 view.backgroundColor = .black
+                pageArt.setColour(nil)
                 if text != nil { sendToPage(["type": "tvos-page-color", "color": text ?? "", "drawn": false]) }
                 break
             }
-            view.backgroundColor = color
+            // Drawn with its alpha (`tint`, patches/web/0143) between a theme's body background and the
+            // background box's, over black, so a see-through colour dims a wallpaper on the body as it
+            // does in a browser; `color` is the same over black, for a page that sends no `tint`.
+            view.backgroundColor = .black
+            if let tint = message.object("tint") {
+                pageArt.setColour(PageArtStage.color(tint))
+            } else {
+                pageArt.setColour(color)
+            }
             sendToPage(["type": "tvos-page-color", "color": text, "drawn": true])
         case "tvos-page-stats":
             MemoryLog.pageStats(message)

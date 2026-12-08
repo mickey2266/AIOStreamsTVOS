@@ -23,6 +23,11 @@ extension Dictionary where Key == String, Value == Any {
         self[name] as? Message
     }
 
+    /// An array of objects; anything else in it is left out.
+    func list(_ name: String) -> [Message] {
+        (self[name] as? [Any])?.compactMap { $0 as? Message } ?? []
+    }
+
     func isNull(_ name: String) -> Bool {
         self[name] is NSNull
     }
@@ -38,6 +43,14 @@ enum JSON {
     static func parse(_ text: String) -> Message? {
         guard let data = text.data(using: .utf8) else { return nil }
         return (try? JSONSerialization.jsonObject(with: data)) as? Message
+    }
+
+    /// The same value as the same text every time, its keys sorted: for telling two apart.
+    static func key(_ value: Any) -> String? {
+        guard JSONSerialization.isValidJSONObject(value),
+              let data = try? JSONSerialization.data(withJSONObject: value, options: [.sortedKeys])
+        else { return nil }
+        return String(data: data, encoding: .utf8)
     }
 
     static func string(_ value: Any) -> String? {

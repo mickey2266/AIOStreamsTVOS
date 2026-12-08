@@ -567,9 +567,20 @@ art's own hide it (`display`, `visibility`) or fade it (`opacity`, multiplied), 
 `border-radius`, else the art's box's, else its frame's, rounds its corners (Core Animation rounds
 one radius, so the largest, on the corners that have one). They're read once the page's own fades of
 those boxes have settled, as the app makes those itself, and not while a trailer plays in the art's
-place; an animation that never ends (a theme's slow zoom or pulse) isn't waited for. Placement
-(`object-position`) and filters on the picture aren't followed: the app's backdrop layer has neither
-yet. Card
+place; an animation that never ends (a theme's slow zoom or pulse) isn't waited for. The stand-in's
+`object-fit` (`cover`, `contain`, `fill`, `none`, `scale-down`) and `object-position` place the
+app's picture in its box, which clips it as the page's would; its `transform` (a still one: CSS's 2D
+matrix, about its `transform-origin`) turns the box; and its `filter`s (`blur`, `brightness`,
+`contrast`, `saturate`, `grayscale`, `sepia`, `hue-rotate`, `invert`, with `opacity()` folded into
+the alpha) are drawn into the picture once with Core Image, in sRGB as CSS's are, the filtered copy
+kept in place of the plain one. tvOS has no filters on a layer, so that copy is made again when the
+filters change, from the plain picture, which is kept while the art is filtered, so it isn't loaded
+again. The stand-in is read with `data-tvos-reading` on it for that moment, which stops a theme's
+animations and transitions on it (`animation: none`), so its own values are followed: a pulse on its
+brightness or opacity, or a Ken Burns zoom, isn't, as the page reads it only now and then and the art
+would jump between whatever values it happened on. On the boxes above it, which the page draws, an
+animation that never ends leaves their opacity out for the same reason. `drop-shadow()`, `url()`
+filters, 3D transforms and masks on the picture aren't followed. Card
 trailers already take the card's rounding (upstream's `card-preview.tsx` reads its
 `border-top-left-radius`). And the page's `body` is kept clear while the app draws the page's colour
 (`BridgeScript`), so a theme that paints it no longer covers the art, the wash and the colour
@@ -585,8 +596,11 @@ More for custom CSS:
   release build has the one `<link rel=stylesheet>` in its head and no CSS that loads later with a
   chunk, so at upstream's own weight (one attribute for the shades, none for the edges) they need no
   `!important`, and a theme's rule on the same parts wins, plain or `!important`, as upstream's CSS
-  reference assumes. The spoilers' text shadow and blurred-art filter and the compact top bar's
-  spacing stay in the early sheet inside `:where()`, so a theme's `!important` rule on them wins.
+  reference assumes. The edges are sized by their offsets alone, so a theme's overlay on the same
+  `::after` with `inset: 0` covers the whole picture. The spoilers' text shadow and blurred-art filter
+  and the compact top bar's spacing stay in the early sheet inside `:where()`, so a theme's
+  `!important` rule on them wins; the spoilers' clear fill and blurred shadow are `!important`, so a
+  theme's plain legibility shadow doesn't uncover the text.
   Taking the masks off, which saves memory, stays as it was.
 - **Read as the CSS changes**: the wash's and the backdrops' looks are read again when a style sheet
   is added, removed or edited, the root's attributes change or focus moves, and every 5 seconds
@@ -600,6 +614,37 @@ More for custom CSS:
   a 1-pixel canvas, so `oklch()`, `lab()`, `color()` and `color-mix()` reach the keyboard too. The
   bridge clears the background's colour only while it's shown over the app's (a trailer's hole, or
   the app's wash with none of the app's colour beneath, `PAGE_CLEARED`); hidden, it keeps it.
+- **Theme backgrounds behind the page**: the bridge hides `[data-ui=page-background]` while the app
+  draws the page's colour (for the memory) and keeps `body` clear (so it doesn't cover the app's
+  art), which took a theme's picture or gradient there with them. The page now reads both
+  (`useAppPageArt`, `patches/web/0143-tvos-app-draws-theme-backgrounds-behind-the-page.patch`), each
+  with `data-tvos-reading` set on it for that moment, past the bridge's rules, and the app draws them
+  beneath the wash and the backdrop (`PageArtStage`, `tvos-page-art`). From the bottom, as a browser
+  paints them: the body's `background-color` and layers, the page's colour with its alpha
+  (`tvos-page-color`'s `tint`, so a see-through `--background` dims a wallpaper on the body and an
+  opaque one hides it), then the background box's layers, all over black. A body layer that isn't
+  `background-attachment: fixed` (each layer as its own attachment has it) is laid on the document
+  and moves with the page's scroll, in its place among the others. Nothing is drawn the document's
+  size: a picture is one picture view scaled, a pattern repeating down is the screen's height and one
+  tile moved by whole tiles, and a gradient is the screen's size with its line moved along the
+  document. A picture is tiled only along a side it's smaller than its box on, so a `cover` picture,
+  which `background-repeat`'s default leaves repeating, is never drawn into a tile, and a tile is
+  drawn at most a 4K screen's pixels. The document's height alone changing lays the layers again
+  from the pictures and tiles kept (compared as JSON with sorted keys). A picture is decoded at up to
+  3840 wide and two 4K screens' pixels in all, so a tall, narrow one is shrunk too, keeping its
+  original size for `background-size: auto`, as CSS takes it. Only the newest new background's drawing
+  clears the flag below. If the app ends
+  while loading or drawing a new background (a flag in its settings, set before its pictures load and
+  cleared a few seconds after it's drawn, or as the app is left), the next launch
+  starts with custom CSS off, with a notice, as the CSS comes back with the account and safe mode
+  only hears of the page's process ending. Layers: `url()` pictures from the web (through `ImageFit`'s cache, as they came), `data:`
+  addresses and the bundled web app, with `background-size` (`cover`, `contain`, lengths,
+  percentages), `background-position` and `background-repeat`; and `linear-gradient()`s with colour
+  stops at percentages. Radial and conic gradients, `image-set()`, stops at lengths and blend modes
+  aren't drawn. The background's `visibility` and `opacity` hide or fade its layers. Once the app has
+  drawn them, the page's own picture is cleared where the box still shows (a trailer's hole, before the
+  app's colour is drawn: `data-app-page-art`), so it isn't drawn twice. A 4K picture costs about 32 MB,
+  in the app's memory, not the page's. The app menu's report has a "Theme background:" line.
 - **Cards keep their numbers**: each card in a row has `data-index`, its place from 0. A long row
   holds its undrawn cards in one box (`RowGap`, patch 0044), which `:nth-child` and CSS counters
   count as one card, so a "Top 10" numbering theme can match `[data-index]` instead.

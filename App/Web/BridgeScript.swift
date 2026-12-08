@@ -278,8 +278,10 @@ enum BridgeScript {
      * drew each filter into a surface of its own, sized to the text it had: switching seasons gave
      * the same cards new episodes, and part of a new synopsis showed through a hard edge where the
      * old one's surface ended. A shadow is drawn with the text, so it has no surface to go stale.
-     * The selector is upstream's for that rule. Inside `:where()`, so a theme's own spoiler treatment
-     * of the same text, with `!important`, wins over the shadow.
+     * The selector is upstream's for that rule. The fill and the shadow are `!important`: a theme's
+     * plain shadow for legibility on the same text (`text-shadow: 0 1px 2px #000`) took the blur's
+     * place over the clear letters, and the text could be read. Inside `:where()`, so a theme's own
+     * spoiler treatment of the same text, with `!important`, still wins over the shadow.
      */
     rules.push(
       ":where(html[data-blur-spoilers] :is([data-ui='episode-card'],[data-ui='episode-list-item']," +
@@ -289,7 +291,7 @@ enum BridgeScript {
         ":not([data-watched],[data-in-progress],[data-current],:hover,:focus-within,[data-menu-open]>*) " +
         ":is([data-ui='episode-title']>span,p[data-ui='episode-title'],[data-ui='episode-synopsis']," +
         "[data-ui='wide-card-subtitle'],[data-ui='calendar-entry-subtitle']))" +
-        '{filter:none!important;-webkit-text-fill-color:transparent;text-shadow:0 0 10px currentColor}'
+        '{filter:none!important;-webkit-text-fill-color:transparent!important;text-shadow:0 0 10px currentColor!important}'
     );
     /*
      * A trailer playing by itself in the hero or behind a title page shows through a hole the page
@@ -338,7 +340,9 @@ enum BridgeScript {
      */
     const zero = (selector) => ':where(' + selector + ')';
     // Upstream draws nothing on these `::after`s, so the edges need no weight at all: any theme rule on
-    // them wins.
+    // them wins. Sized by their four offsets alone, no `height` or `width`, so a theme's overlay there
+    // (a vignette with `inset: 0`) replaces all four and covers the whole picture, as on Android TV,
+    // rather than keeping the edge's 2px or 12rem.
     const edge = (dir, size) =>
       "{content:'';position:absolute;pointer-events:none;" + size +
       ';background:linear-gradient(to ' + dir + ',var(--background),transparent)}';
@@ -366,10 +370,10 @@ enum BridgeScript {
       TRAILER_BOTTOM + plain('top', mix(60) + ' 30%'),
       TRAILER_TOP + '{background:linear-gradient(to bottom,' + mix(70) + ',transparent)}',
       [zero(SOLID + "[data-ui='item-backdrop']") + '::after', zero(SOLID + "[data-ui='hero-art']") + '::after'].join(',') +
-        edge('top', 'left:0;right:0;bottom:0;height:2px'),
-      zero(SOLID + "[data-ui='backdrop-frame']") + '::after' + edge('right', 'top:0;bottom:0;left:0;width:12rem'),
+        edge('top', 'left:0;right:0;bottom:0;top:calc(100% - 2px)'),
+      zero(SOLID + "[data-ui='backdrop-frame']") + '::after' + edge('right', 'top:0;bottom:0;left:0;right:calc(100% - 12rem)'),
       zero("html[dir='rtl']:not([data-art-wash]) [data-ui='backdrop-frame']") + '::after' +
-        edge('left', 'top:0;bottom:0;right:0;left:auto;width:12rem')
+        edge('left', 'top:0;bottom:0;right:0;left:calc(100% - 12rem)')
     );
     /*
      * The app draws the backdrop shown at 4K beneath the page (patches/web/0048, BackdropStage.swift),
@@ -399,7 +403,12 @@ enum BridgeScript {
       // The page's body too, which upstream leaves clear: custom CSS that paints it (a theme's colour
       // or gradient behind everything) covered the app's backdrop, wash and colour beneath the whole
       // page, so the art vanished. Outweighs a theme's `!important` with the repeated attribute.
-      'html[data-app-color][data-app-color][data-app-color] body{background:transparent!important}',
+      // A theme's picture or gradient there is drawn by the app beneath (patches/web/0143, PageArtStage),
+      // which the page reads with `data-tvos-reading` set on the body for the moment it reads.
+      'html[data-app-color][data-app-color][data-app-color] body:not([data-tvos-reading]){background:transparent!important}',
+      // The background's own, the same, once the app draws it: shown over the app's while a trailer
+      // cuts its hole, or before the app draws the page's colour, it would be drawn twice.
+      "html[data-app-page-art] [data-ui='page-background']:not([data-tvos-reading]){background-image:none!important}",
       // Cleared, the background still takes a layer the screen's size, as `position: fixed`, and the
       // page over it layers of their own for overlapping it. Hidden instead (4117b98), composited
       // memory halved, but scrolling a title page while its trailer played drew the sidebar, fixed
@@ -429,6 +438,11 @@ enum BridgeScript {
       // stays as custom CSS has it, as the app follows that; it draws nothing, so a theme's mask on
       // it would only cost a surface.
       '[data-app-stand-in]' + NO_MASK,
+      // Read with `data-tvos-reading` for the moment: its own values, not where a theme's animation or
+      // transition has them then (a pulse on its brightness or opacity), so the app draws the picture
+      // once rather than again at each read. It draws nothing, so its animations starting over unseen
+      // as the attribute goes cost nothing.
+      '[data-app-stand-in][data-tvos-reading]{animation:none!important;transition:none!important}',
       // Not with "Background from artwork" on, where the masks fade the art into the wash: given
       // back as the page took over from the app's art, WebKit drew the copy before its masks, so
       // for a moment after each move the art showed with hard bottom and start edges. They stay,

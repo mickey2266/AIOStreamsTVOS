@@ -1,3 +1,4 @@
+import CoreImage
 import UIKit
 
 /**
@@ -70,6 +71,24 @@ final class BackdropStage {
     private var restingAlpha: CGFloat { pageHidden ? 0 : cssAlpha }
     /// Fading in from nothing at its next showing.
     private var appearing = false
+    /**
+     * How custom CSS places and draws the picture in its box (patches/web/0140, read off the picture's
+     * stand-in): `object-fit`, `object-position` (a percentage of the room left, and points), a still
+     * `transform` about its `transform-origin`, and `filter`s, which the picture is drawn through once
+     * (`filtered`). Without custom CSS: `cover` from the top, untransformed and unfiltered, as before.
+     */
+    private var fit = "cover"
+    private var position = (x: (pct: CGFloat(50), points: CGFloat(0)), y: (pct: CGFloat(0), points: CGFloat(0)))
+    private var transform = CGAffineTransform.identity
+    private var filters: [Message] = []
+    /// The page's pixels in points, as last measured: a picture's own size with `object-fit: none`.
+    private var pageScale: CGFloat = 1
+    /// The art shown or on its way, by its address and its filters (`key`).
+    private var artKey: String?
+    /// The art's box, inside `view`, which the picture's fit clips to and its transform moves.
+    private let frameView = UIView()
+    /// The art as it came, while it's drawn through filters (`loadPlain`).
+    private var plain: (src: String, image: UIImage)?
 
     /// Where the page was scrolled to as the art was placed, and as it last measured, in the scroll view's points.
     private var placedAt: CGFloat?
@@ -90,6 +109,10 @@ final class BackdropStage {
         view.backgroundColor = .clear
         view.clipsToBounds = true
         view.isHidden = true
+        frameView.isUserInteractionEnabled = false
+        // As the page's picture is: a replaced element's content is clipped to its box.
+        frameView.clipsToBounds = true
+        view.addSubview(frameView)
     }
 
     /// The page's `tvos-backdrop`: a backdrop to draw where it says, or `src: null` to put it away.
@@ -145,6 +168,9 @@ final class BackdropStage {
             cssAlpha = 1
         }
         roundCorners(message.object("corners"), scale: scale)
+        placement(message, scale: scale)
+        let key = Self.key(src, self.filters)
+        artKey = key
         if !wasShown { appearing = true }
         // Where the page was scrolled to as it measured, which the art follows the scroll on from.
         if let y = message.number("scrollY"), y.isFinite {
@@ -153,28 +179,172 @@ final class BackdropStage {
             measuredAt = nil
         }
         applyAlpha(animated: wasShown)
-        if let image = decoded.first(where: { $0.src == src })?.image {
-            show(image, src: src, fade: fade)
+        if let image = decoded.first(where: { $0.src == key })?.image {
+            show(image, src: key, fade: fade)
             drawn(id, src)
             return
         }
         // Asked again while it loads: the load on its way shows it, where the page now says, with the
         // crossfade the first ask began. A second load made a second copy, shown at once over the
         // crossfade, which cut it short: a flash.
-        if loading == src { return }
-        loading = src
-        load(src) { [weak self] image in
+        if loading == key { return }
+        loading = key
+        let through = self.filters
+        loadPlain(src, keep: !through.isEmpty) { [weak self] image in
             guard let self else { return }
-            if self.loading == src { self.loading = nil }
-            guard self.owner == id, self.src == src else { return self.artShown() }
-            guard let image else {
-                // The page loads and draws its own copy in its place.
-                self.reply(["type": "tvos-backdrop", "id": id, "src": src, "failed": true])
-                return self.artShown()
+            // Through the theme's filters once, off the main thread, at the picture's own pixels for
+            // each of the page's: a blur's radius is the page's.
+            let pixelsPerPoint = image.map { $0.size.width / max(self.placed($0.size).width, 1) } ?? 1
+            Self.filtered(image, through, pixelsPerPoint: pixelsPerPoint, scale: scale) { [weak self] image in
+                guard let self else { return }
+                if self.loading == key { self.loading = nil }
+                guard self.owner == id, self.src == src, self.artKey == key else { return self.artShown() }
+                guard let image else {
+                    // The page loads and draws its own copy in its place.
+                    self.reply(["type": "tvos-backdrop", "id": id, "src": src, "failed": true])
+                    return self.artShown()
+                }
+                self.remember(key, image)
+                self.show(image, src: key, fade: fade)
+                self.drawn(id, src)
             }
-            self.remember(src, image)
-            self.show(image, src: src, fade: fade)
-            self.drawn(id, src)
+        }
+    }
+
+    /**
+     * The art as it came, from `plain` where it's the one kept, else loaded, and kept there when it's
+     * to be filtered (`keep`): a theme's filters changing make the filtered copy again from it, with no
+     * new load and decode. One picture at most, and none while the art is drawn unfiltered.
+     */
+    private func loadPlain(_ src: String, keep: Bool, done: @escaping (UIImage?) -> Void) {
+        if !keep { plain = nil }
+        if let plain, plain.src == src { return done(plain.image) }
+        load(src) { [weak self] image in
+            if keep, let image { self?.plain = (src, image) }
+            done(image)
+        }
+    }
+
+    /// The art's address and the filters it's drawn through, as one: the same art filtered otherwise
+    /// is made again.
+    private static func key(_ src: String, _ filters: [Message]) -> String {
+        guard !filters.isEmpty, let text = JSON.key(filters) else { return src }
+        return src + " " + text
+    }
+
+    /// The page's `fit`, `position`, `transform`, `origin` and `filters` (patches/web/0140).
+    private func placement(_ message: Message, scale: CGFloat) {
+        pageScale = scale
+        let fits: Set<String> = ["cover", "contain", "fill", "none", "scale-down"]
+        fit = message.text("fit").flatMap { fits.contains($0) ? $0 : nil } ?? "cover"
+        func part(_ spec: Message?, _ pct: CGFloat) -> (pct: CGFloat, points: CGFloat) {
+            let p = spec?.number("pct") ?? Double(pct)
+            let px = spec?.number("px") ?? 0
+            guard p.isFinite, px.isFinite else { return (pct, 0) }
+            return (CGFloat(min(max(p, -10_000), 10_000)), CGFloat(min(max(px, -100_000), 100_000)) * scale)
+        }
+        let at = message.object("position")
+        position = (part(at?.object("x"), 50), part(at?.object("y"), 0))
+        // CSS's 2D matrix, `matrix(a, b, c, d, e, f)`, about the origin, in the box's own measure.
+        let m = (message["transform"] as? [Any])?.compactMap { ($0 as? NSNumber)?.doubleValue } ?? []
+        if m.count == 6, m.allSatisfy({ $0.isFinite && abs($0) < 100_000 }) {
+            let origin = message.object("origin")
+            let o = CGPoint(x: CGFloat(origin?.number("x") ?? 0) * scale, y: CGFloat(origin?.number("y") ?? 0) * scale)
+            let matrix = CGAffineTransform(a: m[0], b: m[1], c: m[2], d: m[3], tx: m[4] * scale, ty: m[5] * scale)
+            // UIKit turns a view about its centre: moved there from the origin and back.
+            let c = CGPoint(x: box.width / 2, y: box.height / 2)
+            transform = CGAffineTransform(translationX: c.x - o.x, y: c.y - o.y)
+                .concatenating(matrix)
+                .concatenating(CGAffineTransform(translationX: o.x - c.x, y: o.y - c.y))
+        } else {
+            transform = .identity
+        }
+        filters = Array(message.list("filters").prefix(8))
+    }
+
+    /// Where the picture lies in its box, by the box's own measure, as `object-fit` and `object-position` place it.
+    private func placed(_ size: CGSize) -> CGRect {
+        let wide = box.width / max(size.width, 1)
+        let high = box.height / max(size.height, 1)
+        // `none` is the picture's own size, its pixels the page's.
+        let own = CGSize(width: size.width * pageScale, height: size.height * pageScale)
+        var drawn: CGSize
+        switch fit {
+        case "fill":
+            drawn = box.size
+        case "contain":
+            drawn = CGSize(width: size.width * min(wide, high), height: size.height * min(wide, high))
+        case "none":
+            drawn = own
+        case "scale-down":
+            let k = min(wide, high)
+            drawn = own.width < size.width * k ? own : CGSize(width: size.width * k, height: size.height * k)
+        default:
+            drawn = CGSize(width: size.width * max(wide, high), height: size.height * max(wide, high))
+        }
+        let x = (box.width - drawn.width) * position.x.pct / 100 + position.x.points
+        let y = (box.height - drawn.height) * position.y.pct / 100 + position.y.points
+        return CGRect(x: x, y: y, width: drawn.width, height: drawn.height)
+    }
+
+    /// Only touched on `filterQueue`. In sRGB, as CSS's filters work.
+    nonisolated private static let filterContext = CIContext(options: [
+        .workingColorSpace: CGColorSpace(name: CGColorSpace.sRGB)!,
+        .cacheIntermediates: false,
+    ])
+    nonisolated private static let filterQueue = DispatchQueue(label: "io.github.aiostreams.backdrop-filter", qos: .userInitiated)
+
+    /**
+     * The picture drawn through CSS's filters, in their order: `blur`, `brightness`, `contrast`,
+     * `saturate`, `grayscale`, `sepia`, `hue-rotate` and `invert`, as the page sends them (the others,
+     * `drop-shadow` and `url()`, it leaves out). tvOS has no filters on a layer, so it's drawn once, and
+     * the filtered copy is kept in place of the plain one. Called back on the main thread.
+     */
+    private static func filtered(_ image: UIImage?, _ filters: [Message], pixelsPerPoint: CGFloat, scale: CGFloat,
+                                 done: @escaping (UIImage?) -> Void) {
+        guard let image, !filters.isEmpty, let cg = image.cgImage else { return done(image) }
+        filterQueue.async {
+            var out = CIImage(cgImage: cg)
+            let extent = out.extent
+            let matrix = { (input: CIImage, k: CGFloat, bias: CGFloat) in
+                input.applyingFilter("CIColorMatrix", parameters: [
+                    "inputRVector": CIVector(x: k, y: 0, z: 0, w: 0),
+                    "inputGVector": CIVector(x: 0, y: k, z: 0, w: 0),
+                    "inputBVector": CIVector(x: 0, y: 0, z: k, w: 0),
+                    "inputBiasVector": CIVector(x: bias, y: bias, z: bias, w: 0),
+                ])
+            }
+            for filter in filters {
+                let raw = filter.number("value") ?? 0
+                guard raw.isFinite else { continue }
+                let v = CGFloat(raw)
+                switch filter.text("name") {
+                case "blur":
+                    let radius = min(v * scale * pixelsPerPoint, 500)
+                    if radius > 0 {
+                        out = out.clampedToExtent().applyingGaussianBlur(sigma: Double(radius)).cropped(to: extent)
+                    }
+                case "brightness":
+                    out = matrix(out, max(v, 0), 0)
+                case "contrast":
+                    out = matrix(out, max(v, 0), 0.5 * (1 - max(v, 0)))
+                case "saturate":
+                    out = out.applyingFilter("CIColorControls", parameters: [kCIInputSaturationKey: max(v, 0)])
+                case "grayscale":
+                    out = out.applyingFilter("CIColorControls", parameters: [kCIInputSaturationKey: 1 - min(max(v, 0), 1)])
+                case "sepia":
+                    out = out.applyingFilter("CISepiaTone", parameters: [kCIInputIntensityKey: min(max(v, 0), 1)])
+                case "hue-rotate":
+                    out = out.applyingFilter("CIHueAdjust", parameters: [kCIInputAngleKey: v * .pi / 180])
+                case "invert":
+                    let k = min(max(v, 0), 1)
+                    out = matrix(out, 1 - 2 * k, k)
+                default:
+                    continue
+                }
+            }
+            let made = filterContext.createCGImage(out.cropped(to: extent), from: extent).map { UIImage(cgImage: $0) }
+            DispatchQueue.main.async { done(made ?? image) }
         }
     }
 
@@ -206,13 +376,17 @@ final class BackdropStage {
         let place = "\(Int(clip.minX)),\(Int(clip.minY)) \(Int(clip.width))x\(Int(clip.height))"
         let mask = FadeMask.sample(view.layer.mask, clip: CGRect(origin: .zero, size: clip.size),
                                    rtl: edges?.rtl == true)
-        return "shown at \(place), \(fades), \(mask), alpha \(String(format: "%.2f", view.alpha)), \(decoded.count) decoded"
+        var css = "fit \(fit)"
+        if !transform.isIdentity { css += ", transformed" }
+        if !filters.isEmpty { css += ", \(filters.count) filter" + (filters.count == 1 ? "" : "s") }
+        return "shown at \(place), \(fades), \(mask), alpha \(String(format: "%.2f", view.alpha)), \(css), \(decoded.count) decoded"
     }
 
     /// The page reloaded, or its process ended: nothing of its stays.
     func reset() {
         clear()
         decoded.removeAll()
+        plain = nil
     }
 
     /**
@@ -236,8 +410,14 @@ final class BackdropStage {
         appearing = false
         pageHidden = false
         cssAlpha = 1
+        artKey = nil
+        fit = "cover"
+        position = ((50, 0), (0, 0))
+        transform = .identity
+        filters = []
         CATransaction.begin()
         CATransaction.setDisableActions(true)
+        frameView.transform = .identity
         picture?.removeFromSuperview()
         view.layer.mask = nil
         view.layer.cornerRadius = 0
@@ -287,28 +467,29 @@ final class BackdropStage {
             }
             CATransaction.commit()
         }
-        // The art covers its box from the top, as the page's `object-cover object-top`.
-        let size = image.size
-        let fill = max(box.width / max(size.width, 1), box.height / max(size.height, 1))
-        let drawn = CGSize(width: size.width * fill, height: size.height * fill)
-        let placed = CGRect(
-            x: box.minX + (box.width - drawn.width) / 2 - clip.minX,
-            y: box.minY - clip.minY,
-            width: drawn.width,
-            height: drawn.height
-        )
+        // The art's box, turned by a theme's transform about its origin, and the art in it as its
+        // `object-fit` and `object-position` place it: by default it covers the box from the top, as the
+        // page's `object-cover object-top`.
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        frameView.transform = .identity
+        frameView.bounds = CGRect(origin: .zero, size: box.size)
+        frameView.center = CGPoint(x: box.midX - clip.minX, y: box.midY - clip.minY)
+        frameView.transform = transform
+        CATransaction.commit()
+        let spot = self.placed(image.size)
         // The same art, already shown or dissolving in: only moved, whichever copy of it this is.
         if let shown, shownSrc == src {
-            shown.frame = placed
+            shown.frame = spot
             return
         }
         shownSrc = src
         defer { artShown() }
         guard let shown else {
             let next = UIImageView(image: image)
-            next.frame = placed
+            next.frame = spot
             next.contentMode = .scaleToFill
-            view.addSubview(next)
+            frameView.addSubview(next)
             shown = next
             return
         }
@@ -317,14 +498,14 @@ final class BackdropStage {
             CATransaction.begin()
             CATransaction.setDisableActions(true)
             shown.image = image
-            shown.frame = placed
+            shown.frame = spot
             CATransaction.commit()
             return
         }
         UIView.transition(with: shown, duration: Self.fadeSeconds,
                           options: [.transitionCrossDissolve, .curveEaseOut, .beginFromCurrentState]) {
             shown.image = image
-            shown.frame = placed
+            shown.frame = spot
         }
     }
 

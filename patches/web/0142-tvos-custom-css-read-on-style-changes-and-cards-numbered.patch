@@ -88,10 +88,10 @@ index 62e508ba1..f7d9ace91 100644
          type: 'tvos-wash-look',
          opacity: 1,
 diff --git a/packages/web/src/lib/hosts/shell/app-backdrop.ts b/packages/web/src/lib/hosts/shell/app-backdrop.ts
-index 9a76aeba0..1872d1558 100644
+index 42c0ccf7a..448326705 100644
 --- a/packages/web/src/lib/hosts/shell/app-backdrop.ts
 +++ b/packages/web/src/lib/hosts/shell/app-backdrop.ts
-@@ -191,6 +191,63 @@ function lookOf(target: HTMLElement, art: HTMLElement): Look | null {
+@@ -335,6 +335,63 @@ function lookOf(target: HTMLElement, art: HTMLElement): Look | null {
  
  const sameLook = (a: Look, b: Look) => JSON.stringify(a) === JSON.stringify(b);
  
@@ -155,7 +155,7 @@ index 9a76aeba0..1872d1558 100644
  /**
   * On an Apple TV, has the app draw `src` where `art`'s `frame` lies, within
   * `art`, while `on`. Its edges fade out over `fade`, or with the artwork
-@@ -395,8 +452,9 @@ export function useAppBackdrop(
+@@ -555,8 +612,9 @@ export function useAppBackdrop(
        passive: true,
      });
      addEventListener('resize', later);
@@ -167,7 +167,7 @@ index 9a76aeba0..1872d1558 100644
        const el = art.current;
        const target = el?.querySelector<HTMLElement>(
          options.current.frameSelector
-@@ -404,7 +462,7 @@ export function useAppBackdrop(
+@@ -564,7 +622,7 @@ export function useAppBackdrop(
        if (!el || !target || options.current.hidden) return;
        const now = lookOf(target, el);
        if (now && !sameLook(now, look)) show();
@@ -176,7 +176,7 @@ index 9a76aeba0..1872d1558 100644
      // The second frame's callback runs once the first, with the page and its shades, is drawn.
      firstFrame = requestAnimationFrame(() => {
        firstFrame = requestAnimationFrame(() => {
-@@ -422,7 +480,7 @@ export function useAppBackdrop(
+@@ -582,7 +640,7 @@ export function useAppBackdrop(
        washes.disconnect();
        document.removeEventListener('scroll', scrolled, { capture: true });
        removeEventListener('resize', later);

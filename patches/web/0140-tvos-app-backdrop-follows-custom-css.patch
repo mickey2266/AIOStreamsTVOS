@@ -74,10 +74,10 @@ index 0802ddcb0..30440d14f 100644
        </div>
        <Shade />
 diff --git a/packages/web/src/lib/hosts/shell/app-backdrop.ts b/packages/web/src/lib/hosts/shell/app-backdrop.ts
-index d4f41f0b4..9a76aeba0 100644
+index d4f41f0b4..42c0ccf7a 100644
 --- a/packages/web/src/lib/hosts/shell/app-backdrop.ts
 +++ b/packages/web/src/lib/hosts/shell/app-backdrop.ts
-@@ -95,6 +95,102 @@ const frameFadeOf = (target: HTMLElement) =>
+@@ -95,6 +95,246 @@ const frameFadeOf = (target: HTMLElement) =>
        (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16)
      : 0;
  
@@ -89,13 +89,133 @@ index d4f41f0b4..9a76aeba0 100644
 +  bl: number;
 +}
 +
-+/** How custom CSS shows the art: faded or hidden (`opacity`), and its box's corners. */
++/** Where along one side: a percentage of the room left, and the page's pixels. */
++interface Place {
++  pct: number;
++  px: number;
++}
++
++/** One of CSS's filters the app can draw the picture through, by its name and amount. */
++interface Filter {
++  name: string;
++  value: number;
++}
++
++/**
++ * How custom CSS shows the art: faded or hidden (`opacity`), its box's corners, and how the picture
++ * sits in its box (`object-fit`, `object-position`), a still `transform` about its origin (CSS's 2D
++ * matrix), and its `filter`s.
++ */
 +interface Look {
 +  opacity: number;
 +  corners: Corners;
++  fit: string;
++  position: { x: Place; y: Place };
++  transform: number[] | null;
++  origin: { x: number; y: number };
++  filters: Filter[];
 +}
 +
-+const PLAIN_LOOK: Look = { opacity: 1, corners: { tl: 0, tr: 0, br: 0, bl: 0 } };
++/** As upstream draws the picture: `object-cover object-top`, untransformed and unfiltered. */
++const PLAIN_PLACING: Omit<Look, 'opacity' | 'corners'> = {
++  fit: 'cover',
++  position: { x: { pct: 50, px: 0 }, y: { pct: 0, px: 0 } },
++  transform: null,
++  origin: { x: 0, y: 0 },
++  filters: [],
++};
++
++const PLAIN_LOOK: Look = {
++  opacity: 1,
++  corners: { tl: 0, tr: 0, br: 0, bl: 0 },
++  ...PLAIN_PLACING,
++};
++
++/** `50%`, `12px` or `calc(50% - 12px)`, as WebKit computes a position. */
++function placeOf(text: string | undefined, plain: Place): Place {
++  const value = (text ?? '').trim();
++  let m = /^(-?[\d.]+)%$/.exec(value);
++  if (m) return { pct: Number(m[1]), px: 0 };
++  m = /^(-?[\d.]+)px$/.exec(value);
++  if (m) return { pct: 0, px: Number(m[1]) };
++  m = /^calc\((-?[\d.]+)%\s*([+-])\s*(-?[\d.]+)px\)$/.exec(value);
++  if (m) return { pct: Number(m[1]), px: Number(m[3]) * (m[2] === '-' ? -1 : 1) };
++  return plain;
++}
++
++/** The filters the app can draw, in their order; `opacity()` is folded into the art's opacity. */
++function filtersOf(text: string): { filters: Filter[]; opacity: number } {
++  const filters: Filter[] = [];
++  let opacity = 1;
++  if (!text || text === 'none') return { filters, opacity };
++  // Each `name(…)`, its brackets counted, as `drop-shadow()` holds a colour's.
++  const parts: { name: string; arg: string }[] = [];
++  let depth = 0;
++  let start = 0;
++  let head = '';
++  for (let i = 0; i < text.length; i++) {
++    const c = text[i];
++    if (c === '(') {
++      if (depth === 0) {
++        head = text.slice(start, i).trim();
++        start = i + 1;
++      }
++      depth++;
++    } else if (c === ')' && --depth === 0) {
++      parts.push({ name: head, arg: text.slice(start, i).trim() });
++      start = i + 1;
++    }
++  }
++  const amount = (arg: string) => {
++    const n = parseFloat(arg);
++    return arg.endsWith('%') ? n / 100 : n;
++  };
++  for (const { name, arg } of parts) {
++    if (name === 'opacity') opacity *= Math.min(Math.max(amount(arg), 0), 1);
++    else if (name === 'blur') filters.push({ name, value: parseFloat(arg) || 0 });
++    else if (name === 'hue-rotate') {
++      const m = /^(-?[\d.]+)(deg|turn|rad|grad)?$/.exec(arg);
++      const per = { deg: 1, turn: 360, rad: 180 / Math.PI, grad: 0.9 };
++      if (m) filters.push({ name, value: Number(m[1]) * per[(m[2] ?? 'deg') as keyof typeof per] });
++    } else if (
++      ['brightness', 'contrast', 'saturate', 'grayscale', 'sepia', 'invert'].includes(name)
++    ) {
++      const value = amount(arg);
++      if (Number.isFinite(value)) filters.push({ name, value });
++    }
++  }
++  return { filters, opacity };
++}
++
++/**
++ * How the picture's stand-in places and draws it: `object-fit`, `object-position`, `filter`, and its
++ * `transform` (CSS's 2D matrix and its origin), as its own rules have them, read while a theme's
++ * animations on it are stopped (`lookOf`): a slow zoom or a pulse isn't followed, as it's read only now
++ * and then and would jump.
++ */
++function placingOf(picture: HTMLElement | null): Omit<Look, 'opacity' | 'corners'> & { opacity: number } {
++  if (!picture) return { ...PLAIN_PLACING, opacity: 1 };
++  const style = getComputedStyle(picture);
++  const { filters, opacity } = filtersOf(style.filter);
++  const [x, y] = style.objectPosition.split(/\s+(?![^(]*\))/);
++  const matrix = /^matrix\(([^)]*)\)$/.exec(style.transform);
++  const transform = matrix
++    ? matrix[1].split(',').map((n) => Number(n.trim()))
++    : null;
++  const [ox, oy] = style.transformOrigin.split(/\s+/).map((n) => parseFloat(n) || 0);
++  return {
++    fit: style.objectFit || 'cover',
++    position: {
++      x: placeOf(x, PLAIN_PLACING.position.x),
++      y: placeOf(y, PLAIN_PLACING.position.y),
++    },
++    transform:
++      transform?.length === 6 && transform.every(Number.isFinite) ? transform : null,
++    origin: { x: ox ?? 0, y: oy ?? 0 },
++    filters,
++    opacity,
++  };
++}
 +
 +/** A corner's radius: a length, or a percentage of the box's shorter side. */
 +function cornerOf(value: string, rect: DOMRect): number {
@@ -148,31 +268,55 @@ index d4f41f0b4..9a76aeba0 100644
 +  animation.playState === 'running' &&
 +  animation.effect?.getTiming().iterations !== Infinity;
 +
++/** One that never ends, as a theme's pulse. */
++const endless = (animation: Animation) =>
++  animation.playState === 'running' &&
++  animation.effect?.getTiming().iterations === Infinity;
++
++/** On the picture's stand-in for the moment it's read, which stops a theme's animations on it (BridgeScript). */
++const READING = 'data-tvos-reading';
++
 +/**
 + * How custom CSS shows the art, for the app's to follow, as the page draws no copy of its own
 + * (AIOStreamsTVOS): the picture's stand-in (`ArtStandIn`), its frame and each box up to the art's own
 + * hidden (`display`, `visibility`) or faded (`opacity`, multiplied), and the corners the picture
-+ * rounds, else the art's box, else its frame. Null while any of them animates to an end (`settling`),
-+ * which the app makes itself: it's read once they've settled. Without custom CSS the art shows whole
-+ * with square corners, as before.
++ * rounds, else the art's box, else its frame; and how the stand-in places, turns and filters the
++ * picture (`placingOf`). Null while any of them animates to an end (`settling`), which the app makes
++ * itself: it's read once they've settled. Without custom CSS the art shows whole with square corners,
++ * covering its box from the top, as before.
 + */
 +function lookOf(target: HTMLElement, art: HTMLElement): Look | null {
 +  const picture = target.querySelector<HTMLElement>(`[${STAND_IN}]`);
-+  let opacity = 1;
-+  for (
-+    let el: HTMLElement | null = picture ?? target;
-+    el;
-+    el = el === art ? null : el.parentElement
-+  ) {
-+    if (el.getAnimations().some(settling)) return null;
-+    const style = getComputedStyle(el);
-+    if (style.display === 'none' || style.visibility === 'hidden') opacity = 0;
-+    else opacity *= Number(style.opacity) || 0;
++  // The stand-in's own values, with no animation or transition of a theme's moving them (BridgeScript
++  // stops them while this is set): read at a random point of a pulse, its filters or opacity changed
++  // at each read, and the app made the picture again each time. It draws nothing, so its animations
++  // starting over as this goes are unseen.
++  picture?.setAttribute(READING, '');
++  try {
++    let opacity = 1;
++    for (
++      let el: HTMLElement | null = picture ?? target;
++      el;
++      el = el === art ? null : el.parentElement
++    ) {
++      const animations = el.getAnimations();
++      if (animations.some(settling)) return null;
++      const style = getComputedStyle(el);
++      if (style.display === 'none' || style.visibility === 'hidden') opacity = 0;
++      // A box the page draws, which a theme animates for good: not followed, as it's read only now and
++      // then, and the app's art would jump between the values it happened on.
++      else if (!animations.some(endless)) opacity *= Number(style.opacity) || 0;
++    }
++    const placing = placingOf(picture);
++    opacity *= placing.opacity;
++    const own = picture && cornersOf(picture);
++    const box = cornersOf(art);
++    const corners =
++      own && rounded(own) ? own : rounded(box) ? box : cornersOf(target);
++    return { ...placing, opacity, corners };
++  } finally {
++    picture?.removeAttribute(READING);
 +  }
-+  const own = picture && cornersOf(picture);
-+  if (own && rounded(own)) return { opacity, corners: own };
-+  const box = cornersOf(art);
-+  return { opacity, corners: rounded(box) ? box : cornersOf(target) };
 +}
 +
 +const sameLook = (a: Look, b: Look) => JSON.stringify(a) === JSON.stringify(b);
@@ -180,7 +324,7 @@ index d4f41f0b4..9a76aeba0 100644
  /**
   * On an Apple TV, has the app draw `src` where `art`'s `frame` lies, within
   * `art`, while `on`. Its edges fade out over `fade`, or with the artwork
-@@ -163,6 +259,8 @@ export function useAppBackdrop(
+@@ -163,6 +403,8 @@ export function useAppBackdrop(
      /** Counted among the backdrops the app draws, which hides the page's copies. */
      let holding = false;
      let frame = 0;
@@ -189,7 +333,7 @@ index d4f41f0b4..9a76aeba0 100644
      const hold = (on: boolean) => {
        if (on === holding) return;
        holding = on;
-@@ -212,6 +310,10 @@ export function useAppBackdrop(
+@@ -212,6 +454,10 @@ export function useAppBackdrop(
        asked = next;
        const scale = window.visualViewport?.scale || 1;
        const fade = edgesNow();
@@ -200,7 +344,7 @@ index d4f41f0b4..9a76aeba0 100644
        send({
          src: next,
          frame: scaled(at.box, scale),
-@@ -220,6 +322,14 @@ export function useAppBackdrop(
+@@ -220,6 +466,30 @@ export function useAppBackdrop(
          // Where the page was scrolled to as it measured, which the app follows the scroll from.
          scrollY: (document.scrollingElement?.scrollTop ?? 0) * scale,
          quick: !drawn,
@@ -212,10 +356,26 @@ index d4f41f0b4..9a76aeba0 100644
 +          br: look.corners.br * scale,
 +          bl: look.corners.bl * scale,
 +        },
++        // And placing, turning or filtering the picture in it (`placingOf`), lengths scaled as the
++        // frame is.
++        fit: look.fit,
++        position: {
++          x: { pct: look.position.x.pct, px: look.position.x.px * scale },
++          y: { pct: look.position.y.pct, px: look.position.y.px * scale },
++        },
++        transform: look.transform && [
++          ...look.transform.slice(0, 4),
++          look.transform[4] * scale,
++          look.transform[5] * scale,
++        ],
++        origin: { x: look.origin.x * scale, y: look.origin.y * scale },
++        filters: look.filters.map((f) =>
++          f.name === 'blur' ? { ...f, value: f.value * scale } : f
++        ),
          // No copy of the page's shows over it: the app fades it in from nothing itself.
          noCopy: true,
          ...(fade && {
-@@ -285,6 +395,16 @@ export function useAppBackdrop(
+@@ -285,6 +555,16 @@ export function useAppBackdrop(
        passive: true,
      });
      addEventListener('resize', later);
@@ -232,7 +392,7 @@ index d4f41f0b4..9a76aeba0 100644
      // The second frame's callback runs once the first, with the page and its shades, is drawn.
      firstFrame = requestAnimationFrame(() => {
        firstFrame = requestAnimationFrame(() => {
-@@ -302,6 +422,7 @@ export function useAppBackdrop(
+@@ -302,6 +582,7 @@ export function useAppBackdrop(
        washes.disconnect();
        document.removeEventListener('scroll', scrolled, { capture: true });
        removeEventListener('resize', later);
