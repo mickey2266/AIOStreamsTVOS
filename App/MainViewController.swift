@@ -219,10 +219,18 @@ final class MainViewController: UIViewController, RemoteReceiver {
      */
     private var safeMode = false
 
+    /**
+     * Custom CSS on the layers the app draws that it can't follow, by layer (`tvos-css-unfollowed`,
+     * patches/web/0155): a theme's `radial-gradient()` background, a `clip-path` shape on the backdrop.
+     * Nil until this page has said; cleared as a page loads.
+     */
+    private var cssUnfollowed: [String: [String]]?
+
     private func loadPage(at url: URL? = nil) {
         guard let web else { return }
         connected = false
         linksReady = false
+        cssUnfollowed = nil
         // No text while it loads, only the black screen; a notice from the last load goes.
         status.isHidden = true
         web.setStartScript(BridgeScript.make(
@@ -458,6 +466,7 @@ final class MainViewController: UIViewController, RemoteReceiver {
         lines.append("Wash: \(wash.summary)")
         lines.append("Theme background: \(pageArt.summary)")
         lines.append("Trailer shades: \(shades.summary)")
+        lines.append("Custom CSS not followed: \(cssUnfollowedSummary)")
         lines.append("Video: \(stage.summary), \(videoView.isHidden ? "video view hidden" : "video view shown")")
         lines.append("")
         lines += AppAnswers.videoLines(player: engine, window: view.window)
@@ -569,6 +578,15 @@ final class MainViewController: UIViewController, RemoteReceiver {
             self?.web?.focusPage()
         })
         present(confirm, animated: true)
+    }
+
+    /// The app menu's line of custom CSS the app can't follow on its layers, by layer.
+    private var cssUnfollowedSummary: String {
+        guard let cssUnfollowed else { return "not reported yet" }
+        guard !cssUnfollowed.isEmpty else { return "none seen" }
+        return cssUnfollowed.keys.sorted()
+            .map { "\($0): \(cssUnfollowed[$0, default: []].joined(separator: ", "))" }
+            .joined(separator: "; ")
     }
 
     /// `rgb(r, g, b)` as the page sends its colour (read off a canvas pixel), or nil.
@@ -834,6 +852,14 @@ final class MainViewController: UIViewController, RemoteReceiver {
         case "tvos-backdrop":
             // The hero's or a title page's backdrop, drawn here at 4K, or put away (patches/web/0048).
             backdrop.handle(message)
+        case "tvos-css-unfollowed":
+            // What custom CSS on the app's layers it can't follow, for the app menu (patches/web/0155).
+            var layers: [String: [String]] = [:]
+            for (layer, what) in message.object("layers") ?? [:] {
+                let list = (what as? [Any] ?? []).compactMap { $0 as? String }.prefix(8).map { String($0.prefix(80)) }
+                if !list.isEmpty { layers[String(layer.prefix(40))] = Array(list) }
+            }
+            cssUnfollowed = layers
         case "tvos-wash":
             // "Background from artwork"'s wash, drawn here beneath the page, or none (patches/web/0050).
             wash.handle(message)
