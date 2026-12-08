@@ -9,9 +9,9 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")/.." && pwd)"
-# The AIOStreams commit the patches are made against (main on 2026-12-07, with the apps' torrent
-# and usenet engine at v1.2.6); a branch, a tag or another commit in AIOSTREAMS_REF tries another.
-ref="${AIOSTREAMS_REF:-d5becebe9d7f299404f69c99243f4a8c70d422c2}"
+# The AIOStreams commit the patches are made against (main on 2026-12-08, with the apps' torrent
+# and usenet engine at v1.2.7); a branch, a tag or another commit in AIOSTREAMS_REF tries another.
+ref="${AIOSTREAMS_REF:-87d298e27afe829d1f86e8b03397eaa0e595642d}"
 repo="${AIOSTREAMS_REPO:-https://github.com/Viren070/AIOStreams.git}"
 src="${AIOSTREAMS_DIR:-}"
 
