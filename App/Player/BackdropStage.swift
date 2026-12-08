@@ -89,6 +89,18 @@ final class BackdropStage {
     private let frameView = UIView()
     /// The art as it came, while it's drawn through filters (`loadPlain`).
     private var plain: (src: String, image: UIImage)?
+    /// The art's box is pinned to the screen (`fixed`), so the art doesn't follow the page's scroll.
+    private var pinned = false
+    /**
+     * A theme's own masks and `clip-path: inset()`s on the art's boxes (patches/web/0144): each a
+     * `linear-gradient()` (a clip's solid, its corners rounded by `radius`) over a box,
+     * by where it lies from the art's box (`frame`), in points. The art is drawn through each in turn,
+     * one view inside the next, so they multiply, as boxes inside boxes do, and outside a mask's box
+     * nothing shows, as CSS clips a masked box's content to it.
+     */
+    private var themeMasks: [Message] = []
+    private var maskViews: [UIView] = []
+    private var themeMaskScale: CGFloat = 1
 
     /// Where the page was scrolled to as the art was placed, and as it last measured, in the scroll view's points.
     private var placedAt: CGFloat?
@@ -161,6 +173,11 @@ final class BackdropStage {
         self.src = src
         // A trailer playing in its place: the art fades off it, and back once it ends.
         pageHidden = message.flag("hidden") == true
+        // In a box a theme makes `fixed` (or `sticky`, which the page measures again as it scrolls,
+        // patches/web/0144): the art stays where the page measured it, not following the scroll.
+        let wasPinned = pinned
+        pinned = message.flag("fixed") == true
+        if wasPinned, !pinned { placedAt = nil }
         // Custom CSS hiding or fading the art, or rounding its box's corners (patches/web/0140).
         if let opacity = message.number("opacity"), opacity.isFinite {
             cssAlpha = CGFloat(min(max(opacity, 0), 1))
@@ -260,6 +277,56 @@ final class BackdropStage {
             transform = .identity
         }
         filters = Array(message.list("filters").prefix(8))
+        themeMasks = Array(message.list("masks").prefix(4))
+        themeMaskScale = scale
+    }
+
+    /// The theme's masks (`themeMasks`), laid over the art's box as it now lies in `view`.
+    private func applyThemeMasks() {
+        if maskViews.count != themeMasks.count {
+            frameView.removeFromSuperview()
+            maskViews.forEach { $0.removeFromSuperview() }
+            maskViews = themeMasks.map { _ in
+                let wrap = UIView()
+                wrap.isUserInteractionEnabled = false
+                return wrap
+            }
+            var parent: UIView = view
+            for wrap in maskViews {
+                parent.addSubview(wrap)
+                parent = wrap
+            }
+            parent.addSubview(frameView)
+        }
+        let origin = CGPoint(x: box.minX - clip.minX, y: box.minY - clip.minY)
+        for (wrap, spec) in zip(maskViews, themeMasks) {
+            wrap.frame = CGRect(origin: .zero, size: clip.size)
+            func number(_ key: String) -> CGFloat {
+                guard let value = spec.number(key), value.isFinite else { return 0 }
+                return CGFloat(min(max(value, -100_000), 100_000)) * themeMaskScale
+            }
+            let rect = CGRect(x: origin.x + number("x"), y: origin.y + number("y"),
+                              width: max(number("width"), 1), height: max(number("height"), 1))
+            let shade = (wrap.layer.mask as? CAGradientLayer) ?? CAGradientLayer()
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            shade.frame = rect
+            let angle = (spec.number("angle") ?? 180) * .pi / 180
+            let dx = CGFloat(sin(angle.isFinite ? angle : .pi)), dy = CGFloat(-cos(angle.isFinite ? angle : .pi))
+            // As CSS lays a gradient's line: through the box's centre, as long as the box is across.
+            let length = abs(rect.width * dx) + abs(rect.height * dy)
+            shade.startPoint = CGPoint(x: 0.5 - dx * length / 2 / rect.width, y: 0.5 - dy * length / 2 / rect.height)
+            shade.endPoint = CGPoint(x: 0.5 + dx * length / 2 / rect.width, y: 0.5 + dy * length / 2 / rect.height)
+            let stops = spec.list("stops")
+            shade.colors = stops.map { UIColor(white: 0, alpha: CGFloat(min(max($0.number("a") ?? 1, 0), 1))).cgColor }
+            shade.locations = stops.map { NSNumber(value: min(max($0.number("at") ?? 0, 0), 1)) }
+            // A theme's `clip-path: inset(… round …)` comes as a solid mask with its corners rounded.
+            let radius = min(number("radius"), min(rect.width, rect.height) / 2)
+            shade.cornerRadius = max(radius, 0)
+            shade.masksToBounds = radius > 0
+            wrap.layer.mask = shade
+            CATransaction.commit()
+        }
     }
 
     /// Where the picture lies in its box, by the box's own measure, as `object-fit` and `object-position` place it.
@@ -356,9 +423,9 @@ final class BackdropStage {
         return points + scrollInset
     }
 
-    /// The page scrolled: the art moves with it, frame by frame.
+    /// The page scrolled: the art moves with it, frame by frame, unless its box is pinned to the screen.
     private func scrolled(to y: CGFloat) {
-        guard !view.isHidden, let placedAt else { return }
+        guard !view.isHidden, !pinned, let placedAt else { return }
         let moved = y - placedAt
         guard abs(view.frame.origin.y - (clip.minY - moved)) >= 0.25 else { return }
         CATransaction.begin()
@@ -379,6 +446,7 @@ final class BackdropStage {
         var css = "fit \(fit)"
         if !transform.isIdentity { css += ", transformed" }
         if !filters.isEmpty { css += ", \(filters.count) filter" + (filters.count == 1 ? "" : "s") }
+        if !themeMasks.isEmpty { css += ", \(themeMasks.count) theme mask" + (themeMasks.count == 1 ? "" : "s") }
         return "shown at \(place), \(fades), \(mask), alpha \(String(format: "%.2f", view.alpha)), \(css), \(decoded.count) decoded"
     }
 
@@ -411,10 +479,13 @@ final class BackdropStage {
         pageHidden = false
         cssAlpha = 1
         artKey = nil
+        pinned = false
         fit = "cover"
         position = ((50, 0), (0, 0))
         transform = .identity
         filters = []
+        themeMasks = []
+        applyThemeMasks()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         frameView.transform = .identity
@@ -477,6 +548,7 @@ final class BackdropStage {
         frameView.center = CGPoint(x: box.midX - clip.minX, y: box.midY - clip.minY)
         frameView.transform = transform
         CATransaction.commit()
+        applyThemeMasks()
         let spot = self.placed(image.size)
         // The same art, already shown or dissolving in: only moved, whichever copy of it this is.
         if let shown, shownSrc == src {

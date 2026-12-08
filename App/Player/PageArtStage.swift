@@ -60,6 +60,15 @@ final class PageArtStage {
     private var drawnKey: String?
     /// New backgrounds asked for, so only the newest one's drawing clears `drawingKey`.
     private var freshAsks = 0
+    /// The document's height and whether every layer was drawn, as last laid out.
+    private var drawnHeight: Double?
+    private var drawnAll = false
+
+    /// A box's opacity as the page sends it.
+    private static func alpha(_ spec: Message?) -> CGFloat {
+        let opacity = spec?.number("opacity") ?? 1
+        return CGFloat(opacity.isFinite ? min(max(opacity, 0), 1) : 1)
+    }
     /// Pictures by address, the newest last, so the page reading its CSS again loads none again.
     private var decoded: [(src: String, image: UIImage)] = []
     private static let keep = 4
@@ -162,6 +171,7 @@ final class PageArtStage {
         let bodySpec = message.object("body")
         let pageSpec = message.object("page")
         let layers = (bodySpec?.list("layers") ?? []) + (pageSpec?.list("layers") ?? [])
+            + (pageSpec?.object("before")?.list("layers") ?? []) + (pageSpec?.object("after")?.list("layers") ?? [])
         guard !layers.isEmpty || bodySpec?.object("color") != nil else {
             clear()
             return
@@ -172,14 +182,28 @@ final class PageArtStage {
         }
         // The document's height alone changing, as a grid loads more, lays the layers again from the
         // pictures and tiles kept: nothing new is loaded or drawn.
+        // Nor its opacity: a theme fading the page, followed frame by frame (patches/web/0144), only
+        // changes the boxes' alpha.
         var unchanged = message
         if var body = bodySpec {
             body.removeValue(forKey: "height")
+            body.removeValue(forKey: "opacity")
             unchanged["body"] = body
+        }
+        if var page = pageSpec {
+            page.removeValue(forKey: "opacity")
+            unchanged["page"] = page
         }
         unchanged.removeValue(forKey: "id")
         let key = JSON.key(unchanged)
         let fresh = key != drawnKey
+        let height = bodySpec?.number("height")
+        if !fresh, height == drawnHeight {
+            body.alpha = Self.alpha(bodySpec)
+            page.alpha = Self.alpha(pageSpec)
+            reply(["type": "tvos-page-art", "id": id, "drawn": drawnAll])
+            return
+        }
         // Set before the pictures load and decode, which can be what runs the app out of memory too.
         if fresh {
             freshAsks += 1
@@ -221,16 +245,30 @@ final class PageArtStage {
                 let loaded = batch.loaded
                 for (src, image) in loaded { self.remember(src, image) }
                 self.body.backgroundColor = Self.color(bodySpec?.object("color"))
-                let height = bodySpec?.number("height").flatMap { $0.isFinite && $0 > 0 ? CGFloat($0) * scale : nil }
-                self.documentHeight = height.map { min(max($0, self.body.bounds.height), Self.largest) }
+                let points = height.flatMap { $0.isFinite && $0 > 0 ? CGFloat($0) * scale : nil }
+                self.documentHeight = points.map { min(max($0, self.body.bounds.height), Self.largest) }
                 let bodyMade = self.fill(self.body, bodySpec, images: loaded, scale: scale)
-                let pageMade = self.fill(self.page, pageSpec, images: loaded, scale: scale)
+                var pageMade = self.fill(self.page, pageSpec, images: loaded, scale: scale)
+                // The background box's `::before` and `::after` over its own layers, each the box's size
+                // and with its own opacity, as a theme's wallpaper or overlay there is (patches/web/0144).
+                for name in ["before", "after"] {
+                    guard let part = pageSpec?.object(name) else { continue }
+                    let holder = UIView(frame: self.page.bounds)
+                    holder.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+                    holder.isUserInteractionEnabled = false
+                    let made = self.fill(holder, part, images: loaded, scale: scale)
+                    self.page.addSubview(holder)
+                    pageMade.drawn += made.drawn
+                    pageMade.missing += made.missing
+                }
                 let drawnLayers = bodyMade.drawn + pageMade.drawn
                 let missing = bodyMade.missing + pageMade.missing
                 self.hasLayers = drawnLayers > 0 || self.body.backgroundColor != nil
                 self.followScroll(placing: true)
                 self.updateShown()
                 self.drawnKey = key
+                self.drawnHeight = height
+                self.drawnAll = drawnLayers > 0 && missing == 0
                 var summary = "none"
                 if drawnLayers > 0 {
                     summary = self.scrollers.isEmpty && self.scrollTiles.isEmpty ? "" : "body scrolls, "
@@ -257,6 +295,8 @@ final class PageArtStage {
         documentHeight = nil
         lastScroll = nil
         drawnKey = nil
+        drawnHeight = nil
+        drawnAll = false
         body.alpha = 1
         page.alpha = 1
         body.backgroundColor = nil
@@ -286,8 +326,7 @@ final class PageArtStage {
             scrollTiles = []
             scrollGradients = []
         }
-        let opacity = spec?.number("opacity") ?? 1
-        box.alpha = CGFloat(opacity.isFinite ? min(max(opacity, 0), 1) : 1)
+        box.alpha = Self.alpha(spec)
         var drawn = 0
         var missing = 0
         for layer in (spec?.list("layers") ?? []).prefix(8).reversed() {

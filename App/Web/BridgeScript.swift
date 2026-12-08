@@ -356,8 +356,10 @@ enum BridgeScript {
       [SIDE, TRAILER_SIDE, TRAILER_BOTTOM, TRAILER_TOP,
         "[data-ui='hero-shade'][data-name='bottom']", "[data-ui='item-backdrop-shade'][data-name='bottom']"]
         .join(',') + NO_MASK,
+      // Not while the page reads a theme's own mask on them (`data-tvos-reading`, patches/web/0144), which
+      // the app then draws over its art.
       [SOLID + "[data-ui='item-backdrop']", SOLID + "[data-ui='hero-art']", SOLID + "[data-ui='backdrop-frame']"]
-        .join(',') + NO_MASK
+        .map((s) => s + ':not([data-tvos-reading])').join(',') + NO_MASK
     );
     // RTL after LTR, at the same weight, so it wins.
     cosmetic.push(
@@ -369,10 +371,14 @@ enum BridgeScript {
       ":where(html[dir='rtl'])" + TRAILER_SIDE + plain('left', mix(60) + ' 30%'),
       TRAILER_BOTTOM + plain('top', mix(60) + ' 30%'),
       TRAILER_TOP + '{background:linear-gradient(to bottom,' + mix(70) + ',transparent)}',
-      [zero(SOLID + "[data-ui='item-backdrop']") + '::after', zero(SOLID + "[data-ui='hero-art']") + '::after'].join(',') +
+      // Not on a box whose own mask a theme took off or replaced (`data-tvos-bare`, patches/web/0144): the
+      // edge stands in for upstream's mask, which isn't drawn there on other devices either.
+      [zero(SOLID + "[data-ui='item-backdrop']:not([data-tvos-bare])") + '::after',
+        zero(SOLID + "[data-ui='hero-art']:not([data-tvos-bare])") + '::after'].join(',') +
         edge('top', 'left:0;right:0;bottom:0;top:calc(100% - 2px)'),
-      zero(SOLID + "[data-ui='backdrop-frame']") + '::after' + edge('right', 'top:0;bottom:0;left:0;right:calc(100% - 12rem)'),
-      zero("html[dir='rtl']:not([data-art-wash]) [data-ui='backdrop-frame']") + '::after' +
+      zero(SOLID + "[data-ui='backdrop-frame']:not([data-tvos-bare])") + '::after' +
+        edge('right', 'top:0;bottom:0;left:0;right:calc(100% - 12rem)'),
+      zero("html[dir='rtl']:not([data-art-wash]) [data-ui='backdrop-frame']:not([data-tvos-bare])") + '::after' +
         edge('left', 'top:0;bottom:0;right:0;left:calc(100% - 12rem)')
     );
     /*
@@ -409,6 +415,10 @@ enum BridgeScript {
       // The background's own, the same, once the app draws it: shown over the app's while a trailer
       // cuts its hole, or before the app draws the page's colour, it would be drawn twice.
       "html[data-app-page-art] [data-ui='page-background']:not([data-tvos-reading]){background-image:none!important}",
+      // And a theme's wallpaper or overlay on its `::before` or `::after` (patches/web/0144), drawn by the
+      // app too.
+      "html[data-app-page-art] [data-ui='page-background']:not([data-tvos-reading])::before," +
+        "html[data-app-page-art] [data-ui='page-background']:not([data-tvos-reading])::after{background:none!important}",
       // Cleared, the background still takes a layer the screen's size, as `position: fixed`, and the
       // page over it layers of their own for overlapping it. Hidden instead (4117b98), composited
       // memory halved, but scrolling a title page while its trailer played drew the sidebar, fixed
@@ -449,7 +459,8 @@ enum BridgeScript {
       // drawn, while the copy is hidden, as during the page's own scrolls.
       [APP_BACKDROP_SOLID + "[data-ui='hero-art']", APP_BACKDROP_SOLID + "[data-ui='item-backdrop']",
         APP_BACKDROP_SOLID + "[data-ui='backdrop-frame']", APP_BACKDROP_SOLID + "[data-ui='hero-corner']",
-        APP_BACKDROP_SOLID + "[data-ui='hero-corner']>div"].join(',') + NO_MASK
+        APP_BACKDROP_SOLID + "[data-ui='hero-corner']>div"].map((s) => s + ':not([data-tvos-reading])').join(',') +
+        NO_MASK
     );
     /*
      * Frosted and liquid glass (Theme > Glass surface: the navigation, and with Glass panels on, the

@@ -641,10 +641,43 @@ More for custom CSS:
   addresses and the bundled web app, with `background-size` (`cover`, `contain`, lengths,
   percentages), `background-position` and `background-repeat`; and `linear-gradient()`s with colour
   stops at percentages. Radial and conic gradients, `image-set()`, stops at lengths and blend modes
-  aren't drawn. The background's `visibility` and `opacity` hide or fade its layers. Once the app has
+  aren't drawn. The background's `visibility` and `opacity` hide or fade its layers. Its `::before`
+  and `::after`, where a theme often puts a wallpaper or an overlay, are read too (patch 0144): their
+  layers, their colour beneath them, and their own opacity, drawn over the box's layers, each over the
+  whole box (a hidden box's can't be measured, and a theme's is nearly always `inset: 0`). The app's
+  wash is drawn over all of them, so a `::after` the page would paint over the wash is beneath it here. Once the app has
   drawn them, the page's own picture is cleared where the box still shows (a trailer's hole, before the
   app's colour is drawn: `data-app-page-art`), so it isn't drawn twice. A 4K picture costs about 32 MB,
   in the app's memory, not the page's. The app menu's report has a "Theme background:" line.
+- **A theme's masks on the backdrop's boxes**
+  (`patches/web/0144-tvos-app-follows-theme-masks-and-page-fades.patch`): the art's frame and each box
+  up to the art's own (`item-backdrop`, `hero-art`, `backdrop-frame`, `hero-corner` and the box in it)
+  are read with `data-tvos-reading` on them, past the bridge's rules that take masks off for the
+  memory. A mask that's upstream's own (its classes', or the artwork background's `--fade-down` and
+  `--fade-side`, compared as WebKit computes them) is left to the app's fades that stand in for it. One
+  a theme took off or replaced takes the app's fade for it off too, and the bridge's 2px and 12rem
+  edges on that box (`data-tvos-bare`), as neither is drawn on other devices then. One a theme set, a
+  single `linear-gradient()`, is drawn over the app's art at its `mask-size` and `mask-position` in its
+  box (`BackdropStage`'s theme masks, multiplied, one view inside the next). A `clip-path: inset()` on
+  one of those boxes, with `round`, comes the same way, as a solid mask on that much of the box with
+  its corners rounded by the largest radius; other `clip-path` shapes aren't followed. `filter`s on the
+  boxes (a theme darkening the backdrop on `hero-art` or `item-backdrop`) are drawn into the picture
+  after its own, outward, as CSS applies them, and their `opacity()` folds into the alpha. Masks are read before the
+  read waits out the art's own fade in, so the edges don't show over new art for that moment. Masks of
+  pictures or several layers, and a gradient repeated smaller than its box, aren't followed.
+- **Art in a pinned box**: an art box a theme makes `position: fixed`, or one inside such a box, is
+  sent as `fixed`, so the app's art stays put as the page scrolls rather than following it; one that's
+  `sticky` is measured again as the page scrolls, as it moves until it sticks.
+- **A theme fading the page**: a finite animation or transition on `[data-ui=page-background]` or in it
+  (a theme fading the page out as a title's trailer plays) is followed frame by frame (`followFades`)
+  by the app's wash, the theme background it draws and the page's colour. The colour fades and hides
+  with that box only while a trailer cuts its hole or a video plays: the rest of the time the Android
+  app paints the root the page's colour beneath it (`html.see-through[data-host='android-app']`), so a
+  theme hiding the box leaves the colour there, and so does this app. An opacity change alone only
+  sets the theme background's alpha. Endless animations aren't followed.
+- **Anchor positioning**: themes that place parts with CSS `anchor()` (a glass pill behind the top
+  tabs, for one) need it in the Apple TV's WebKit, which has it from tvOS 26. On older tvOS those parts
+  are misplaced or missing; nothing the app does changes that.
 - **Cards keep their numbers**: each card in a row has `data-index`, its place from 0. A long row
   holds its undrawn cards in one box (`RowGap`, patch 0044), which `:nth-child` and CSS counters
   count as one card, so a "Top 10" numbering theme can match `[data-index]` instead.
