@@ -18,9 +18,51 @@ final class WashStage {
     var reply: (Message) -> Void = { _ in }
     /// The wash shown, for the keyboard's box to be drawn the same (SearchKeyboard's `KeyboardLook`).
     private(set) var image: UIImage?
-    /// The wash's picture as it shows, nil where custom CSS hides it (`look`): the keyboard's box then
-    /// takes the page's colour instead.
-    var shownImage: UIImage? { picture.alpha > 0 && view.alpha > 0 ? image : nil }
+    /**
+     * The wash as it shows, for the keyboard's box to be drawn the same (`KeyboardLook`): the box's
+     * colour custom CSS gives it (`look`'s tint), then the picture, each as faded as here, at a small
+     * size, as the picture is a blur. A theme that hides the picture and colours the box from the
+     * artwork (`[data-ui=art-wash]{background-color:var(--art-tint)}`) had the keyboard's box in the
+     * page's colour instead, black where the page showed the artwork's colour. Nil where none of it shows.
+     */
+    var keyboardImage: UIImage? {
+        guard !view.isHidden, view.alpha > 0, view.bounds.width > 0, view.bounds.height > 0 else { return nil }
+        var tint: UIColor?
+        if let colour = view.backgroundColor {
+            var alpha: CGFloat = 0
+            _ = colour.getRed(nil, green: nil, blue: nil, alpha: &alpha)
+            if alpha > 0 { tint = colour }
+        }
+        let shownPicture = picture.alpha > 0 ? image : nil
+        guard tint != nil || shownPicture != nil else { return nil }
+        let size = CGSize(width: Self.keyboardWidth,
+                          height: (Self.keyboardWidth * view.bounds.height / view.bounds.width).rounded())
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+        let faded = view.alpha
+        let pictureAlpha = picture.alpha
+        return UIGraphicsImageRenderer(size: size, format: format).image { context in
+            let cg = context.cgContext
+            cg.setAlpha(faded)
+            cg.beginTransparencyLayer(auxiliaryInfo: nil)
+            if let tint {
+                tint.setFill()
+                cg.fill(CGRect(origin: .zero, size: size))
+            }
+            if let shownPicture, shownPicture.size.width > 0, shownPicture.size.height > 0 {
+                // Stretched to cover, as the wash's picture is (`scaleAspectFill`).
+                let k = max(size.width / shownPicture.size.width, size.height / shownPicture.size.height)
+                let drawn = CGSize(width: shownPicture.size.width * k, height: shownPicture.size.height * k)
+                shownPicture.draw(in: CGRect(x: (size.width - drawn.width) / 2, y: (size.height - drawn.height) / 2,
+                                             width: drawn.width, height: drawn.height),
+                                  blendMode: .normal, alpha: pictureAlpha)
+            }
+            cg.endTransparencyLayer()
+        }
+    }
+    /// The keyboard's copy's width: the wash is a blur, so a small one stretched looks the same.
+    private static let keyboardWidth: CGFloat = 480
 
     /**
      * Holds the pictures, above the view's own colour: the page's wash is a box (`[data-ui=art-wash]`)

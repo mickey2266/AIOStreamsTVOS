@@ -581,7 +581,8 @@ final class MainViewController: UIViewController, RemoteReceiver {
     /// The page's colour, and the wash: the page's copy, or the one drawn here beneath it (WashStage).
     private func keyboardLook(_ message: Message) -> KeyboardLook {
         var look = KeyboardLook(background: message.text("background"), wash: message.text("wash"))
-        if look.wash == nil, !wash.view.isHidden { look.wash = wash.shownImage }
+        // As the app's wash shows, its colour from custom CSS too, over the page's.
+        if look.wash == nil { look.wash = wash.keyboardImage }
         return look
     }
 
