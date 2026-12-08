@@ -561,6 +561,8 @@ final class MainViewController: UIViewController, RemoteReceiver {
         confirm.addAction(UIAlertAction(title: "Reset", style: .destructive) { [weak self] _ in
             guard let self else { return }
             self.storage.clear()
+            // What the torrent and usenet engine kept on disk goes with the settings that asked for it.
+            EngineStreams.shared.reset()
             // The artwork the app kept and the cache settings it remembered go too; off the main thread,
             // as it deletes files, before the page loads again and sends its defaults.
             DispatchQueue.global(qos: .userInitiated).async { [weak self] in

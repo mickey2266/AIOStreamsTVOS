@@ -741,8 +741,11 @@ final class AetherPlayer {
         // the same address with the same options takes it, so a link made afresh for each play, or a pause
         // before leaving (`autoplay`), loads as before; and any other load deletes it, a trailer previewing
         // on the page included. The engine ignores it for live, a straight read and the software player. Not
-        // for a trailer, which nobody resumes.
+        // for a trailer, which nobody resumes. Nor for a torrent or usenet stream, whose engine keeps what
+        // played on disk itself (Keep on disk, `EngineStreams`), past the app's next launch: a copy here
+        // would hold the same video twice.
         options.retainsSessionCacheAfterStop = !live && !request.isTrailer
+            && !EngineStreams.shared.serves(request.url)
         openedHeld = options.heldSourceConnection
         // ASS and SSA cues come as their event lines, for libass (`SubtitleOverlay`); other formats are unaffected.
         options.preserveASSMarkup = true

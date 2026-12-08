@@ -51,15 +51,90 @@ final class EngineStreams {
         }
         // The type alone: a stream-open carries the usenet servers' passwords and the NZB's address.
         EngineLogBook.noteStreams("page sent \(type)")
-        queue.async { EngineHost.send(json) }
+        if type == "engine-settings" {
+            let folder = Self.folder
+            queue.async { EngineHost.send(Self.withRoomFor(json, in: folder)) }
+        } else {
+            queue.async { EngineHost.send(json) }
+        }
     }
 
-    /// The host keeps its state and NZBs in Caches, which tvOS may empty when short of space; the
-    /// page asks for no disk cache on a TV.
+    /**
+     * The page's Keep on disk (patches/web/0157), capped at a quarter of what this Apple TV has free, what
+     * the cache already holds counted as free, as the engine keeps to the size it's given whatever the
+     * space. The player buffers within a quarter of the free space too, so the two leave half of it.
+     * Asked again each time the page sends its settings, as each page load does; a smaller size than the
+     * cache holds trims it, oldest first, as the next host starts.
+     */
+    nonisolated private static func withRoomFor(_ json: String, in folder: URL) -> String {
+        guard let data = json.data(using: .utf8),
+              var message = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let asked = (message["cache"] as? NSNumber)?.int64Value, asked > 0
+        else { return json }
+        let held = cacheFolders(in: folder).reduce(Int64(0)) { $0 + bytes(in: $1) }
+        let free = (try? FileManager.default.attributesOfFileSystem(forPath: folder.path)[.systemFreeSize]
+            as? NSNumber)?.int64Value ?? 0
+        let room = (free + held) / 4
+        let kept = min(asked, room)
+        EngineLogBook.noteStreams(
+            "disk cache: \(asked >> 20) MiB asked, \(kept >> 20) MiB kept (\(held >> 20) MiB held, \(free >> 20) MiB free)"
+        )
+        guard kept != asked else { return json }
+        message["cache"] = kept
+        guard let capped = try? JSONSerialization.data(withJSONObject: message),
+              let text = String(data: capped, encoding: .utf8)
+        else { return json }
+        return text
+    }
+
+    /// The host's state folder, in Caches.
+    nonisolated private static var folder: URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("engine", isDirectory: true)
+    }
+
+    /// The engine's disk caches in its folder: torrents' pieces and usenet's articles (Engine/vendor's host).
+    nonisolated private static func cacheFolders(in folder: URL) -> [URL] {
+        [folder.appendingPathComponent("cache", isDirectory: true),
+         folder.appendingPathComponent("usenet-cache", isDirectory: true)]
+    }
+
+    nonisolated private static func bytes(in folder: URL) -> Int64 {
+        guard let walk = FileManager.default.enumerator(
+            at: folder, includingPropertiesForKeys: [.totalFileAllocatedSizeKey, .isRegularFileKey]
+        ) else { return 0 }
+        var total: Int64 = 0
+        for case let file as URL in walk {
+            let values = try? file.resourceValues(forKeys: [.totalFileAllocatedSizeKey, .isRegularFileKey])
+            if values?.isRegularFile == true { total += Int64(values?.totalFileAllocatedSize ?? 0) }
+        }
+        return total
+    }
+
+    /**
+     * The app's data reset: the host stops and what it kept on disk goes, after whatever was sent before,
+     * so the page that loads next starts with an empty cache. Its state, NZBs and torrents' details, stays.
+     */
+    func reset() {
+        guard isSetUp else {
+            DispatchQueue.global(qos: .userInitiated).async {
+                for dir in Self.cacheFolders(in: Self.folder) { try? FileManager.default.removeItem(at: dir) }
+            }
+            return
+        }
+        let folder = Self.folder
+        queue.async {
+            _ = EngineHost.stop()
+            for dir in Self.cacheFolders(in: folder) { try? FileManager.default.removeItem(at: dir) }
+        }
+        stoppedFrom = servedFrom ?? stoppedFrom
+        servedFrom = nil
+    }
+
+    /// The host keeps its state, NZBs and disk cache in Caches, which tvOS may empty when short of space.
     private func setUp() -> Bool {
         if isSetUp { return true }
-        let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("engine", isDirectory: true)
+        let folder = Self.folder
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         EngineHost.log { line in EngineLogBook.noteStreams(line) }
         // Which size this Apple TV got and the memory it was picked by, for the report.
@@ -136,8 +211,9 @@ final class EngineStreams {
      * bitrate and buffered. With 4 GB (the Apple TV 4K from 2022), the engine's largest: 512 MB of
      * pieces, about 30 s of a remux ahead, with 120 then 50 peers. With less (the earlier 4K's 3 GB, the
      * Apple TV HD's 2 GB), the desktop app's: 128 MB, with 100 then 40 peers. Usenet's article memory is
-     * 256 MB with either. The disk cache and upload stay as the page sends them on a TV (none), which
-     * replace the profile's own as each host starts (`engine-settings`, Engine/src/lib.rs).
+     * 256 MB with either. The disk cache and upload stay as the page sends them, which replace the
+     * profile's own as each host starts (`engine-settings`, Engine/src/lib.rs): on this Apple TV, its Keep
+     * on disk within the free space (`withRoomFor`).
      */
     private static var profile: EngineHost.Profile {
         ProcessInfo.processInfo.physicalMemory >= largestFrom ? .server : .desktop
