@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/app/live-tv/_components/guide.tsx b/packages/web/src/app/live-tv/_components/guide.tsx
-index bf0135a..91803be 100644
+index bf0135a..ade6127 100644
 --- a/packages/web/src/app/live-tv/_components/guide.tsx
 +++ b/packages/web/src/app/live-tv/_components/guide.tsx
 @@ -6,7 +6,12 @@ import { useSession } from '@/lib/jellyfin/session';
@@ -16,24 +16,27 @@ index bf0135a..91803be 100644
  import type { BaseItemDto } from '@/lib/jellyfin/types';
  import { CachedImage } from '@/components/cached-image';
  import { OVERSCAN, useKeyFocus } from '@/features/live-tv/channel-list';
-@@ -169,6 +174,7 @@ export function Guide({
+@@ -169,6 +174,8 @@ export function Guide({
    playingId,
    onFocus,
    onPlay,
++  onWatchLive,
 +  onFromStart,
    onRange,
    onLeaveUp,
    reminded,
-@@ -183,6 +189,8 @@ export function Guide({
+@@ -183,6 +190,10 @@ export function Guide({
    playingId?: string;
    onFocus(focus: GuideFocus): void;
    onPlay(channel: BaseItemDto, programme?: BaseItemDto): void;
++  /** Plays a channel live, offered in a long press's menu (AIOStreamsTVOS). */
++  onWatchLive?(channel: BaseItemDto): void;
 +  /** Plays a programme on now from its start, offered in a long press's menu (AIOStreamsTVOS). */
 +  onFromStart?(programme: BaseItemDto): void;
    onRange(first: number, last: number): void;
    /** Up from the first row, which the page sends on to what is above. */
    onLeaveUp(): void;
-@@ -393,6 +401,8 @@ export function Guide({
+@@ -393,6 +404,8 @@ export function Guide({
        role="grid"
        tabIndex={0}
        data-focus="own"
@@ -42,7 +45,7 @@ index bf0135a..91803be 100644
        aria-label={t`Guide`}
        aria-rowcount={total}
        // One surface with the sticky channels and times that hide what scrolls under them.
-@@ -413,7 +423,27 @@ export function Guide({
+@@ -413,7 +426,28 @@ export function Guide({
          const channel = channels[at?.row ?? focus.row];
          if (!channel || !openMenu) return;
          e.preventDefault();
@@ -64,6 +67,7 @@ index bf0135a..91803be 100644
 +        openMenu(
 +          {
 +            item: channel,
++            ...(onWatchLive && { watchLive: () => onWatchLive(channel) }),
 +            ...(again && { fromStart: () => onFromStart!(again) }),
 +          },
 +          box ? { clientX: box.left + 24, clientY: box.bottom } : e
@@ -72,10 +76,10 @@ index bf0135a..91803be 100644
      >
        <div
 diff --git a/packages/web/src/app/live-tv/page.tsx b/packages/web/src/app/live-tv/page.tsx
-index 8ebd08e..2f7b576 100644
+index 8ebd08e..d3851fa 100644
 --- a/packages/web/src/app/live-tv/page.tsx
 +++ b/packages/web/src/app/live-tv/page.tsx
-@@ -295,8 +295,28 @@ export function LiveTvPage({
+@@ -295,7 +295,32 @@ export function LiveTvPage({
        });
      else picker.play(channel);
    };
@@ -100,12 +104,15 @@ index 8ebd08e..2f7b576 100644
 +    !!playingId &&
 +    (playingId === channel.Id || playingId === airingOn(channel)?.Id);
    const watch = (channel: BaseItemDto) => {
--    if (docked && playingId === channel.Id) expandPlayback();
 +    if (watching(channel)) expandPlayback();
++    else play(channel);
++  };
++  // The menu's Watch live: live even over its programme played from its start (AIOStreamsTVOS).
++  const watchLive = (channel: BaseItemDto) => {
+     if (docked && playingId === channel.Id) expandPlayback();
      else play(channel);
    };
-   // Up from the channels lands on the group they are from, which a pill
-@@ -381,6 +401,8 @@ export function LiveTvPage({
+@@ -381,6 +406,8 @@ export function LiveTvPage({
      numbers.type(e.key);
    };
    const fromStart = (programme: BaseItemDto) => {
@@ -114,7 +121,7 @@ index 8ebd08e..2f7b576 100644
      if (canPreview())
        playDocked({ itemId: programme.Id!, sourceId: '', startMs: 0 });
      else picker.play(programme);
-@@ -393,8 +415,13 @@ export function LiveTvPage({
+@@ -393,8 +420,13 @@ export function LiveTvPage({
    };
    // One on now plays its channel, an earlier one from its start where the
    // channel keeps it, and a later one sets a reminder.
@@ -129,7 +136,7 @@ index 8ebd08e..2f7b576 100644
        watch(channel);
      else if (startOf(programme) > now) remind(programme);
      else if (caughtUp(programme)) fromStart(programme);
-@@ -547,7 +574,7 @@ export function LiveTvPage({
+@@ -547,7 +579,7 @@ export function LiveTvPage({
                channel={shown}
                programme={programme}
                now={now}
@@ -138,7 +145,7 @@ index 8ebd08e..2f7b576 100644
                onWatch={() => watch(shown)}
                onFromStart={() => programme && fromStart(programme)}
                reminded={reminders.has(programme?.Id)}
-@@ -577,9 +604,10 @@ export function LiveTvPage({
+@@ -577,9 +609,11 @@ export function LiveTvPage({
                  dayStart={dayStart}
                  now={now}
                  placed={focusFrom}
@@ -146,11 +153,12 @@ index 8ebd08e..2f7b576 100644
 +                playingId={playingChannelId}
                  onFocus={(next) => follow(next.row, next.at)}
                  onPlay={playFromGuide}
++                onWatchLive={watchLive}
 +                onFromStart={fromStart}
                  onRange={onRange}
                  onLeaveUp={leaveGuideUp}
                  reminded={reminded}
-@@ -606,10 +634,11 @@ export function LiveTvPage({
+@@ -606,10 +640,12 @@ export function LiveTvPage({
          schedules={schedules}
          now={now}
          placed={focusFrom}
@@ -159,11 +167,12 @@ index 8ebd08e..2f7b576 100644
          onActive={follow}
          onLeaveUp={leaveUp}
          onPlay={watch}
++        onWatchLive={watchLive}
 +        onFromStart={fromStart}
          onRange={onRange}
        />
      )
-@@ -657,7 +686,7 @@ export function LiveTvPage({
+@@ -657,7 +693,7 @@ export function LiveTvPage({
                  channel={shown}
                  programmes={shownProgrammes}
                  now={now}
@@ -173,10 +182,18 @@ index 8ebd08e..2f7b576 100644
                />
              )}
 diff --git a/packages/web/src/components/media/item-menu.tsx b/packages/web/src/components/media/item-menu.tsx
-index 968b58d..01be2cb 100644
+index 968b58d..ef88fad 100644
 --- a/packages/web/src/components/media/item-menu.tsx
 +++ b/packages/web/src/components/media/item-menu.tsx
-@@ -16,6 +16,7 @@ import {
+@@ -3,6 +3,7 @@ import { Trans } from '@lingui/react/macro';
+ import React from 'react';
+ import { flushSync } from 'react-dom';
+ import {
++  BiBroadcast,
+   BiCast,
+   BiCheck,
+   BiCheckDouble,
+@@ -16,6 +17,7 @@ import {
    BiReset,
    BiShuffle,
    BiSkipNext,
@@ -184,7 +201,7 @@ index 968b58d..01be2cb 100644
    BiSolidHeart,
    BiTv,
  } from 'react-icons/bi';
-@@ -59,6 +60,7 @@ import { openAddToPlaylist } from '@/features/playlists/playlists';
+@@ -59,6 +61,7 @@ import { openAddToPlaylist } from '@/features/playlists/playlists';
  import { playable as canPlay } from '@/lib/playlists';
  import { usingKeys } from '@/lib/input';
  import type { BaseItemDto } from '@/lib/jellyfin/types';
@@ -192,7 +209,7 @@ index 968b58d..01be2cb 100644
  
  function PlayEntries({ item }: { item: BaseItemDto }) {
    const picker = useVersionPicker();
-@@ -139,6 +141,11 @@ interface MenuTarget {
+@@ -139,6 +142,13 @@ interface MenuTarget {
    /** Opens the item's details, from a card that has them. */
    onDetails?: () => void;
    offerDrop?: boolean;
@@ -201,10 +218,12 @@ index 968b58d..01be2cb 100644
 +   * live guide or channel list offers it on a long press (AIOStreamsTVOS).
 +   */
 +  fromStart?: () => void;
++  /** Plays the channel live, as a press on it does, offered with `fromStart` (AIOStreamsTVOS). */
++  watchLive?: () => void;
  }
  
  interface Point {
-@@ -269,7 +276,13 @@ export function ItemMenu({
+@@ -269,7 +279,14 @@ export function ItemMenu({
    );
  }
  
@@ -215,14 +234,20 @@ index 968b58d..01be2cb 100644
 +  onDetails,
 +  offerDrop,
 +  fromStart,
++  watchLive,
 +}: MenuTarget) {
    const setPlayed = useSetPlayed();
    const setPlayedUpTo = useSetPlayedUpTo();
    const clearResume = useClearResume();
-@@ -302,6 +315,11 @@ function ItemMenuContent({ item, onPage, onDetails, offerDrop }: MenuTarget) {
+@@ -302,6 +319,16 @@ function ItemMenuContent({ item, onPage, onDetails, offerDrop }: MenuTarget) {
          {onPage ? item.Name : itemTitle(item)}
        </ContextMenuLabel>
        {playable && <PlayEntries item={item} />}
++      {watchLive && (
++        <ContextMenuItem data-name="watch-live" onSelect={watchLive}>
++          <BiBroadcast /> {tvText('liveTv.watchLive')}
++        </ContextMenuItem>
++      )}
 +      {fromStart && (
 +        <ContextMenuItem data-name="from-start" onSelect={fromStart}>
 +          <BiSkipPrevious /> {tvText('liveTv.playFromStart')}
@@ -232,7 +257,7 @@ index 968b58d..01be2cb 100644
          <ContextMenuItem
            data-name="add-to-playlist"
 diff --git a/packages/web/src/features/live-tv/channel-list.tsx b/packages/web/src/features/live-tv/channel-list.tsx
-index 6f68e4e..e67ae08 100644
+index 6f68e4e..4c97d01 100644
 --- a/packages/web/src/features/live-tv/channel-list.tsx
 +++ b/packages/web/src/features/live-tv/channel-list.tsx
 @@ -6,7 +6,13 @@ import { useSession } from '@/lib/jellyfin/session';
@@ -250,24 +275,27 @@ index 6f68e4e..e67ae08 100644
  import type { BaseItemDto } from '@/lib/jellyfin/types';
  import { CachedImage } from '@/components/cached-image';
  import { useOpenItemMenu } from '@/components/media/item-menu';
-@@ -102,6 +108,7 @@ export function ChannelList({
+@@ -102,6 +108,8 @@ export function ChannelList({
    playingId,
    onActive,
    onPlay,
++  onWatchLive,
 +  onFromStart,
    onRange,
    onLeaveUp = () => void move('up'),
    className,
-@@ -115,6 +122,8 @@ export function ChannelList({
+@@ -115,6 +123,10 @@ export function ChannelList({
    playingId?: string;
    onActive?(index: number): void;
    onPlay(channel: BaseItemDto): void;
++  /** Plays a channel live, offered in a long press's menu (AIOStreamsTVOS). */
++  onWatchLive?(channel: BaseItemDto): void;
 +  /** Plays a programme on now from its start, offered in a long press's menu (AIOStreamsTVOS). */
 +  onFromStart?(programme: BaseItemDto): void;
    onRange(first: number, last: number): void;
    /** Up from the first row, which goes to what is above where not given. */
    onLeaveUp?: () => void;
-@@ -247,6 +256,8 @@ export function ChannelList({
+@@ -247,6 +259,8 @@ export function ChannelList({
        role="listbox"
        tabIndex={0}
        data-focus="own"
@@ -276,7 +304,7 @@ index 6f68e4e..e67ae08 100644
        aria-label={t`Channels`}
        aria-activedescendant={
          channels[active] ? `channel-${channels[active].Id}` : undefined
-@@ -273,11 +284,26 @@ export function ChannelList({
+@@ -273,11 +287,27 @@ export function ChannelList({
          // A key's menu opens beside the active row.
          const row = scroller.current?.querySelector(`[data-index="${index}"]`);
          const box = row?.getBoundingClientRect();
@@ -298,6 +326,7 @@ index 6f68e4e..e67ae08 100644
 +        openMenu(
 +          {
 +            item: channel,
++            ...(onWatchLive && { watchLive: () => onWatchLive(channel) }),
 +            ...(again && { fromStart: () => onFromStart!(again) }),
 +          },
 +          at
@@ -327,189 +356,212 @@ index d2c708f..d4e1bd1 100644
  export function useGuideRange() {
    const { client } = useSession();
 diff --git a/packages/web/src/lib/hosts/shell/tvos-text.ts b/packages/web/src/lib/hosts/shell/tvos-text.ts
-index da57ac6..b3150ee 100644
+index da57ac6..edb9b66 100644
 --- a/packages/web/src/lib/hosts/shell/tvos-text.ts
 +++ b/packages/web/src/lib/hosts/shell/tvos-text.ts
-@@ -51,6 +51,7 @@ const TEXT = {
+@@ -51,6 +51,8 @@ const TEXT = {
      "liveRewind.minutes": "{n} minutes",
      "liveRewind.hour": "1 hour",
      "liveRewind.twoHours": "2 hours",
++    "liveTv.watchLive": "Watch live",
 +    "liveTv.playFromStart": "Play from the start",
    },
    "ar": {
      "row.seeAll": "عرض الكل",
-@@ -95,6 +96,7 @@ const TEXT = {
+@@ -95,6 +97,8 @@ const TEXT = {
      "liveRewind.minutes": "{n} دقيقة",
      "liveRewind.hour": "ساعة واحدة",
      "liveRewind.twoHours": "ساعتان",
++    "liveTv.watchLive": "مشاهدة مباشرة",
 +    "liveTv.playFromStart": "تشغيل من البداية",
    },
    "ca": {
      "row.seeAll": "Mostra-ho tot",
-@@ -139,6 +141,7 @@ const TEXT = {
+@@ -139,6 +143,8 @@ const TEXT = {
      "liveRewind.minutes": "{n} minuts",
      "liveRewind.hour": "1 hora",
      "liveRewind.twoHours": "2 hores",
++    "liveTv.watchLive": "Mira en directe",
 +    "liveTv.playFromStart": "Reprodueix des del principi",
    },
    "de": {
      "row.seeAll": "Alle anzeigen",
-@@ -183,6 +186,7 @@ const TEXT = {
+@@ -183,6 +189,8 @@ const TEXT = {
      "liveRewind.minutes": "{n} Minuten",
      "liveRewind.hour": "1 Stunde",
      "liveRewind.twoHours": "2 Stunden",
++    "liveTv.watchLive": "Live ansehen",
 +    "liveTv.playFromStart": "Von Anfang an abspielen",
    },
    "el": {
      "row.seeAll": "Προβολή όλων",
-@@ -227,6 +231,7 @@ const TEXT = {
+@@ -227,6 +235,8 @@ const TEXT = {
      "liveRewind.minutes": "{n} λεπτά",
      "liveRewind.hour": "1 ώρα",
      "liveRewind.twoHours": "2 ώρες",
++    "liveTv.watchLive": "Ζωντανή παρακολούθηση",
 +    "liveTv.playFromStart": "Αναπαραγωγή από την αρχή",
    },
    "es": {
      "row.seeAll": "Ver todo",
-@@ -271,6 +276,7 @@ const TEXT = {
+@@ -271,6 +281,8 @@ const TEXT = {
      "liveRewind.minutes": "{n} minutos",
      "liveRewind.hour": "1 hora",
      "liveRewind.twoHours": "2 horas",
++    "liveTv.watchLive": "Ver en directo",
 +    "liveTv.playFromStart": "Reproducir desde el principio",
    },
    "fi": {
      "row.seeAll": "Näytä kaikki",
-@@ -315,6 +321,7 @@ const TEXT = {
+@@ -315,6 +327,8 @@ const TEXT = {
      "liveRewind.minutes": "{n} minuuttia",
      "liveRewind.hour": "1 tunti",
      "liveRewind.twoHours": "2 tuntia",
++    "liveTv.watchLive": "Katso suorana",
 +    "liveTv.playFromStart": "Toista alusta",
    },
    "fr": {
      "row.seeAll": "Tout voir",
-@@ -359,6 +366,7 @@ const TEXT = {
+@@ -359,6 +373,8 @@ const TEXT = {
      "liveRewind.minutes": "{n} minutes",
      "liveRewind.hour": "1 heure",
      "liveRewind.twoHours": "2 heures",
++    "liveTv.watchLive": "Regarder en direct",
 +    "liveTv.playFromStart": "Lire depuis le début",
    },
    "he": {
      "row.seeAll": "הצג הכול",
-@@ -403,6 +411,7 @@ const TEXT = {
+@@ -403,6 +419,8 @@ const TEXT = {
      "liveRewind.minutes": "{n} דקות",
      "liveRewind.hour": "שעה אחת",
      "liveRewind.twoHours": "שעתיים",
++    "liveTv.watchLive": "צפייה בשידור חי",
 +    "liveTv.playFromStart": "הפעלה מההתחלה",
    },
    "id": {
      "row.seeAll": "Lihat semua",
-@@ -447,6 +456,7 @@ const TEXT = {
+@@ -447,6 +465,8 @@ const TEXT = {
      "liveRewind.minutes": "{n} menit",
      "liveRewind.hour": "1 jam",
      "liveRewind.twoHours": "2 jam",
++    "liveTv.watchLive": "Tonton langsung",
 +    "liveTv.playFromStart": "Putar dari awal",
    },
    "it": {
      "row.seeAll": "Mostra tutto",
-@@ -491,6 +501,7 @@ const TEXT = {
+@@ -491,6 +511,8 @@ const TEXT = {
      "liveRewind.minutes": "{n} minuti",
      "liveRewind.hour": "1 ora",
      "liveRewind.twoHours": "2 ore",
++    "liveTv.watchLive": "Guarda in diretta",
 +    "liveTv.playFromStart": "Riproduci dall'inizio",
    },
    "ms": {
      "row.seeAll": "Lihat semua",
-@@ -535,6 +546,7 @@ const TEXT = {
+@@ -535,6 +557,8 @@ const TEXT = {
      "liveRewind.minutes": "{n} minit",
      "liveRewind.hour": "1 jam",
      "liveRewind.twoHours": "2 jam",
++    "liveTv.watchLive": "Tonton secara langsung",
 +    "liveTv.playFromStart": "Main dari permulaan",
    },
    "nb": {
      "row.seeAll": "Se alle",
-@@ -579,6 +591,7 @@ const TEXT = {
+@@ -579,6 +603,8 @@ const TEXT = {
      "liveRewind.minutes": "{n} minutter",
      "liveRewind.hour": "1 time",
      "liveRewind.twoHours": "2 timer",
++    "liveTv.watchLive": "Se direkte",
 +    "liveTv.playFromStart": "Spill av fra starten",
    },
    "nl": {
      "row.seeAll": "Alles bekijken",
-@@ -623,6 +636,7 @@ const TEXT = {
+@@ -623,6 +649,8 @@ const TEXT = {
      "liveRewind.minutes": "{n} minuten",
      "liveRewind.hour": "1 uur",
      "liveRewind.twoHours": "2 uur",
++    "liveTv.watchLive": "Live kijken",
 +    "liveTv.playFromStart": "Afspelen vanaf het begin",
    },
    "pl": {
      "row.seeAll": "Zobacz wszystko",
-@@ -667,6 +681,7 @@ const TEXT = {
+@@ -667,6 +695,8 @@ const TEXT = {
      "liveRewind.minutes": "{n} minut",
      "liveRewind.hour": "1 godzina",
      "liveRewind.twoHours": "2 godziny",
++    "liveTv.watchLive": "Oglądaj na żywo",
 +    "liveTv.playFromStart": "Odtwórz od początku",
    },
    "pt": {
      "row.seeAll": "Ver tudo",
-@@ -711,6 +726,7 @@ const TEXT = {
+@@ -711,6 +741,8 @@ const TEXT = {
      "liveRewind.minutes": "{n} minutos",
      "liveRewind.hour": "1 hora",
      "liveRewind.twoHours": "2 horas",
++    "liveTv.watchLive": "Ver em direto",
 +    "liveTv.playFromStart": "Reproduzir desde o início",
    },
    "pt-BR": {
      "row.seeAll": "Ver tudo",
-@@ -755,6 +771,7 @@ const TEXT = {
+@@ -755,6 +787,8 @@ const TEXT = {
      "liveRewind.minutes": "{n} minutos",
      "liveRewind.hour": "1 hora",
      "liveRewind.twoHours": "2 horas",
++    "liveTv.watchLive": "Assistir ao vivo",
 +    "liveTv.playFromStart": "Reproduzir desde o início",
    },
    "ro": {
      "row.seeAll": "Vezi tot",
-@@ -799,6 +816,7 @@ const TEXT = {
+@@ -799,6 +833,8 @@ const TEXT = {
      "liveRewind.minutes": "{n} minute",
      "liveRewind.hour": "1 oră",
      "liveRewind.twoHours": "2 ore",
++    "liveTv.watchLive": "Urmărește în direct",
 +    "liveTv.playFromStart": "Redă de la început",
    },
    "ru": {
      "row.seeAll": "Показать все",
-@@ -843,6 +861,7 @@ const TEXT = {
+@@ -843,6 +879,8 @@ const TEXT = {
      "liveRewind.minutes": "{n} минут",
      "liveRewind.hour": "1 час",
      "liveRewind.twoHours": "2 часа",
++    "liveTv.watchLive": "Смотреть в эфире",
 +    "liveTv.playFromStart": "Воспроизвести с начала",
    },
    "sl": {
      "row.seeAll": "Prikaži vse",
-@@ -887,6 +906,7 @@ const TEXT = {
+@@ -887,6 +925,8 @@ const TEXT = {
      "liveRewind.minutes": "{n} minut",
      "liveRewind.hour": "1 ura",
      "liveRewind.twoHours": "2 uri",
++    "liveTv.watchLive": "Glej v živo",
 +    "liveTv.playFromStart": "Predvajaj od začetka",
    },
    "sv": {
      "row.seeAll": "Visa alla",
-@@ -931,6 +951,7 @@ const TEXT = {
+@@ -931,6 +971,8 @@ const TEXT = {
      "liveRewind.minutes": "{n} minuter",
      "liveRewind.hour": "1 timme",
      "liveRewind.twoHours": "2 timmar",
++    "liveTv.watchLive": "Titta live",
 +    "liveTv.playFromStart": "Spela upp från början",
    },
    "tr": {
      "row.seeAll": "Tümünü gör",
-@@ -975,6 +996,7 @@ const TEXT = {
+@@ -975,6 +1017,8 @@ const TEXT = {
      "liveRewind.minutes": "{n} dakika",
      "liveRewind.hour": "1 saat",
      "liveRewind.twoHours": "2 saat",
++    "liveTv.watchLive": "Canlı izle",
 +    "liveTv.playFromStart": "Baştan oynat",
    },
    "zh-Hans": {
      "row.seeAll": "查看全部",
-@@ -1019,6 +1041,7 @@ const TEXT = {
+@@ -1019,6 +1063,8 @@ const TEXT = {
      "liveRewind.minutes": "{n} 分钟",
      "liveRewind.hour": "1 小时",
      "liveRewind.twoHours": "2 小时",
++    "liveTv.watchLive": "观看直播",
 +    "liveTv.playFromStart": "从头播放",
    },
  } as const;
