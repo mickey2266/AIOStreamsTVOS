@@ -373,6 +373,12 @@ enum AppAnswers {
             lines.append("Torrent and usenet engine log, newest last:")
             lines += streams
         }
+        let player = EngineLogBook.recentPlayer
+        if !player.isEmpty {
+            lines.append("")
+            lines.append("Player log, newest last:")
+            lines += player
+        }
         let audio = EngineLogBook.recentAudio
         if !audio.isEmpty {
             lines.append("")

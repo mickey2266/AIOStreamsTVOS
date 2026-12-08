@@ -255,7 +255,15 @@ enum EngineLogBook {
     private static let lock = NSLock()
     private static var audio: [String] = []
     private static let kept = 20
-    private static let audioWords = ["atmos", "eac3", "e-ac-3", "joc", "truehd", "dts", "audio", "mat ", "apac", "bridge", "spatial"]
+    private static let audioWords = ["atmos", "eac3", "e-ac-3", "joc", "truehd", "audio", "mat ", "apac", "bridge", "spatial"]
+    /// DTS, the audio format (`dts`, `dts-hd`, `dts:x`), but not a packet's decode time (`dts: 48247200`,
+    /// `dts=41040000`): FFmpeg's muxer warnings, one a second on some channels, filled the audio and
+    /// loading lines with it, and pushed the player's out.
+    private static let dtsFormat = try! NSRegularExpression(pattern: #"dts(?!\s*[:=]?\s*-?[0-9])"#)
+    private static func isAudioLine(_ lower: String) -> Bool {
+        audioWords.contains(where: { lower.contains($0) })
+            || dtsFormat.firstMatch(in: lower, range: NSRange(lower.startIndex..., in: lower)) != nil
+    }
     /// The lines that say which way a video went and why it failed: the probe, the HLS reroutes
     /// (AE#154 and AE#246 to AVPlayer, AE#363 and AE#678 to the engine's live reader) and AVPlayer giving up.
     /// Also an added subtitle that failed: the engine's sidecar fetch and decode (AE#984's whole-body GET
@@ -322,8 +330,7 @@ enum EngineLogBook {
                 keepSubtitle("[AetherEngine] memprobe " + line[tail.lowerBound...])
             }
             guard !noiseWords.contains(where: { lower.contains($0) }),
-                  audioWords.contains(where: { lower.contains($0) })
-                    || loadWords.contains(where: { lower.contains($0) }) else { return }
+                  isAudioLine(lower) || loadWords.contains(where: { lower.contains($0) }) else { return }
             keep(line)
         }
     }
@@ -332,7 +339,35 @@ enum EngineLogBook {
     static func note(_ line: String) {
         NSLog("%@", line)
         if line.hasPrefix("[player] upscaling") { keepUpscaling(line) }
-        if line.hasPrefix("[subtitles]") { keepSubtitle(line) } else { keep(line) }
+        if line.hasPrefix("[subtitles]") {
+            keepSubtitle(line)
+        } else if line.hasPrefix("[player]") {
+            keepPlayer(line)
+        } else {
+            keep(line)
+        }
+    }
+
+    /**
+     * The player's own lines (`[player]`), timed, apart from the audio and loading lines: a catch-up's
+     * archive asked for again, a reopen, a load's timing. Among those, the engine's lines pushed them out
+     * of the last 20 within a minute, and a report taken after a slow carry-on said nothing of it.
+     */
+    private static var players: [String] = []
+    private static let keptPlayers = 40
+
+    private static func keepPlayer(_ line: String) {
+        let stamped = "\(Self.clock.string(from: Date())) \(line.prefix(500))"
+        lock.lock()
+        players.append(stamped)
+        if players.count > keptPlayers { players.removeFirst(players.count - keptPlayers) }
+        lock.unlock()
+    }
+
+    static var recentPlayer: [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        return players
     }
 
     private static func keepUpscaling(_ line: String) {

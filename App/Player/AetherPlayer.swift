@@ -2396,8 +2396,11 @@ final class AetherPlayer {
     /**
      * A catch-up from an Xtream archive whose read ended short of the programme's length: the panel held
      * the programme only up to when it was asked for, as it was still on air, and it has recorded more
-     * since. It's asked for again from where it got to, landing on that second (`start`'s `at`), and the
-     * page, which isn't told it ended, plays on, as far behind the channel as before. Only after a read
+     * since. It's asked for again from the start of the minute it got to, and the page, which isn't told
+     * it ended, plays on from there, as far behind the channel as before, the last seconds again. Not
+     * landing on the second it got to, as a seek does: a panel sends an archive at about real time, so the
+     * picture stood still with a spinner for as long as the seconds into that minute, up to a minute.
+     * Seen again, nothing is missed, and a press forward passes it. Only after a read
      * of `archiveReadOnSeconds` or more: about as much more has been recorded in that time, so a short one
      * means it has nearly caught the channel up, and it ends as before, where the page goes on to the
      * live channel (patches/web/0123). Within `archiveEndSeconds` of the programme's length, it ended
@@ -2412,9 +2415,11 @@ final class AetherPlayer {
         let readFor = ProcessInfo.processInfo.systemUptime - began
         guard reached > 0, reached < length - Self.archiveEndSeconds, readFor >= Self.archiveReadOnSeconds
         else { return false }
+        // The minute's start, which the archive's address starts at, so there's nothing to land on.
+        let from = (reached / 60).rounded(.down) * 60
         EngineLogBook.note("[player] catch-up: its archive ended at \(Int(reached)) s of \(Int(length)) s after "
-            + "\(Int(readFor)) s, still being recorded; asked for again from there")
-        start(request, sequential: true, at: reached, reopen: true)
+            + "\(Int(readFor)) s, still being recorded; asked for again from \(Int(from)) s, its minute's start")
+        start(request, sequential: true, at: from, reopen: true)
         return true
     }
     /// When this load asked for its video: a catch-up's archive held what had been recorded by then. Not
