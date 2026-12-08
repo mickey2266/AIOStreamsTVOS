@@ -7,29 +7,29 @@ import PackageDescription
  * its FFmpeg build with it, and the app is tested against one.
  *
  * The commit is on the app's fork (mickey2266/AetherEngine, branch
- * `main`, which was fast-forwarded to it from `aiostreams-7.79.0`): upstream 7.79.0 plus the fork's own commits, replayed
- * from `aiostreams-7.78.0` (their hashes there in brackets). 3086a99a met upstream's
- * new `readsContainerAttachmentsAtFirstFrame` and `detourBlockCap` on two lines (the option
- * list in `SessionOptionCorrection` and `AVIOReader.init`), where both sides' additions
- * were kept; the other four went on as they were.
- * - de921236 (790cd001): the engine's software player (interlaced H.264 and the like)
+ * `aiostreams-7.79.1`): upstream 7.79.1 plus the fork's own commits, replayed
+ * from `aiostreams-7.79.0` as they were (their hashes there in brackets). 7.79.1
+ * brings FFmpegBuild 4.0.1 (bwdif_videotoolbox about 40% faster), a fused
+ * Lanczos upscale (about 40% less GPU time, same picture) and a macOS AirPlay
+ * fix; its public API is 7.79.0's.
+ * - d6ede449 (de921236): the engine's software player (interlaced H.264 and the like)
  *   labelled 7.1 MPEG_7_1_C, which put the side and rear surrounds in each
  *   other's speakers; it now labels it WAVE_7_1 (Dolby's TrueHD 7.1 channel
  *   check on a Samsung HW-Q990F). The AVPlayer route's FLAC bridge was right
  *   as upstream has it.
- * - 17c30184 (3086a99a): for remuxes, a 64 MB read-ahead window and 128 MB ranges (were
+ * - 230c0066 (17c30184): for remuxes, a 64 MB read-ahead window and 128 MB ranges (were
  *   16 MB and 32 MB); a connection the reader waits on for 8 s below the
  *   video's mean rate is replaced (3 in a row, then the check rests 2
  *   minutes); `confirmsAtmosOnHeldSourceConnection`, so the Atmos
  *   confirmation runs on the held connection the app uses by default.
- * - 323793ab (fc3876b9): the silent Atmos stream the engine plays beside a rendered
+ * - efc3c244 (323793ab): the silent Atmos stream the engine plays beside a rendered
  *   TrueHD Atmos or DTS:X bed stops while the picture-in-picture window
  *   shows, as the bed played nothing in the window beside it.
- * - 4e147b76 (6cc44da4): a forward seek past the read-ahead is read through the live
+ * - 195a9c38 (4e147b76): a forward seek past the read-ahead is read through the live
  *   connection up to what the link delivers in a new request's first-byte time
  *   (8 to 32 MB, was a fixed 8 MB); `prefetchLandings(atSeconds:)`, which holds
  *   the bytes a skip lands on ahead of the skip, from the page's skip segments.
- * - 6dbe6685 (3b69a5c3): a VOD `.m3u8` / `.m3u` whose loopback open fails, for any
+ * - a5d589dc (6dbe6685): a VOD `.m3u8` / `.m3u` whose loopback open fails, for any
  *   reason but the origin's refusal, takes the AE#154 reroute onto AVPlayer. Apple's trailer CDN
  *   (play-edge.itunes.apple.com) answers its playlist differently each time, so the reader caught it
  *   "answering byte ranges with other bytes" (or FFmpeg read invalid data) before it saw `#EXTM3U`.
@@ -52,7 +52,7 @@ let package = Package(
         .library(name: "AetherHost", targets: ["AetherHost"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/mickey2266/AetherEngine", revision: "6dbe6685bdf9492ab36a7204a3ad2c85f96324eb",
+        .package(url: "https://github.com/mickey2266/AetherEngine", revision: "a5d589dc3caf389b888db895d8a8471e3979e01b",
                  traits: ["TrueHDObjectAudio", "DTSXObjectAudio", "DolbyVisionFelCurves"]),
     ],
     targets: [
