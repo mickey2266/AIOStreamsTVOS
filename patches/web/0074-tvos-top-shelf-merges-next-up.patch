@@ -28,7 +28,7 @@ index 5608971..c1b1ff4 100644
    const { refetch: refetchNextUp } = nextUp;
    React.useEffect(() => {
 diff --git a/packages/web/src/lib/hosts/index.ts b/packages/web/src/lib/hosts/index.ts
-index 8d161fc..a74fac7 100644
+index d489b66..4f365e7 100644
 --- a/packages/web/src/lib/hosts/index.ts
 +++ b/packages/web/src/lib/hosts/index.ts
 @@ -125,8 +125,11 @@ export interface Host {
@@ -42,11 +42,11 @@ index 8d161fc..a74fac7 100644
 +   * home page's merge of Next Up into Continue Watching, as it renders (AIOStreamsTVOS).
 +   */
 +  watchNext?(items: WatchNextItem[], merged?: boolean): void;
- }
- 
- const browserHost: Host = { name: 'browser', keepAwake: keepScreenOn };
+   /** The app's player keeps its own copy of the font file subtitles draw in; null drops it. */
+   subtitleFont?(
+     file: { name: string; data: ArrayBuffer } | null
 diff --git a/packages/web/src/lib/hosts/shell/android.ts b/packages/web/src/lib/hosts/shell/android.ts
-index 0d9cd21..1b45632 100644
+index b8cee96..3146edf 100644
 --- a/packages/web/src/lib/hosts/shell/android.ts
 +++ b/packages/web/src/lib/hosts/shell/android.ts
 @@ -3,7 +3,7 @@ import { toast } from 'sonner';
@@ -57,8 +57,8 @@ index 0d9cd21..1b45632 100644
 +import { appBridge, appleTv, ask } from './bridge';
  import { shellDownloads } from './downloads';
  import { shellStreams } from './streams';
- import { appEngine, setEngine, shellFeatures } from './player';
-@@ -106,8 +106,13 @@ const listen: NonNullable<Host['listen']> = ({ hearing, signal }) =>
+ import {
+@@ -111,8 +111,13 @@ const listen: NonNullable<Host['listen']> = ({ hearing, signal }) =>
      bridge?.send({ type: 'voice-search' });
    });
  

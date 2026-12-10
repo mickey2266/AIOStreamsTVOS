@@ -247,18 +247,18 @@ index d646178..c544f58 100644
        value={toneMap}
        onValueChange={(v) => setToneMap(v as HdrToneMap)}
 diff --git a/packages/web/src/app/settings/subtitles.tsx b/packages/web/src/app/settings/subtitles.tsx
-index 8bafed4..814cccd 100644
+index 1ba1bed..844e256 100644
 --- a/packages/web/src/app/settings/subtitles.tsx
 +++ b/packages/web/src/app/settings/subtitles.tsx
-@@ -27,6 +27,7 @@ import {
+@@ -34,6 +34,7 @@ import {
  import { ColorInput } from '@aiostreams/ui/color-input';
  import { currentHost } from '@/lib/hosts';
  import { appleTv } from '@/lib/hosts/shell/bridge';
 +import { tvText } from '@/lib/hosts/shell/tvos-text';
  import { SettingsCard } from './_components/settings-card';
- import { languageOptions, LanguageList } from './_components/common';
- 
-@@ -70,11 +71,9 @@ const fontOptions = (): { value: SubtitleFont; label: string }[] => [
+ import {
+   DeviceOnly,
+@@ -86,11 +87,9 @@ const fontOptions = (
  
  /**
   * What the switch does in the Apple TV app (AIOStreamsTVOS), which honours it, and sizes Blu-ray and
@@ -272,7 +272,7 @@ index 8bafed4..814cccd 100644
  
  const subtitleTypeOptions = (): { value: SubtitleType; label: string }[] => [
    { value: 'normal', label: t`Full` },
-@@ -272,7 +271,7 @@ export function SubtitlesSection() {
+@@ -322,7 +321,7 @@ export function SubtitlesSection() {
            label={t`Apply to styled subtitles too`}
            help={
              appleTv()
@@ -283,7 +283,7 @@ index 8bafed4..814cccd 100644
            value={overrideStyled}
 diff --git a/packages/web/src/lib/hosts/shell/tvos-text.ts b/packages/web/src/lib/hosts/shell/tvos-text.ts
 new file mode 100644
-index 0000000..e98bcc1
+index 0000000..1f39f27
 --- /dev/null
 +++ b/packages/web/src/lib/hosts/shell/tvos-text.ts
 @@ -0,0 +1,588 @@

@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/lib/settings/index.ts b/packages/web/src/lib/settings/index.ts
-index c453dc8..318fd77 100644
+index 1be257b..9c608ec 100644
 --- a/packages/web/src/lib/settings/index.ts
 +++ b/packages/web/src/lib/settings/index.ts
 @@ -1,7 +1,7 @@
@@ -11,9 +11,9 @@ index c453dc8..318fd77 100644
  import {
    readQuickFilterSettings,
    type QuickFilterSettings,
-@@ -385,11 +385,33 @@ const segment = record(SEGMENT_TYPES, (type) =>
- 
- const onTv = () => document.documentElement.hasAttribute('data-tv');
+@@ -431,11 +431,33 @@ const segment = record(SEGMENT_TYPES, (type) =>
+   ])
+ );
  
 -// Off on touch screens, where nothing rests on a card.
 +const trailerKey = (spot: TrailerSpot) =>

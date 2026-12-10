@@ -718,13 +718,18 @@ Back behaviour and the bundled-player path. It also means:
     (`patches/web/0030-tvos-hides-cache-size.patch`).
   - **Pass surround audio through** and its formats: an Apple TV copies Dolby Digital (Plus) and
     decodes the rest to PCM whatever is asked.
-- Settings → Subtitles has an **HDR** card, kept on this Apple TV only, with a **Brightness in HDR**
-  slider (20% to 100%, by default 100%): how much of their light subtitles keep while the TV shows a
-  video in HDR10, HDR10+, HLG or Dolby Vision, where white text drawn at the white tvOS maps the
+- Settings → Subtitles' **Brightness over HDR video** (AIOStreams' own setting, kept on this Apple TV
+  only, 100% down to 40%, by default 80% on a TV) is how much of their light subtitles keep while the TV
+  shows a video in HDR10, HDR10+, HLG or Dolby Vision, where white text drawn at the white tvOS maps the
   app's picture to can glare against a dark scene. SDR videos keep full brightness. Text subtitles,
   Blu-ray and DVD pictures and styled (ASS) subtitles all dim, keeping their transparency; the
-  percent is of the light, not of the colour values (`SubtitleOverlay.brightness`,
-  `patches/web/0126-tvos-subtitle-brightness-in-hdr.patch`). Its text is in the app's own catalog.
+  percent is of the light, not of the colour values (`SubtitleOverlay.brightness`). The page sends it
+  to the app's player (`patches/web/0126-tvos-subtitle-brightness-in-hdr.patch`); the app had its own
+  HDR card with a slider before AIOStreams added the setting, under the same saved key, so a value
+  set there carries over if it's one of AIOStreams' choices.
+- Settings → Subtitles has no **Font file** row: tvOS has no files to pick a font from, and the app's
+  player draws in its own fonts (`patches/web/0158-tvos-no-subtitle-font-file-to-pick.patch`). A font
+  file chosen on another device and synced as the font shows here as the default.
 - Settings → About names the app's version **tvOS app**, and its Credits list AetherEngine as the
   player, with FFmpeg, dav1d, libdovi, LibTrueHD, libzvbi, libass and VideoToolbox, rather than mpv
   (`patches/web/0010-tvos-about-names-its-engine.patch`). Its **Source code** link opens this
@@ -735,7 +740,8 @@ Back behaviour and the bundled-player path. It also means:
   Anime upscaling's help, Upscale other video, Upscale 1080p video, Upscale live channels, Dolby Vision profile 7 FEL, HDR10
   tone mapping) are in the languages the web
   app has catalogs for, from the app's own catalog (`src/lib/hosts/shell/tvos-text.ts`,
-  `patches/web/0075-tvos-own-settings-text-translated.patch`) rather than Weblate's, so upstream's
+  `patches/web/0075-tvos-own-settings-text-translated.patch`, with Vietnamese, which AIOStreams added in
+  December 2026, in `patches/web/0159-tvos-own-settings-text-in-vietnamese.patch`) rather than Weblate's, so upstream's
   catalog changes never conflict with it. A language without a line there falls back to British
   English, as the web app does. The translations are machine-made, matched to the terms each
   language's catalog already uses, and unreviewed by native speakers. The app's own screen for a web
@@ -1017,7 +1023,7 @@ dynamic frameworks that Xcode embeds in the app; nothing else in the app may bri
 own, or it takes the engine's symbols.
 
 `AIOSTREAMS_DIR=/path/to/AIOStreams bash scripts/fetch-web.sh` builds from a checkout you already have
-instead, and `AIOSTREAMS_REF=<branch, tag or commit>` picks what to fetch (by default `87d298e2`, AIOStreams' `main` on 2026-12-08, with the apps' torrent and usenet engine at v1.2.7, the commit the patches are made against; the build workflow takes the same unless run by hand with another). The script applies the patches in
+instead, and `AIOSTREAMS_REF=<branch, tag or commit>` picks what to fetch (by default `fd37b983`, AIOStreams' `main` on 2026-12-10, with the apps' torrent and usenet engine at v1.2.8, the commit the patches are made against; the build workflow takes the same unless run by hand with another). The script applies the patches in
 `patches/web/` for the build and takes them out again after it, so that repo is left as it was;
 `AIOSTREAMS_PATCHES=0` builds without them. A collection
 without landscape art, and each server's card, get their blurred wash drawn once on a tiny canvas

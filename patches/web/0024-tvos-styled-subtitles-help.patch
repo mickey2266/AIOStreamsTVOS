@@ -1,17 +1,17 @@
 diff --git a/packages/web/src/app/settings/subtitles.tsx b/packages/web/src/app/settings/subtitles.tsx
-index 019c117..8bafed4 100644
+index a2c347c..1ba1bed 100644
 --- a/packages/web/src/app/settings/subtitles.tsx
 +++ b/packages/web/src/app/settings/subtitles.tsx
-@@ -26,6 +26,7 @@ import {
+@@ -33,6 +33,7 @@ import {
  } from '@/lib/settings';
  import { ColorInput } from '@aiostreams/ui/color-input';
  import { currentHost } from '@/lib/hosts';
 +import { appleTv } from '@/lib/hosts/shell/bridge';
  import { SettingsCard } from './_components/settings-card';
- import { languageOptions, LanguageList } from './_components/common';
- 
-@@ -67,6 +68,14 @@ const fontOptions = (): { value: SubtitleFont; label: string }[] => [
-   { value: 'cursive', label: t`Cursive` },
+ import {
+   DeviceOnly,
+@@ -83,6 +84,14 @@ const fontOptions = (
+   ...(fontFile ? [{ value: 'file' as const, label: fontFile }] : []),
  ];
  
 +/**
@@ -25,7 +25,7 @@ index 019c117..8bafed4 100644
  const subtitleTypeOptions = (): { value: SubtitleType; label: string }[] => [
    { value: 'normal', label: t`Full` },
    { value: 'sdh', label: t`SDH, with sounds described` },
-@@ -261,7 +270,11 @@ export function SubtitlesSection() {
+@@ -311,7 +320,11 @@ export function SubtitlesSection() {
          <Switch
            side="right"
            label={t`Apply to styled subtitles too`}

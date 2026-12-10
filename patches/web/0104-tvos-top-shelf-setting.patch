@@ -105,7 +105,7 @@ index c1b1ff4..8796eb2 100644
    const { refetch: refetchNextUp } = nextUp;
    React.useEffect(() => {
 diff --git a/packages/web/src/lib/hosts/index.ts b/packages/web/src/lib/hosts/index.ts
-index a74fac7..d047a87 100644
+index 4f365e7..761111b 100644
 --- a/packages/web/src/lib/hosts/index.ts
 +++ b/packages/web/src/lib/hosts/index.ts
 @@ -9,6 +9,7 @@ import { jellyfinDesktopHost } from './jellyfin-desktop';
@@ -136,14 +136,14 @@ index a74fac7..d047a87 100644
 +    /** What the Apple TV app's Top Shelf shows of them (`settings.interface.topShelf`, AIOStreamsTVOS). */
 +    shelf?: TopShelfStyle
 +  ): void;
- }
- 
- const browserHost: Host = { name: 'browser', keepAwake: keepScreenOn };
+   /** The app's player keeps its own copy of the font file subtitles draw in; null drops it. */
+   subtitleFont?(
+     file: { name: string; data: ArrayBuffer } | null
 diff --git a/packages/web/src/lib/hosts/shell/android.ts b/packages/web/src/lib/hosts/shell/android.ts
-index 1b45632..10aaf8e 100644
+index 3146edf..e7470dc 100644
 --- a/packages/web/src/lib/hosts/shell/android.ts
 +++ b/packages/web/src/lib/hosts/shell/android.ts
-@@ -106,12 +106,14 @@ const listen: NonNullable<Host['listen']> = ({ hearing, signal }) =>
+@@ -111,12 +111,14 @@ const listen: NonNullable<Host['listen']> = ({ hearing, signal }) =>
      bridge?.send({ type: 'voice-search' });
    });
  
@@ -160,7 +160,7 @@ index 1b45632..10aaf8e 100644
  
  /** Saves it and applies it to what plays next. */
 diff --git a/packages/web/src/lib/hosts/shell/tvos-text.ts b/packages/web/src/lib/hosts/shell/tvos-text.ts
-index 793bbe0..bb889a3 100644
+index fee27b0..89037ed 100644
 --- a/packages/web/src/lib/hosts/shell/tvos-text.ts
 +++ b/packages/web/src/lib/hosts/shell/tvos-text.ts
 @@ -32,6 +32,11 @@ const TEXT = {
@@ -440,10 +440,10 @@ index 793bbe0..bb889a3 100644
  } as const;
  /* eslint-enable lingui/no-unlocalized-strings */
 diff --git a/packages/web/src/lib/settings/index.ts b/packages/web/src/lib/settings/index.ts
-index 6acba88..6d8f548 100644
+index fd89331..929057e 100644
 --- a/packages/web/src/lib/settings/index.ts
 +++ b/packages/web/src/lib/settings/index.ts
-@@ -226,6 +226,13 @@ export const HDR_TONE_MAPS = [
+@@ -265,6 +265,13 @@ export const HDR_TONE_MAPS = [
  ] as const;
  export type HdrToneMap = (typeof HDR_TONE_MAPS)[number];
  
@@ -457,7 +457,7 @@ index 6acba88..6d8f548 100644
  /** What plays versions inside the Android app. */
  /** `auto` is the browser's own player in a browser. */
  export const PLAYER_ENGINES = [
-@@ -457,6 +464,12 @@ export const settings = {
+@@ -503,6 +510,12 @@ export const settings = {
        }
      ),
      mergeNextUp: syncedFlag('mergeNextUp', true),

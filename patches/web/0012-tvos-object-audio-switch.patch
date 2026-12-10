@@ -74,24 +74,25 @@ index f1f68c3..3080683 100644
    const [audioDevice, setAudioDevice] = useSetting(settings.audio.device);
    const devices = useAudioDevices();
 diff --git a/packages/web/src/lib/hosts/shell/player.ts b/packages/web/src/lib/hosts/shell/player.ts
-index 3d7083d..c50ec82 100644
+index e961c7d..c6e3962 100644
 --- a/packages/web/src/lib/hosts/shell/player.ts
 +++ b/packages/web/src/lib/hosts/shell/player.ts
-@@ -33,7 +33,12 @@ import {
+@@ -34,7 +34,13 @@ import {
  } from '@/lib/playback/engine';
  import { audioCodes } from '@/lib/playback/track-picks';
- import { currentHost } from '..';
--import { appBridge, type AppTrack, type ShellMessage } from './bridge';
+ import { currentHost, type Host } from '..';
+-import { appBridge, ask, type AppTrack, type ShellMessage } from './bridge';
 +import {
 +  appBridge,
 +  appleTv,
++  ask,
 +  type AppTrack,
 +  type ShellMessage,
 +} from './bridge';
  import { exoStats } from './exo-stats';
  import { passthroughFormats } from './sound';
  
-@@ -552,6 +557,10 @@ export function playerSettings() {
+@@ -570,6 +576,10 @@ export function playerSettings() {
      ac3Encode: audio.ac3Encode.read(),
      cacheMb: Number(settings.player.cacheSize.read()) || 0,
      upscaling: upscalingOn(),
@@ -103,10 +104,10 @@ index 3d7083d..c50ec82 100644
        ? {
            frameRate: video.frameRate.read(),
 diff --git a/packages/web/src/lib/settings/index.ts b/packages/web/src/lib/settings/index.ts
-index 3b969c6..4407aed 100644
+index c5c15db..16f58a0 100644
 --- a/packages/web/src/lib/settings/index.ts
 +++ b/packages/web/src/lib/settings/index.ts
-@@ -208,6 +208,10 @@ const isPercent = (value: number) => value >= 0 && value <= 100;
+@@ -247,6 +247,10 @@ const isPercent = (value: number) => value >= 0 && value <= 100;
  export const AUDIO_CHANNELS = ['auto', 'stereo', '5.1', '7.1'] as const;
  export type AudioChannels = (typeof AUDIO_CHANNELS)[number];
  
@@ -117,7 +118,7 @@ index 3b969c6..4407aed 100644
  /** What plays versions inside the Android app. */
  /** `auto` is the browser's own player in a browser. */
  export const PLAYER_ENGINES = [
-@@ -816,6 +820,14 @@ export const settings = {
+@@ -877,6 +881,14 @@ export const settings = {
        undefined,
        ['aiostreams-app-ac3-encode']
      ),
