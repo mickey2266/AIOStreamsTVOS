@@ -41,7 +41,7 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
     private var focusWatch: NSObjectProtocol?
     private var measureQueued = false
 
-    init(text: String, prompt: String, look: KeyboardLook, onChange: @escaping (String) -> Void) {
+    init(text: String, prompt: String, onChange: @escaping (String) -> Void) {
         self.text = text
         self.onChange = onChange
         /*
@@ -51,7 +51,6 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
          */
         search = UISearchController(searchResultsController: SeeThrough())
         container = EmbeddedSearch(searchController: search)
-        container.look = look
         controller = container
         super.init()
         search.searchResultsUpdater = self
@@ -96,39 +95,24 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
         search.searchBar.text = value
     }
 
-    /// How the keys look: with the remote, dimmed while the page's results have it, gone while its sidebar does.
-    enum Look {
-        case shown, dimmed, hidden
-    }
-
     /**
-     * The keys' look. Dimmed, as tvOS dims its own search keys while its results have focus, the band behind them
-     * stays whole, so results scrolling up still don't show through; hidden, it goes too, as the sidebar opens over
-     * where it is. tvOS draws its keyboard (`UIKeyboard`) in the app's own window but outside the container, so that
-     * view is found in the window and changed with it, and put back as the keys come back and as the screen closes,
-     * as the next keyboard is drawn in it too.
+     * The keys gone, while the page's sidebar has the remote and opens over where they are, and back. They stay as
+     * they are while its results have it, as Tubi's do. tvOS draws its keyboard (`UIKeyboard`) in the app's own
+     * window but outside the container, so that view is found in the window and faded with it, and put back as the
+     * keys come back and as the screen closes, as the next keyboard is drawn in it too.
      */
-    func setKeys(_ look: Look, animated: Bool = true) {
+    func setKeysShown(_ shown: Bool, animated: Bool = true) {
         let found = keyboardHosts()
         for host in found where !faded.contains(where: { $0 === host }) { faded.append(host) }
         faded.removeAll { $0.window == nil && $0.superview == nil }
-        let keys: CGFloat = look == .shown ? 1 : look == .dimmed ? Self.dimmed : 0
-        let whole: CGFloat = look == .hidden ? 0 : 1
-        let hosts = faded
-        let container = self.container
-        EngineLogBook.note("[search] keys \(look); keyboard views: "
+        let alpha: CGFloat = shown ? 1 : 0
+        let views: [UIView] = [container.view] + faded
+        EngineLogBook.note("[search] keys \(shown ? "shown" : "hidden"); keyboard views: "
             + (found.map { String(describing: type(of: $0)) }.joined(separator: ", ")))
-        let change = {
-            container.view.alpha = whole
-            container.contentAlpha = keys
-            for each in hosts { each.alpha = keys }
-        }
+        let change = { for each in views { each.alpha = alpha } }
         if animated { UIView.animate(withDuration: 0.2, animations: change) } else { change() }
-        if look == .shown { faded.removeAll() }
+        if shown { faded.removeAll() }
     }
-
-    /// The keys while the page's results have the remote, as tvOS's own.
-    private static let dimmed: CGFloat = 0.4
 
     /// Faded keyboard views, to put back.
     private var faded: [UIView] = []
@@ -168,7 +152,7 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
     func close() {
         if let focusWatch { NotificationCenter.default.removeObserver(focusWatch) }
         focusWatch = nil
-        setKeys(.shown, animated: false)
+        setKeysShown(true, animated: false)
         search.searchBar.resignFirstResponder()
         search.isActive = false
         container.view.endEditing(true)
@@ -241,10 +225,6 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
         } else {
             return
         }
-        switch now {
-        case let .linear(bottom): container.bandHeight = bottom
-        case .grid: container.bandHeight = 0
-        }
         guard now != current else { return }
         current = now
         layout(now)
@@ -254,50 +234,13 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
     private static let belowRow: CGFloat = 12
 }
 
-/**
- * The container: says when it appears and lays out, as tvOS places the keyboard then, and draws the band
- * behind the linear keys in the page's background, so the page's rows don't show through the keys as it
- * scrolls beneath them.
- */
+/// The container: says when it appears and lays out, as tvOS places the keyboard then.
 private final class EmbeddedSearch: UISearchContainerViewController {
     var laidOut: () -> Void = {}
     var appeared: () -> Void = {}
-    /// The page's background as the screen opened. Set before the view loads.
-    var look = KeyboardLook()
-    /// How far down the screen the band behind the keys runs, from the screen's top; nothing until measured.
-    var bandHeight: CGFloat = 0 {
-        didSet { if bandHeight != oldValue { view.setNeedsLayout() } }
-    }
-    private let band = UIView()
-    private var bandWash: UIImageView?
-    /// Everything in the container but the band: the keys' search field, dimmed with the keys.
-    var contentAlpha: CGFloat = 1 {
-        didSet { for each in view.subviews where each !== band { each.alpha = contentAlpha } }
-    }
-
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        band.backgroundColor = look.colour
-        band.clipsToBounds = true
-        band.isUserInteractionEnabled = false
-        // The artwork wash at the screen's size, so the band shows the part of it the page shows there.
-        if let wash = look.washView() {
-            band.addSubview(wash)
-            bandWash = wash
-        }
-        view.insertSubview(band, at: 0)
-    }
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        view.sendSubviewToBack(band)
-        // From the screen's top, above the container, which is moved down from it, to below the keys; the wash at
-        // the screen's size and place, so the band shows the part of it the page shows there.
-        let origin = view.frame.origin
-        let screen = view.superview?.bounds.size ?? view.bounds.size
-        band.frame = CGRect(x: 0, y: -origin.y, width: view.bounds.width, height: bandHeight)
-        band.isHidden = bandHeight <= 0
-        bandWash?.frame = CGRect(origin: CGPoint(x: -origin.x, y: 0), size: screen)
         DispatchQueue.main.async { [weak self] in self?.laidOut() }
     }
 

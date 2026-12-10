@@ -550,7 +550,6 @@ final class MainViewController: UIViewController, RemoteReceiver {
         let screen = SearchScreen(
             text: message.text("value") ?? "",
             prompt: message.text("label") ?? "",
-            look: keyboardLook(message),
             onChange: { [weak self] text in
                 guard let self else { return }
                 self.callTV("input(\(self.jsString(text)))")
@@ -604,13 +603,13 @@ final class MainViewController: UIViewController, RemoteReceiver {
     }
 
     /**
-     * The page has the remote: its results (Down from the keys), where the keys stay, dimmed, or its sidebar (Back
-     * over the keys, Left from their first key, or Left from the results), where they fade out of its way.
+     * The page has the remote: its results (Down from the keys), where the keys stay as they are, or its sidebar
+     * (Back over the keys, Left from their first key, or Left from the results), where they fade out of its way.
      */
     private func searchToPage(sidebar: Bool) {
         EngineLogBook.note("[search] to the page's \(sidebar ? "sidebar" : "results"); keys active \(searchKeysActive)")
         guard let searchScreen else { return }
-        searchScreen.setKeys(sidebar ? .hidden : .dimmed)
+        searchScreen.setKeysShown(!sidebar)
         guard searchKeysActive else { return }
         searchKeysActive = false
         input.interrupt()
@@ -625,7 +624,7 @@ final class MainViewController: UIViewController, RemoteReceiver {
         guard let searchScreen, !searchKeysActive else { return }
         searchKeysActive = true
         input.interrupt()
-        searchScreen.setKeys(.shown)
+        searchScreen.setKeysShown(true)
         setNeedsFocusUpdate()
         updateFocusIfNeeded()
     }

@@ -1845,7 +1845,11 @@ enum BridgeScript {
   const searchLeft = () => {
     const body = document.querySelector('[data-page="search"]:not([inert]) [data-ui="page-body"]');
     if (!body) return 0;
-    return Math.round(body.getBoundingClientRect().left + (parseFloat(getComputedStyle(body).paddingLeft) || 0));
+    // By layout, not by where it's drawn: coming back from a title page, the page was still sliding in, and its
+    // drawn place put the keys over the sidebar.
+    let left = 0;
+    for (let el = body; el; el = el.offsetParent) left += el.offsetLeft;
+    return Math.round(left + (parseFloat(getComputedStyle(body).paddingLeft) || 0));
   };
   /*
    * The keys have the remote, so the page's focus leaves its sidebar: arriving from the sidebar's Search left
@@ -1933,12 +1937,15 @@ enum BridgeScript {
       pageWidth: window.innerWidth,
       ...keyboardLook(),
     });
-    // Again once the page has settled, as it may still be fading in.
-    setTimeout(() => {
-      if (searchScreen !== el) return;
-      if (pageFocus === 'keys') leaveSidebar();
-      send({ type: 'tvos-search-screen', open: true, left: searchLeft(), pageWidth: window.innerWidth });
-    }, 600);
+    // Again once the page has settled, as it may still be fading or sliding in.
+    for (const wait of [600, 1500]) {
+      setTimeout(() => {
+        if (searchScreen !== el) return;
+        if (pageFocus === 'keys') leaveSidebar();
+        send({ type: 'tvos-search-screen', open: true, left: searchLeft(), pageWidth: window.innerWidth });
+        clipBelowKeys();
+      }, wait);
+    }
   };
   const closeSearchScreen = () => {
     if (!searchScreen) return;
@@ -1974,6 +1981,7 @@ enum BridgeScript {
     if (!geometry || !geometry.width) {
       delete root.dataset.tvosKeys;
       root.style.removeProperty('--tvos-keys-bottom');
+      root.style.removeProperty('--tvos-keys-clip');
       setKeysInert(false);
       return;
     }
@@ -1982,15 +1990,42 @@ enum BridgeScript {
       keysStyle = document.createElement('style');
       keysStyle.textContent =
         KEYS_PAGE + '{padding-top:calc(var(--tvos-keys-bottom) + 2rem)!important}' +
-        KEYS_PAGE + '>[data-ui="page-title"],' + KEYS_PAGE + '>div:has([data-ui="search-input"])' + KEYS_HIDDEN;
+        KEYS_PAGE + '>[data-ui="page-title"],' + KEYS_PAGE + '>div:has([data-ui="search-input"])' + KEYS_HIDDEN +
+        // Nothing of the page drawn above the keys' bottom, so whatever is behind the page shows there, the artwork
+        // wash as it changes included; wide of the page's sides, for a focused card's ring and shadow.
+        'html[data-tvos-keys="linear"] [data-page="search"]:not([inert]){clip-path:polygon(' +
+        '-300px var(--tvos-keys-clip,0px),calc(100% + 300px) var(--tvos-keys-clip,0px),' +
+        'calc(100% + 300px) calc(100% + 300px),-300px calc(100% + 300px))}';
     }
     // Last in the document, after any theme's style, each time the keys come.
     (document.body || root).appendChild(keysStyle);
     // The app measures in the screen's points; the page lays out in its own pixels.
     const scale = window.innerWidth / geometry.width;
-    root.style.setProperty('--tvos-keys-bottom', Math.round(geometry.bottom * scale) + 'px');
+    keysBottom = Math.round(geometry.bottom * scale);
+    root.style.setProperty('--tvos-keys-bottom', keysBottom + 'px');
     root.dataset.tvosKeys = geometry.layout;
+    clipBelowKeys();
   };
+  /*
+   * Where the page's clip starts, in the page's own box: the keys' bottom on the screen, less where the page's top
+   * is on it, as the document scrolls the page up beneath the keys.
+   */
+  let keysBottom = 0;
+  let clipQueued = false;
+  const clipBelowKeys = () => {
+    const page = document.querySelector('[data-page="search"]:not([inert])');
+    if (!page || !document.documentElement.dataset.tvosKeys) return;
+    const clip = Math.max(0, Math.round(keysBottom - page.getBoundingClientRect().top));
+    document.documentElement.style.setProperty('--tvos-keys-clip', clip + 'px');
+  };
+  addEventListener('scroll', () => {
+    if (!searchScreen || clipQueued) return;
+    clipQueued = true;
+    requestAnimationFrame(() => {
+      clipQueued = false;
+      clipBelowKeys();
+    });
+  }, { passive: true, capture: true });
   /*
    * The page's router (TanStack's hash history) moves between pages with history.pushState and
    * replaceState, which fire no hashchange, so opening Search from the navigation never reached
