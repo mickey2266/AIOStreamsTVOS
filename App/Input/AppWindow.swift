@@ -7,9 +7,12 @@ protocol RemoteReceiver: AnyObject {
     func remoteTouches(_ touches: Set<UITouch>)
     /// The press began while the page had the remote, so the rest of it is the page's too.
     func ownsPress(_ press: UIPress) -> Bool
-    /// A new press the page takes even while something of the app's has the remote: Menu and Play/Pause over
-    /// the Search page's keys (`SearchScreen`), which tvOS would otherwise take for leaving the app.
+    /// A new press the page takes even while something of the app's has the remote: Menu over the Search
+    /// page's keys (`SearchScreen`), which tvOS would otherwise take for leaving the app.
     func claims(_ press: UIPress) -> Bool
+    /// A press both the screen on top and the app see: Play/Pause over the Search page's keys, which switches
+    /// tvOS's keyboard, and held, still opens the app menu.
+    func shares(_ press: UIPress) -> Bool
 }
 
 /**
@@ -29,9 +32,13 @@ final class AppWindow: UIWindow {
             }
             // Something opened over the page while a press was down (Up opening the search
             // keyboard): the rest of that press goes where it began, not to the screen on top.
-            // A new press always goes to the screen on top, but for one the page claims.
+            // A new press always goes to the screen on top, but for one the page claims; one both share goes on
+            // to the screen on top too.
+            let shared = presses.filter { remote.shares($0) }
+            for press in shared { remote.remotePress(press) }
             let carried = presses.filter {
-                ($0.phase != .began && remote.ownsPress($0)) || ($0.phase == .began && remote.claims($0))
+                !shared.contains($0) &&
+                    (($0.phase != .began && remote.ownsPress($0)) || ($0.phase == .began && remote.claims($0)))
             }
             for press in carried { remote.remotePress(press) }
             if !carried.isEmpty, carried.count == presses.count { return }

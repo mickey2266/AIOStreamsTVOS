@@ -417,10 +417,15 @@ final class MainViewController: UIViewController, RemoteReceiver {
     /// The page has the remote, unless something is over it or the Search page's keys have it (`SearchScreen`).
     var takesRemote: Bool { presentedViewController == nil && web?.available == true && searchScreen == nil }
 
-    /// Over the Search page's keys, Menu and Play/Pause still go to the page: Back as Back, a held Play/Pause
-    /// for the app menu.
+    /// Over the Search page's keys, Menu still goes to the page, as Back.
     func claims(_ press: UIPress) -> Bool {
-        searchScreen != nil && presentedViewController == nil && (press.type == .menu || press.type == .playPause)
+        searchScreen != nil && presentedViewController == nil && press.type == .menu
+    }
+
+    /// Over the Search page's keys, Play/Pause goes to tvOS's keyboard, which a press switches, and to the app,
+    /// where held it opens the app menu; a short one isn't passed on to the page (`setUpInput`).
+    func shares(_ press: UIPress) -> Bool {
+        searchScreen != nil && presentedViewController == nil && press.type == .playPause
     }
 
     func remotePress(_ press: UIPress) {
@@ -561,6 +566,8 @@ final class MainViewController: UIViewController, RemoteReceiver {
     private func setUpInput() {
         input.keyDown = { [weak self] key, repeated, swipe in
             guard let self else { return }
+            // Play/Pause over the Search page's keys was the keyboard's (`shares`), not the page's.
+            if self.searchScreen != nil, key == "MediaPlayPause" { return }
             let call = "window.__aioTV&&window.__aioTV.down(\(self.jsString(key)),\(repeated),\(swipe))"
             guard repeated else {
                 self.web?.evaluateJavaScript(call)
@@ -574,6 +581,7 @@ final class MainViewController: UIViewController, RemoteReceiver {
         }
         input.keyUp = { [weak self] key in
             guard let self else { return }
+            if self.searchScreen != nil, key == "MediaPlayPause" { return }
             self.callTV("up(\(self.jsString(key)))")
         }
         input.back = { [weak self] in
