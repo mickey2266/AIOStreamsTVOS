@@ -723,7 +723,9 @@ Back behaviour and the bundled-player path. It also means:
   shows a video in HDR10, HDR10+, HLG or Dolby Vision, where white text drawn at the white tvOS maps the
   app's picture to can glare against a dark scene. SDR videos keep full brightness. Text subtitles,
   Blu-ray and DVD pictures and styled (ASS) subtitles all dim, keeping their transparency; the
-  percent is of the light, not of the colour values (`SubtitleOverlay.brightness`). The page sends it
+  percent scales their colour values, as the web player's does, so a setting dims as much as it does
+  there (`SubtitleOverlay.brightness`; before 1.4.3 it was the percent of the light, which dimmed
+  less: 40% kept about two thirds of the colour values). The page sends it
   to the app's player (`patches/web/0126-tvos-subtitle-brightness-in-hdr.patch`); the app had its own
   HDR card with a slider before AIOStreams added the setting, under the same saved key, so a value
   set there carries over if it's one of AIOStreams' choices.

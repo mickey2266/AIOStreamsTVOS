@@ -30,8 +30,8 @@ final class SubtitleOverlay: UIView {
     }
 
     /**
-     * The share of their light subtitles are drawn with, 1 for all of it: the page's subtitle brightness in
-     * HDR while the TV shows the video in HDR (patches/web/0126, `AetherPlayer.applySubtitleBrightness`).
+     * How bright subtitles are drawn, 1 for full: the page's subtitle brightness over HDR video while the TV
+     * shows the video in HDR (patches/web/0126, `AetherPlayer.applySubtitleBrightness`).
      * White text drawn at the SDR white tvOS maps the page's UI to can glare against a dark HDR picture.
      * Text, Blu-ray and DVD pictures and libass's drawing all dim, keeping their transparency.
      */
@@ -43,9 +43,12 @@ final class SubtitleOverlay: UIView {
         }
     }
 
-    /// What each colour component is multiplied by for `brightness`: the components are gamma-encoded, so
-    /// half their value is a fifth of the light, and the slider's percent is of the light.
-    private var dimming: CGFloat { brightness >= 1 ? 1 : pow(max(0, brightness), 1 / 2.2) }
+    /**
+     * What each colour component is multiplied by for `brightness`: the percent itself, of the gamma-encoded
+     * values, as the web player scales its subtitles' colours, so a setting dims as much here as there. It
+     * was once the percent of the light (the value's 2.2th root), which left 40% at two thirds of the value.
+     */
+    private var dimming: CGFloat { min(1, max(0, brightness)) }
 
     private var cues: [SubtitleCue] = []
     private var time: Double = 0
