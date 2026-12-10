@@ -33,7 +33,7 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
 
     /// Which keyboard tvOS drew, and where it ends; called as it changes.
     var layout: (Layout) -> Void = { _ in }
-    /// The keyboard's Search key.
+    /// The keyboard's Search key, where tvOS gives it one (none is asked for).
     var submitted: () -> Void = {}
     /// The last layout measured, for the next screen to start from.
     private(set) var current: Layout?
@@ -61,7 +61,11 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
         bar.text = text
         bar.placeholder = prompt
         bar.keyboardType = .default
-        bar.returnKeyType = .search
+        /*
+         * No return key: asking for one (`.search`) got tvOS's older keyboard, letters over a row of digits and
+         * symbols over a space bar, where Prime Video's on the same Apple TV is one row with 123 and SPACE keys.
+         * Results update as each letter is typed, so the page needs no Search key.
+         */
         bar.autocorrectionType = .no
         bar.autocapitalizationType = .none
         container.view.backgroundColor = .clear
