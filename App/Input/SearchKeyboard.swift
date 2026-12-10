@@ -86,7 +86,9 @@ final class SearchKeyboard: NSObject, UISearchResultsUpdating, UISearchBarDelega
         bar.delegate = self
         bar.text = text
         bar.placeholder = prompt
-        bar.keyboardType = keyboardType
+        // Only a keyboard type other than the default: setting `.default`, which it already is, gets tvOS's
+        // older three-row search keyboard rather than the one-row one.
+        if keyboardType != .default { bar.keyboardType = keyboardType }
         bar.returnKeyType = returnKey
         bar.autocorrectionType = .no
         bar.autocapitalizationType = .none
