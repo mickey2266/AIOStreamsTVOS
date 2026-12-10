@@ -393,7 +393,14 @@ final class MainViewController: UIViewController, RemoteReceiver {
 
     // MARK: Remote
 
-    var takesRemote: Bool { presentedViewController == nil && web?.available == true }
+    /// The page has the remote, unless something is over it or the Search page's keys have it (`SearchScreen`).
+    var takesRemote: Bool { presentedViewController == nil && web?.available == true && searchScreen == nil }
+
+    /// Over the Search page's keys, Menu and Play/Pause still go to the page: Back as Back, a held Play/Pause
+    /// for the app menu.
+    func claims(_ press: UIPress) -> Bool {
+        searchScreen != nil && presentedViewController == nil && (press.type == .menu || press.type == .playPause)
+    }
 
     func remotePress(_ press: UIPress) {
         input.press(press)
@@ -413,6 +420,97 @@ final class MainViewController: UIViewController, RemoteReceiver {
                           completion: (() -> Void)? = nil) {
         input.interrupt()
         super.present(viewControllerToPresent, animated: flag, completion: completion)
+    }
+
+    // MARK: Search page
+
+    /// The Search page's keyboard, embedded over the page while it shows (`tvos-search-screen`).
+    private var searchScreen: SearchScreen?
+    /// The page's message that opened it, for the keyboard over the page should tvOS draw the grid keyboard.
+    private var searchMessage: Message?
+
+    override var preferredFocusEnvironments: [UIFocusEnvironment] {
+        if let searchScreen { return [searchScreen.controller] }
+        return super.preferredFocusEnvironments
+    }
+
+    /**
+     * While the Search page's keys have the remote, UIKit's focus never goes to the web view behind them: a
+     * move off the keys found the web view, a focus target of tvOS's own, which moved the page's focus onto its
+     * navigation while the keys kept the remote.
+     */
+    override func shouldUpdateFocus(in context: UIFocusUpdateContext) -> Bool {
+        if searchScreen != nil, let web, let next = context.nextFocusedView, next.isDescendant(of: web) {
+            return false
+        }
+        return super.shouldUpdateFocus(in: context)
+    }
+
+    /// The page's `tvos-search-screen`: the Search page showed, with its field's term, or went.
+    private func searchScreenMessage(_ message: Message) {
+        guard message.flag("open") == true else { return closeSearchScreen() }
+        if let searchScreen {
+            if let value = message.text("value") { searchScreen.setText(value) }
+            return
+        }
+        guard presentedViewController == nil else { return }
+        searchMessage = message
+        // The grid keyboard isn't laid out for in the page yet: tvOS drew it last time, so straight to the
+        // keyboard over the page, which notes it if tvOS draws the linear one again.
+        if KeyboardMemory.grid { return showKeyboard(message) }
+        let screen = SearchScreen(
+            text: message.text("value") ?? "",
+            prompt: message.text("label") ?? "",
+            look: keyboardLook(message),
+            onChange: { [weak self] text in
+                guard let self else { return }
+                self.callTV("input(\(self.jsString(text)))")
+            }
+        )
+        screen.submitted = { [weak self] in self?.callTV("submitSearch()") }
+        screen.layout = { [weak self] layout in self?.searchLaidOut(layout) }
+        input.interrupt()
+        addChild(screen.controller)
+        screen.controller.view.frame = view.bounds
+        screen.controller.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        if let web { view.insertSubview(screen.controller.view, aboveSubview: web) } else { view.addSubview(screen.controller.view) }
+        screen.controller.didMove(toParent: self)
+        searchScreen = screen
+        setNeedsFocusUpdate()
+        updateFocusIfNeeded()
+    }
+
+    /**
+     * tvOS laid the keyboard out. The linear one: the page lays itself out below it, in the page's own units,
+     * which it works out from the screen's width in points. The grid one: the keyboard over the page instead,
+     * remembered so the next Search goes there at once.
+     */
+    private func searchLaidOut(_ layout: SearchScreen.Layout) {
+        switch layout {
+        case let .linear(bottom):
+            KeyboardMemory.grid = false
+            callTV("searchKeys({layout:'linear',bottom:\(Int(bottom)),width:\(Int(view.bounds.width))})")
+        case .grid:
+            KeyboardMemory.grid = true
+            let message = searchMessage
+            closeSearchScreen(keepEditing: true)
+            if let message { showKeyboard(message) }
+        }
+    }
+
+    /// The Search page went, or the page itself: the keys with it, and the remote back to the page.
+    private func closeSearchScreen(keepEditing: Bool = false) {
+        guard let screen = searchScreen else { return }
+        searchScreen = nil
+        if !keepEditing { searchMessage = nil }
+        screen.close()
+        screen.controller.willMove(toParent: nil)
+        screen.controller.view.removeFromSuperview()
+        screen.controller.removeFromParent()
+        callTV("searchKeys(null)")
+        web?.focusPage()
+        setNeedsFocusUpdate()
+        updateFocusIfNeeded()
     }
 
     private func setUpInput() {
@@ -735,6 +833,8 @@ final class MainViewController: UIViewController, RemoteReceiver {
         switch type {
         case "hello":
             connected = true
+            // A page that loaded again has no Search page open yet.
+            closeSearchScreen()
             status.isHidden = true
             // A page that loaded again knows nothing of a frame the last one set.
             stage.place(nil)
@@ -817,6 +917,8 @@ final class MainViewController: UIViewController, RemoteReceiver {
         case "watch-next":
             // Continue Watching and Next Up, for the Top Shelf.
             TopShelf.publish(message)
+        case "tvos-search-screen":
+            searchScreenMessage(message)
         case "tvos-keyboard":
             showKeyboard(message)
         case "tvos-language":

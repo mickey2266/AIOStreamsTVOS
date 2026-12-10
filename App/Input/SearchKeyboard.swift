@@ -141,6 +141,19 @@ final class SearchKeyboard: NSObject, UISearchResultsUpdating, UISearchBarDelega
 }
 
 /**
+ * Which keyboard tvOS drew last, the grid or the linear: the keyboard over the page (`KeyboardHost`)
+ * notes it as it measures, and so does the Search page's keyboard in the page (`SearchScreen`), which
+ * leaves the grid keyboard to this one for now. Kept across launches.
+ */
+enum KeyboardMemory {
+    private static let gridKey = "keyboard.gridLayout.v7"
+    static var grid: Bool {
+        get { UserDefaults.standard.bool(forKey: gridKey) }
+        set { UserDefaults.standard.set(newValue, forKey: gridKey) }
+    }
+}
+
+/**
  * Where the keyboard sits. tvOS lays its search keyboard out itself: the
  * linear one across the top of the screen, the grid one (Settings → General →
  * Keyboard) down the left, over the page's navigation and results. An app
@@ -173,12 +186,11 @@ private final class KeyboardHost: UIViewController {
     private static let gridRightInset: CGFloat = 90
     /// How far the search field's "Hold to dictate" runs past the keyboard view's right edge.
     private static let hintOverhang: CGFloat = 56
-    private static let gridKey = "keyboard.gridLayout.v7"
     private static let gridDrawnKey = "keyboard.gridDrawn.v7"
 
     private static var rememberedGrid: Bool {
-        get { UserDefaults.standard.bool(forKey: gridKey) }
-        set { UserDefaults.standard.set(newValue, forKey: gridKey) }
+        get { KeyboardMemory.grid }
+        set { KeyboardMemory.grid = newValue }
     }
 
     /// Where tvOS last drew the grid keyboard, so the next one's box opens there, with the keyboard.

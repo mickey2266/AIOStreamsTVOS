@@ -1796,18 +1796,96 @@ enum BridgeScript {
   let searchOpened = null;
   const SEARCH_FIELD_TRIES = 40;
   const SEARCH_FIELD_WAIT = 50;
+  const onSearchPage = () => location.hash.slice(1).split('?')[0] === '/search';
+  const findSearchField = () => {
+    const box = document.querySelector('[data-page="search"]:not([inert]) [data-ui="search-input"]') ||
+      document.querySelector('[data-ui="search-input"]');
+    return box && (isTextField(box) ? box : box.querySelector('input'));
+  };
   const openSearchKeyboard = (tries = 0) => {
-    if (location.hash.slice(1).split('?')[0] !== '/search') return;
-    const box = document.querySelector('[data-ui="search-input"]');
-    const el = box && (isTextField(box) ? box : box.querySelector('input'));
+    if (!onSearchPage()) {
+      closeSearchScreen();
+      return;
+    }
+    const el = findSearchField();
     if (!el || !el.isConnected) {
       // The page draws its field a moment after the address changes.
       if (tries < SEARCH_FIELD_TRIES) setTimeout(() => openSearchKeyboard(tries + 1), SEARCH_FIELD_WAIT);
       return;
     }
+    // With the sidebar, tvOS's keyboard sits in the page itself, on every visit (`SearchScreen`); with the
+    // top tabs, not yet: the keyboard over the page as the visit starts, as before.
+    if (!document.querySelector('[data-ui="top-tabs"]')) {
+      if (el === searchScreen) return;
+      if (searchScreen && !searchScreen.isConnected) {
+        // The page drew its field again: the keys type into the new one.
+        searchScreen = el;
+        editing = el;
+        return;
+      }
+      if (editing && editing !== searchScreen) return;
+      openSearchScreen(el);
+      return;
+    }
     if (el === searchOpened || editing || el.value) return;
     searchOpened = el;
     openKeyboard(el);
+  };
+
+  /*
+   * The Search page's keyboard in the page (`SearchScreen`, the app's): tvOS's search keyboard embedded over
+   * the page while the Search page shows. The keys type into the page's field as on the keyboard over the
+   * page (`input`); the app says where the keys end (`searchKeys`), and the page lays itself out below them:
+   * its title and own field hidden, as the keys and their field stand for them, its content and navigation
+   * rail moved down, in a style that comes after a theme's, so a theme's spacing can't put the page under
+   * the keys.
+   */
+  let searchScreen = null;
+  const openSearchScreen = (el) => {
+    searchScreen = el;
+    editing = el;
+    send({
+      type: 'tvos-search-screen',
+      open: true,
+      value: el.value || '',
+      label: el.getAttribute('aria-label') || el.placeholder || '',
+      search: true,
+      ...keyboardLook(),
+    });
+  };
+  const closeSearchScreen = () => {
+    if (!searchScreen) return;
+    const el = searchScreen;
+    searchScreen = null;
+    if (editing === el) editing = null;
+    searchKeys(null);
+    send({ type: 'tvos-search-screen', open: false });
+  };
+  const KEYS_PAGE = 'html[data-tvos-keys="linear"] [data-page="search"]:not([inert]) [data-ui="page-body"]';
+  const KEYS_HIDDEN =
+    '{position:absolute!important;width:1px!important;height:1px!important;margin:0!important;' +
+    'padding:0!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important}';
+  let keysStyle = null;
+  const searchKeys = (geometry) => {
+    const root = document.documentElement;
+    if (!geometry || !geometry.width) {
+      delete root.dataset.tvosKeys;
+      root.style.removeProperty('--tvos-keys-bottom');
+      return;
+    }
+    if (!keysStyle) {
+      keysStyle = document.createElement('style');
+      keysStyle.textContent =
+        KEYS_PAGE + '{padding-top:calc(var(--tvos-keys-bottom) + 2rem)!important}' +
+        KEYS_PAGE + '>[data-ui="page-title"],' + KEYS_PAGE + '>div:has([data-ui="search-input"])' + KEYS_HIDDEN +
+        'html[data-tvos-keys="linear"] [data-ui="tv-rail"]{top:var(--tvos-keys-bottom)!important}';
+    }
+    // Last in the document, after any theme's style, each time the keys come.
+    (document.body || root).appendChild(keysStyle);
+    // The app measures in the screen's points; the page lays out in its own pixels.
+    const scale = window.innerWidth / geometry.width;
+    root.style.setProperty('--tvos-keys-bottom', Math.round(geometry.bottom * scale) + 'px');
+    root.dataset.tvosKeys = geometry.layout;
   };
   /*
    * The page's router (TanStack's hash history) moves between pages with history.pushState and
@@ -1910,8 +1988,27 @@ enum BridgeScript {
       },
       /** Each change on the app's search keyboard, into the field it was opened for. */
       input(value) {
-        const el = editing;
+        let el = editing;
+        // The Search page drew its field again since the keys came: into the new one.
+        if (el && !el.isConnected && el === searchScreen) {
+          const now = findSearchField();
+          if (now) {
+            searchScreen = now;
+            editing = now;
+            el = now;
+          }
+        }
         if (el && el.isConnected) setValue(el, value);
+      },
+      /** Where the Search page's keys end (`SearchScreen`), or null as they go. */
+      searchKeys(geometry) {
+        searchKeys(geometry);
+      },
+      /** The Search page's keys' Search key: the page searches for what's typed, as Enter in its field. */
+      submitSearch() {
+        const el = searchScreen && searchScreen.isConnected ? searchScreen : findSearchField();
+        if (!el) return;
+        el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true }));
       },
       /** The app's keyboard closed; with `submit`, the field's form is sent. */
       done(submit) {
