@@ -491,9 +491,15 @@ final class MainViewController: UIViewController, RemoteReceiver {
      */
     private var searchLeftClick = 0
 
-    /// Every press the window sees, before it goes anywhere: Left clicked over the Search page's keys.
+    /// Every press the window sees, before it goes anywhere: Left or Down clicked over the Search page's keys.
     func noticed(_ press: UIPress) {
-        guard press.phase == .began, press.type == .leftArrow, let screen = searchScreen, searchKeysActive else { return }
+        guard press.phase == .began, let screen = searchScreen, searchKeysActive else { return }
+        // Down: the linear keys are one row, so always off them, to the page's first chip or result, if it has one.
+        if press.type == .downArrow {
+            callTV("searchResults()")
+            return
+        }
+        guard press.type == .leftArrow else { return }
         searchLeftClick += 1
         let click = searchLeftClick
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.searchMoveWait) { [weak self] in
@@ -594,28 +600,32 @@ final class MainViewController: UIViewController, RemoteReceiver {
         EngineLogBook.note("[search] left of the keys reached; keys active \(searchKeysActive)")
         guard searchScreen != nil, searchKeysActive else { return }
         callTV("searchSidebar()")
-        searchToPage()
+        searchToPage(sidebar: true)
     }
 
-    /// The page has the remote, its focus in the sidebar (Back over the keys, or Left from them): the keys fade.
-    private func searchToPage() {
-        EngineLogBook.note("[search] to the page; screen \(searchScreen != nil), keys active \(searchKeysActive)")
-        guard let searchScreen, searchKeysActive else { return }
+    /**
+     * The page has the remote: its results (Down from the keys), where the keys stay, dimmed, or its sidebar (Back
+     * over the keys, Left from their first key, or Left from the results), where they fade out of its way.
+     */
+    private func searchToPage(sidebar: Bool) {
+        EngineLogBook.note("[search] to the page's \(sidebar ? "sidebar" : "results"); keys active \(searchKeysActive)")
+        guard let searchScreen else { return }
+        searchScreen.setKeys(sidebar ? .hidden : .dimmed)
+        guard searchKeysActive else { return }
         searchKeysActive = false
         input.interrupt()
-        searchScreen.setKeysShown(false)
         web?.focusPage()
         setNeedsFocusUpdate()
         updateFocusIfNeeded()
     }
 
-    /// Back to the keys from the sidebar (Right, or Back): they come back, with the remote.
+    /// Back to the keys from the page (Up from the results' top row, Right from the sidebar, or Back): with the remote.
     private func searchToKeys() {
         EngineLogBook.note("[search] to the keys; screen \(searchScreen != nil), keys active \(searchKeysActive)")
         guard let searchScreen, !searchKeysActive else { return }
         searchKeysActive = true
         input.interrupt()
-        searchScreen.setKeysShown(true)
+        searchScreen.setKeys(.shown)
         setNeedsFocusUpdate()
         updateFocusIfNeeded()
     }
@@ -680,7 +690,7 @@ final class MainViewController: UIViewController, RemoteReceiver {
         }
         input.back = { [weak self] in
             guard let self else { return }
-            // Back in the Search page's sidebar, opened from the keys: back to the keys.
+            // Back in the Search page's results or sidebar: back to the keys.
             if self.searchScreen != nil, !self.searchKeysActive {
                 self.callTV("searchToKeys()")
                 return
@@ -1074,9 +1084,13 @@ final class MainViewController: UIViewController, RemoteReceiver {
         case "tvos-search-screen":
             searchScreenMessage(message)
         case "tvos-search-owner":
-            // The Search page's sidebar took the page's focus, or gave it back to the keys.
+            // Who has the remote on the Search page: its results, its sidebar, or the keys.
             EngineLogBook.note("[search] page says \(message.text("owner") ?? "?") has the remote")
-            if message.text("owner") == "page" { searchToPage() } else { searchToKeys() }
+            switch message.text("owner") {
+            case "results": searchToPage(sidebar: false)
+            case "sidebar": searchToPage(sidebar: true)
+            default: searchToKeys()
+            }
         case "tvos-keyboard":
             showKeyboard(message)
         case "tvos-language":

@@ -96,24 +96,39 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
         search.searchBar.text = value
     }
 
+    /// How the keys look: with the remote, dimmed while the page's results have it, gone while its sidebar does.
+    enum Look {
+        case shown, dimmed, hidden
+    }
+
     /**
-     * The keys out of the way, faded, while the page has the remote (its sidebar open over where they were), and
-     * back. tvOS draws its keyboard (`UIKeyboard`) in the app's own window but outside the container, so that view
-     * fades with the container: found in the window, and put back as the keys come back and as the screen closes,
+     * The keys' look. Dimmed, as tvOS dims its own search keys while its results have focus, the band behind them
+     * stays whole, so results scrolling up still don't show through; hidden, it goes too, as the sidebar opens over
+     * where it is. tvOS draws its keyboard (`UIKeyboard`) in the app's own window but outside the container, so that
+     * view is found in the window and changed with it, and put back as the keys come back and as the screen closes,
      * as the next keyboard is drawn in it too.
      */
-    func setKeysShown(_ shown: Bool, animated: Bool = true) {
-        let alpha: CGFloat = shown ? 1 : 0
+    func setKeys(_ look: Look, animated: Bool = true) {
         let found = keyboardHosts()
         for host in found where !faded.contains(where: { $0 === host }) { faded.append(host) }
         faded.removeAll { $0.window == nil && $0.superview == nil }
-        let views: [UIView] = [container.view] + faded
-        EngineLogBook.note("[search] keys \(shown ? "shown" : "faded"); keyboard views: "
+        let keys: CGFloat = look == .shown ? 1 : look == .dimmed ? Self.dimmed : 0
+        let whole: CGFloat = look == .hidden ? 0 : 1
+        let hosts = faded
+        let container = self.container
+        EngineLogBook.note("[search] keys \(look); keyboard views: "
             + (found.map { String(describing: type(of: $0)) }.joined(separator: ", ")))
-        let change = { for each in views { each.alpha = alpha } }
+        let change = {
+            container.view.alpha = whole
+            container.contentAlpha = keys
+            for each in hosts { each.alpha = keys }
+        }
         if animated { UIView.animate(withDuration: 0.2, animations: change) } else { change() }
-        if shown { faded.removeAll() }
+        if look == .shown { faded.removeAll() }
     }
+
+    /// The keys while the page's results have the remote, as tvOS's own.
+    private static let dimmed: CGFloat = 0.4
 
     /// Faded keyboard views, to put back.
     private var faded: [UIView] = []
@@ -153,7 +168,7 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
     func close() {
         if let focusWatch { NotificationCenter.default.removeObserver(focusWatch) }
         focusWatch = nil
-        setKeysShown(true, animated: false)
+        setKeys(.shown, animated: false)
         search.searchBar.resignFirstResponder()
         search.isActive = false
         container.view.endEditing(true)
@@ -255,6 +270,10 @@ private final class EmbeddedSearch: UISearchContainerViewController {
     }
     private let band = UIView()
     private var bandWash: UIImageView?
+    /// Everything in the container but the band: the keys' search field, dimmed with the keys.
+    var contentAlpha: CGFloat = 1 {
+        didSet { for each in view.subviews where each !== band { each.alpha = contentAlpha } }
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()

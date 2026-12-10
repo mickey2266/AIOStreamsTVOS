@@ -1861,29 +1861,67 @@ enum BridgeScript {
    * which the page takes into its sidebar, or Left from the keys' first key, `searchSidebar`). The app fades the
    * keys while the page has it; Right from the sidebar, or Back, gives it back to the keys.
    */
-  let keysHaveRemote = true;
+  /*
+   * Where the remote is on the Search page while the keys show: 'keys', 'results' (Down from the keys, to the
+   * first chip or result: the keys stay, dimmed) or 'sidebar' (Back over the keys, Left from their first key, or
+   * Left from the results: the keys go). Up from the results' top row, Right from the sidebar, or Back from either
+   * gives it back to the keys.
+   */
+  let pageFocus = 'keys';
+  const setPageFocus = (where) => {
+    if (pageFocus === where) return;
+    pageFocus = where;
+    send({ type: 'tvos-search-owner', owner: where });
+  };
   /** TEMPORARY: the hand-over between the keys and the sidebar, into the app's report. */
   const searchLog = (text) => send({ type: 'log', level: 'info', message: '[search] ' + text });
   const describe = (el) =>
     !el ? 'nothing' : (el.getAttribute?.('data-ui') || el.tagName?.toLowerCase() || '?') +
       (el.closest?.(NAV_SIDE) ? ' in the sidebar' : '');
   const searchToKeys = () => {
-    keysHaveRemote = true;
     leaveSidebar();
+    // No focus ring left on a result behind the keys.
+    const active = document.activeElement;
+    if (active && active !== document.body && active.closest?.('[data-page="search"]')) active.blur();
+    pageFocus = 'keys';
     send({ type: 'tvos-search-owner', owner: 'keys' });
   };
   document.addEventListener('focusin', () => {
-    if (searchScreen) searchLog('page focus on ' + describe(document.activeElement) + '; keys have remote ' + keysHaveRemote);
-    if (!searchScreen || !keysHaveRemote) return;
+    if (!searchScreen) return;
     const active = document.activeElement;
-    if (!active || !active.closest || !active.closest(NAV_SIDE)) return;
-    keysHaveRemote = false;
-    send({ type: 'tvos-search-owner', owner: 'page' });
+    searchLog('page focus on ' + describe(active) + '; remote with ' + pageFocus);
+    if (!active || !active.closest) return;
+    // Into the sidebar, from the keys (Back over them) or from the results (Left from them).
+    if (active.closest(NAV_SIDE)) {
+      setPageFocus('sidebar');
+      return;
+    }
+    // Out of the sidebar into the page's results; a focus the page moves while the keys have the remote stays theirs.
+    if (pageFocus === 'sidebar' && active.closest('[data-page="search"]')) setPageFocus('results');
   });
+  /** What the remote can reach on the Search page below the keys, in the page's order: chips, then results. */
+  const searchTargets = () => {
+    const body = document.querySelector(KEYS_PAGE_BODY);
+    if (!body) return [];
+    return [...body.querySelectorAll('a[href], button, [tabindex]:not([tabindex="-1"]), input, select, textarea')]
+      .filter((el) => !el.disabled && !el.closest('[inert]') && el.getClientRects().length > 0);
+  };
+  /*
+   * Up from the results: after the page's own move, if focus stayed (the top row: what's above it, the page's own
+   * field and title, is inert while the keys stand for them) or left the results, back to the keys.
+   */
+  const searchUpCheck = (from) => {
+    setTimeout(() => {
+      if (!searchScreen || pageFocus !== 'results') return;
+      const now = document.activeElement;
+      const inResults = now && now !== document.body && searchTargets().includes(now);
+      if (now === from || !inResults) searchToKeys();
+    }, 120);
+  };
   const openSearchScreen = (el) => {
     searchScreen = el;
     editing = el;
-    keysHaveRemote = true;
+    pageFocus = 'keys';
     leaveSidebar();
     send({
       type: 'tvos-search-screen',
@@ -1898,7 +1936,7 @@ enum BridgeScript {
     // Again once the page has settled, as it may still be fading in.
     setTimeout(() => {
       if (searchScreen !== el) return;
-      if (keysHaveRemote) leaveSidebar();
+      if (pageFocus === 'keys') leaveSidebar();
       send({ type: 'tvos-search-screen', open: true, left: searchLeft(), pageWidth: window.innerWidth });
     }, 600);
   };
@@ -1911,6 +1949,22 @@ enum BridgeScript {
     send({ type: 'tvos-search-screen', open: false });
   };
   const KEYS_PAGE = 'html[data-tvos-keys="linear"] [data-page="search"]:not([inert]) [data-ui="page-body"]';
+  const KEYS_PAGE_BODY = '[data-page="search"]:not([inert]) [data-ui="page-body"]';
+  /** The page's title and field row, hidden while the keys show, and out of the remote's reach (inert). */
+  let keysInert = [];
+  const setKeysInert = (on) => {
+    for (const el of keysInert) el.inert = false;
+    keysInert = [];
+    if (!on) return;
+    const body = document.querySelector(KEYS_PAGE_BODY);
+    if (!body) return;
+    for (const el of body.children) {
+      if (el.matches('[data-ui="page-title"]') || el.querySelector('[data-ui="search-input"]')) {
+        el.inert = true;
+        keysInert.push(el);
+      }
+    }
+  };
   const KEYS_HIDDEN =
     '{position:absolute!important;width:1px!important;height:1px!important;margin:0!important;' +
     'padding:0!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important}';
@@ -1920,8 +1974,10 @@ enum BridgeScript {
     if (!geometry || !geometry.width) {
       delete root.dataset.tvosKeys;
       root.style.removeProperty('--tvos-keys-bottom');
+      setKeysInert(false);
       return;
     }
+    setKeysInert(true);
     if (!keysStyle) {
       keysStyle = document.createElement('style');
       keysStyle.textContent =
@@ -1958,11 +2014,13 @@ enum BridgeScript {
       down(name, repeat, swipe) {
         const el = target();
         // Out of the Search page's sidebar, opened from its keys: back to the keys, as on tvOS's own search.
-        if (searchScreen && !keysHaveRemote && name === FROM_NAV() && !repeat && el.closest?.(NAV_SIDE)) {
+        if (searchScreen && pageFocus === 'sidebar' && name === FROM_NAV() && !repeat && el.closest?.(NAV_SIDE)) {
           swallowed = name;
           searchToKeys();
           return;
         }
+        // Up in the Search page's results: the page moves first; from the top row, back to the keys.
+        if (searchScreen && pageFocus === 'results' && name === 'ArrowUp') searchUpCheck(el);
         // Back to the card the navigation was opened from.
         if (name === FROM_NAV() && !repeat && leftFrom && el.closest?.(NAV_SIDE) && shown(leftFrom)) {
           const card = leftFrom;
@@ -2061,12 +2119,22 @@ enum BridgeScript {
         if (!side) return;
         const to = side.querySelector('[aria-current="page"]') || side.querySelector('a[href], button');
         if (!to) return;
-        keysHaveRemote = false;
+        pageFocus = 'sidebar';
         focusNav(to);
       },
       /** Back in the Search page's sidebar, opened from its keys: back to the keys. */
       searchToKeys() {
-        if (searchScreen && !keysHaveRemote) searchToKeys();
+        if (searchScreen && pageFocus !== 'keys') searchToKeys();
+      },
+      /** Down from the Search page's keys: the first chip or result, in the page's order, if it has one. */
+      searchResults() {
+        if (!searchScreen || pageFocus !== 'keys') return;
+        const first = searchTargets()[0];
+        searchLog('Down from the keys; first target ' + describe(first));
+        if (!first) return;
+        pageFocus = 'results';
+        send({ type: 'tvos-search-owner', owner: 'results' });
+        first.focus({ focusVisible: true });
       },
       /** Where the Search page's keys end (`SearchScreen`), or null as they go. */
       searchKeys(geometry) {
