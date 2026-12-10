@@ -414,17 +414,19 @@ final class MainViewController: UIViewController, RemoteReceiver {
     // MARK: Remote
 
     /// The page has the remote, unless something is over it or the Search page's keys have it (`SearchScreen`).
-    var takesRemote: Bool { presentedViewController == nil && web?.available == true && searchScreen == nil }
+    var takesRemote: Bool {
+        presentedViewController == nil && web?.available == true && !(searchScreen != nil && searchKeysActive)
+    }
 
     /// Over the Search page's keys, Menu still goes to the page, as Back.
     func claims(_ press: UIPress) -> Bool {
-        searchScreen != nil && presentedViewController == nil && press.type == .menu
+        searchScreen != nil && searchKeysActive && presentedViewController == nil && press.type == .menu
     }
 
     /// Over the Search page's keys, Play/Pause goes to tvOS's keyboard, which a press switches, and to the app,
     /// where held it opens the app menu; a short one isn't passed on to the page (`setUpInput`).
     func shares(_ press: UIPress) -> Bool {
-        searchScreen != nil && presentedViewController == nil && press.type == .playPause
+        searchScreen != nil && searchKeysActive && presentedViewController == nil && press.type == .playPause
     }
 
     func remotePress(_ press: UIPress) {
@@ -471,6 +473,7 @@ final class MainViewController: UIViewController, RemoteReceiver {
         let top = Self.searchTop
         let frame = CGRect(x: left, y: top, width: bounds.width - left, height: bounds.height - top)
         if searchScreen.controller.view.frame != frame { searchScreen.controller.view.frame = frame }
+        searchSideTrap.frame = CGRect(x: 0, y: 0, width: max(1, left), height: bounds.height)
     }
 
     override func viewDidLayoutSubviews() {
@@ -478,8 +481,17 @@ final class MainViewController: UIViewController, RemoteReceiver {
         placeSearchScreen()
     }
 
+    /// The Search page's keys have the remote, rather than the page: false while its sidebar is open.
+    private var searchKeysActive = true
+    /**
+     * Left of the keys, over the sidebar: Left from the keys' first key reaches it, and the sidebar opens with the
+     * remote (`searchToSidebar`). Only there, not hard against the keys' other edges, where a target took moves
+     * along the keys, and only once the keys have focus, so it can't take focus as they open.
+     */
+    private let searchSideTrap = FocusTrap()
+
     override var preferredFocusEnvironments: [UIFocusEnvironment] {
-        if let searchScreen { return [searchScreen.controller] }
+        if let searchScreen, searchKeysActive { return [searchScreen.controller] }
         return super.preferredFocusEnvironments
     }
 
@@ -489,7 +501,8 @@ final class MainViewController: UIViewController, RemoteReceiver {
      * navigation while the keys kept the remote.
      */
     override func shouldUpdateFocus(in context: UIFocusUpdateContext) -> Bool {
-        if searchScreen != nil, let web, let next = context.nextFocusedView, next.isDescendant(of: web) {
+        if searchScreen != nil, searchKeysActive, let web, let next = context.nextFocusedView,
+           next.isDescendant(of: web) {
             return false
         }
         return super.shouldUpdateFocus(in: context)
@@ -526,10 +539,51 @@ final class MainViewController: UIViewController, RemoteReceiver {
         if let web { view.insertSubview(screen.controller.view, aboveSubview: web) } else { view.addSubview(screen.controller.view) }
         screen.controller.didMove(toParent: self)
         searchScreen = screen
+        searchKeysActive = true
+        searchSideTrap.armed = false
+        searchSideTrap.reached = { [weak self] in self?.searchToSidebar() }
+        view.insertSubview(searchSideTrap, belowSubview: screen.controller.view)
         placeSearchScreen()
         restoreSafeArea()
         setNeedsFocusUpdate()
         updateFocusIfNeeded()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            guard let self, self.searchScreen === screen, self.searchKeysActive else { return }
+            self.searchSideTrap.armed = true
+        }
+    }
+
+    /// Left from the keys' first key: the sidebar opens, with the remote, and the keys fade out of its way.
+    private func searchToSidebar() {
+        guard searchScreen != nil, searchKeysActive else { return }
+        callTV("searchSidebar()")
+        searchToPage()
+    }
+
+    /// The page has the remote, its focus in the sidebar (Back over the keys, or Left from them): the keys fade.
+    private func searchToPage() {
+        guard let searchScreen, searchKeysActive else { return }
+        searchKeysActive = false
+        searchSideTrap.armed = false
+        input.interrupt()
+        searchScreen.setKeysShown(false)
+        web?.focusPage()
+        setNeedsFocusUpdate()
+        updateFocusIfNeeded()
+    }
+
+    /// Back to the keys from the sidebar (Right, or Back): they come back, with the remote.
+    private func searchToKeys() {
+        guard let searchScreen, !searchKeysActive else { return }
+        searchKeysActive = true
+        input.interrupt()
+        searchScreen.setKeysShown(true)
+        setNeedsFocusUpdate()
+        updateFocusIfNeeded()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            guard let self, self.searchScreen === searchScreen, self.searchKeysActive else { return }
+            self.searchSideTrap.armed = true
+        }
     }
 
     /**
@@ -555,6 +609,9 @@ final class MainViewController: UIViewController, RemoteReceiver {
         guard let screen = searchScreen else { return }
         searchScreen = nil
         if !keepEditing { searchMessage = nil }
+        searchKeysActive = true
+        searchSideTrap.armed = false
+        searchSideTrap.removeFromSuperview()
         screen.close()
         screen.controller.willMove(toParent: nil)
         screen.controller.view.removeFromSuperview()
@@ -588,6 +645,11 @@ final class MainViewController: UIViewController, RemoteReceiver {
         }
         input.back = { [weak self] in
             guard let self else { return }
+            // Back in the Search page's sidebar, opened from the keys: back to the keys.
+            if self.searchScreen != nil, !self.searchKeysActive {
+                self.callTV("searchToKeys()")
+                return
+            }
             if self.connected { self.sendToPage(["type": "back"]) } else { self.leaveApp() }
         }
         input.menu = { [weak self] in self?.showAppMenu() }
@@ -974,6 +1036,9 @@ final class MainViewController: UIViewController, RemoteReceiver {
             TopShelf.publish(message)
         case "tvos-search-screen":
             searchScreenMessage(message)
+        case "tvos-search-owner":
+            // The Search page's sidebar took the page's focus, or gave it back to the keys.
+            if message.text("owner") == "page" { searchToPage() } else { searchToKeys() }
         case "tvos-keyboard":
             showKeyboard(message)
         case "tvos-language":

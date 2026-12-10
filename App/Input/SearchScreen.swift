@@ -97,12 +97,34 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
     }
 
     /**
+     * The keys out of the way, faded, while the page has the remote (its sidebar open over where they were), and
+     * back. tvOS draws the keys in a window of its own, so that window fades with the container; put back as
+     * the keys come back and as the screen closes, as the next keyboard is drawn in it too.
+     */
+    func setKeysShown(_ shown: Bool, animated: Bool = true) {
+        let alpha: CGFloat = shown ? 1 : 0
+        let views: [UIView] = [container.view] + keyboardWindows()
+        let change = { for each in views { each.alpha = alpha } }
+        if animated { UIView.animate(withDuration: 0.2, animations: change) } else { change() }
+    }
+
+    /// The windows tvOS draws the keyboard in: the scene's others than the app's own.
+    private func keyboardWindows() -> [UIWindow] {
+        guard let window = container.view.window ?? hostWindow else { return [] }
+        hostWindow = window
+        return (window.windowScene?.windows ?? []).filter { $0 !== window }
+    }
+
+    private weak var hostWindow: UIWindow?
+
+    /**
      * The page has gone: the keyboard with it. tvOS draws the keyboard in a window of its own, and kept it
      * on screen after its container went while its field was still editing.
      */
     func close() {
         if let focusWatch { NotificationCenter.default.removeObserver(focusWatch) }
         focusWatch = nil
+        setKeysShown(true, animated: false)
         search.searchBar.resignFirstResponder()
         search.isActive = false
         container.view.endEditing(true)

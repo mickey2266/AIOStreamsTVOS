@@ -1847,9 +1847,38 @@ enum BridgeScript {
     if (!body) return 0;
     return Math.round(body.getBoundingClientRect().left + (parseFloat(getComputedStyle(body).paddingLeft) || 0));
   };
+  /*
+   * The keys have the remote, so the page's focus leaves its sidebar: arriving from the sidebar's Search left
+   * the page's focus on it, and the sidebar, which opens out with its names while it holds focus, stayed open
+   * under the keys, which cut across it.
+   */
+  const leaveSidebar = () => {
+    const active = document.activeElement;
+    if (active && active.closest && active.closest(NAV_SIDE)) active.blur();
+  };
+  /*
+   * Who has the remote while the keys show: the keys, or the page, its focus in the sidebar (Back over the keys,
+   * which the page takes into its sidebar, or Left from the keys' first key, `searchSidebar`). The app fades the
+   * keys while the page has it; Right from the sidebar, or Back, gives it back to the keys.
+   */
+  let keysHaveRemote = true;
+  const searchToKeys = () => {
+    keysHaveRemote = true;
+    leaveSidebar();
+    send({ type: 'tvos-search-owner', owner: 'keys' });
+  };
+  document.addEventListener('focusin', () => {
+    if (!searchScreen || !keysHaveRemote) return;
+    const active = document.activeElement;
+    if (!active || !active.closest || !active.closest(NAV_SIDE)) return;
+    keysHaveRemote = false;
+    send({ type: 'tvos-search-owner', owner: 'page' });
+  });
   const openSearchScreen = (el) => {
     searchScreen = el;
     editing = el;
+    keysHaveRemote = true;
+    leaveSidebar();
     send({
       type: 'tvos-search-screen',
       open: true,
@@ -1863,6 +1892,7 @@ enum BridgeScript {
     // Again once the page has settled, as it may still be fading in.
     setTimeout(() => {
       if (searchScreen !== el) return;
+      if (keysHaveRemote) leaveSidebar();
       send({ type: 'tvos-search-screen', open: true, left: searchLeft(), pageWidth: window.innerWidth });
     }, 600);
   };
@@ -1921,6 +1951,12 @@ enum BridgeScript {
     value: Object.freeze({
       down(name, repeat, swipe) {
         const el = target();
+        // Out of the Search page's sidebar, opened from its keys: back to the keys, as on tvOS's own search.
+        if (searchScreen && !keysHaveRemote && name === FROM_NAV() && !repeat && el.closest?.(NAV_SIDE)) {
+          swallowed = name;
+          searchToKeys();
+          return;
+        }
         // Back to the card the navigation was opened from.
         if (name === FROM_NAV() && !repeat && leftFrom && el.closest?.(NAV_SIDE) && shown(leftFrom)) {
           const card = leftFrom;
@@ -2011,6 +2047,19 @@ enum BridgeScript {
           }
         }
         if (el && el.isConnected) setValue(el, value);
+      },
+      /** Left from the Search page's keys' first key: the sidebar opens on the current page's entry. */
+      searchSidebar() {
+        const side = document.querySelector('[data-ui="tv-rail"]') || document.querySelector(NAV_SIDE);
+        if (!side) return;
+        const to = side.querySelector('[aria-current="page"]') || side.querySelector('a[href], button');
+        if (!to) return;
+        keysHaveRemote = false;
+        focusNav(to);
+      },
+      /** Back in the Search page's sidebar, opened from its keys: back to the keys. */
+      searchToKeys() {
+        if (searchScreen && !keysHaveRemote) searchToKeys();
       },
       /** Where the Search page's keys end (`SearchScreen`), or null as they go. */
       searchKeys(geometry) {
