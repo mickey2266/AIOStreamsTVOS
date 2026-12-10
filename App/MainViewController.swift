@@ -483,19 +483,30 @@ final class MainViewController: UIViewController, RemoteReceiver {
     /// The Search page's keys have the remote, rather than the page: false while its sidebar is open.
     private var searchKeysActive = true
     /**
-     * When the remote's Left was last clicked over the Search page's keys. tvOS's keyboard is one focus item that
-     * moves between its keys itself, and spans the window, so no target beside it is ever "left" of it; but Left
-     * from its first key ("123") makes a focus update from the keyboard to itself, heading left, which a move along
-     * the keys doesn't. That, just after a Left click, opens the sidebar (`searchFocusUpdated`). A swipe isn't a
-     * click, so swiping along the keys can't open it.
+     * A Left click over the Search page's keys not yet followed by a move. tvOS's keyboard is one focus item that
+     * moves between its keys itself, and spans the window, so no target beside it is ever "left" of it. But each
+     * move to the next key is a focus update from the keyboard to itself, heading the way it went, and Left from
+     * the first key ("123"), with nowhere to go, makes none. So a Left click with no move left after it opens the
+     * sidebar (`searchLeftEdge`). A swipe isn't a click, so swiping along the keys can't.
      */
-    private var searchLeftClick: Date?
+    private var searchLeftClick = 0
 
     /// Every press the window sees, before it goes anywhere: Left clicked over the Search page's keys.
     func noticed(_ press: UIPress) {
-        guard press.phase == .began, press.type == .leftArrow, searchScreen != nil, searchKeysActive else { return }
-        searchLeftClick = Date()
+        guard press.phase == .began, press.type == .leftArrow, let screen = searchScreen, searchKeysActive else { return }
+        searchLeftClick += 1
+        let click = searchLeftClick
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.searchMoveWait) { [weak self] in
+            guard let self, self.searchScreen === screen, self.searchKeysActive, self.searchLeftClick == click else {
+                return
+            }
+            EngineLogBook.note("[search] Left with no move: the first key, so the sidebar")
+            self.searchToSidebar()
+        }
     }
+
+    /// How long a Left click's move has to come before it counts as Left from the first key.
+    private static let searchMoveWait: TimeInterval = 0.35
 
     override var preferredFocusEnvironments: [UIFocusEnvironment] {
         if let searchScreen, searchKeysActive { return [searchScreen.controller] }
@@ -547,8 +558,7 @@ final class MainViewController: UIViewController, RemoteReceiver {
         screen.controller.didMove(toParent: self)
         searchScreen = screen
         searchKeysActive = true
-        searchLeftClick = nil
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { _ = screen.keyboardChanges() }
+        searchLeftClick += 1
         placeSearchScreen()
         restoreSafeArea()
         setNeedsFocusUpdate()
@@ -568,22 +578,8 @@ final class MainViewController: UIViewController, RemoteReceiver {
         guard searchScreen != nil,
               let context = note.userInfo?[UIFocusSystem.focusUpdateContextUserInfoKey] as? UIFocusUpdateContext
         else { return }
-        defer {
-            /*
-             * Not yet: every move between keys is a focus update from the keyboard to itself, heading the way it
-             * went, not only Left from its first key, so Left from any key opened the sidebar. For now, what in the
-             * keyboard changed with each move, to find how it marks the focused key and so when that's "123".
-             */
-            let heading = context.focusHeading.rawValue
-            if searchKeysActive, let searchScreen {
-                // A moment later, as the keyboard animates its focused key there.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-                    if let changed = searchScreen.keyboardChanges() {
-                        EngineLogBook.note("[search] heading \(heading), keyboard changed: \(changed)")
-                    }
-                }
-            }
-        }
+        // A move left along the keys: the Left click that made it wasn't from the first key.
+        if context.focusHeading.contains(.left) { searchLeftClick += 1 }
         func name(_ item: UIFocusItem?) -> String {
             guard let item else { return "nothing" }
             let window = (item as? UIView)?.window.map { String(describing: type(of: $0)) } ?? "?"
