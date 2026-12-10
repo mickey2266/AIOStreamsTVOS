@@ -390,7 +390,7 @@ enum EngineLogBook {
     private static let keptSearches = 60
 
     private static func keepSearch(_ line: String) {
-        let stamped = "\(Self.clock.string(from: Date())) \(line.prefix(300))"
+        let stamped = "\(Self.clock.string(from: Date())) \(line.prefix(900))"
         lock.lock()
         searches.append(stamped)
         if searches.count > keptSearches { searches.removeFirst(searches.count - keptSearches) }

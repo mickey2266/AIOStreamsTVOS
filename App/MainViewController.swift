@@ -548,6 +548,7 @@ final class MainViewController: UIViewController, RemoteReceiver {
         searchScreen = screen
         searchKeysActive = true
         searchLeftClick = nil
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { _ = screen.keyboardChanges() }
         placeSearchScreen()
         restoreSafeArea()
         setNeedsFocusUpdate()
@@ -568,14 +569,19 @@ final class MainViewController: UIViewController, RemoteReceiver {
               let context = note.userInfo?[UIFocusSystem.focusUpdateContextUserInfoKey] as? UIFocusUpdateContext
         else { return }
         defer {
-            // Left from the keys' first key, just after a Left click: the sidebar.
-            let previous = context.previouslyFocusedItem, next = context.nextFocusedItem
-            let onItself = previous != nil && previous === next
-                && String(describing: type(of: next!)).contains("Keyboard")
-            if searchKeysActive, onItself, context.focusHeading.contains(.left),
-               let click = searchLeftClick, Date().timeIntervalSince(click) < 0.4 {
-                searchLeftClick = nil
-                searchToSidebar()
+            /*
+             * Not yet: every move between keys is a focus update from the keyboard to itself, heading the way it
+             * went, not only Left from its first key, so Left from any key opened the sidebar. For now, what in the
+             * keyboard changed with each move, to find how it marks the focused key and so when that's "123".
+             */
+            let heading = context.focusHeading.rawValue
+            if searchKeysActive, let searchScreen {
+                // A moment later, as the keyboard animates its focused key there.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                    if let changed = searchScreen.keyboardChanges() {
+                        EngineLogBook.note("[search] heading \(heading), keyboard changed: \(changed)")
+                    }
+                }
             }
         }
         func name(_ item: UIFocusItem?) -> String {

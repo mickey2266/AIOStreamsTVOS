@@ -115,6 +115,46 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
         if shown { faded.removeAll() }
     }
 
+    /*
+     * TEMPORARY: what in tvOS's keyboard changed since last asked, views and layers alike (place, size, scale,
+     * opacity, colour), so the log shows how it marks the focused key. Nil the first time, and when nothing did.
+     */
+    func keyboardChanges() -> String? {
+        guard let window = container.view.window ?? hostWindow else { return nil }
+        var keyboard: UIView?
+        func find(_ view: UIView) {
+            if keyboard != nil || view === container.view { return }
+            if String(describing: type(of: view)) == "UIKeyboard" { keyboard = view; return }
+            for subview in view.subviews { find(subview) }
+        }
+        find(window)
+        guard let keyboard else { return "no keyboard view" }
+        var now: [ObjectIdentifier: (String, String)] = [:]
+        func walk(_ layer: CALayer, _ depth: Int) {
+            guard depth < 14 else { return }
+            let frame = layer.convert(layer.bounds, to: keyboard.layer)
+            let scale = layer.transform.m11
+            let colour = layer.backgroundColor.map { $0.components?.map { String(format: "%.2f", $0) }.joined(separator: ",") ?? "" } ?? "-"
+            let name = layer.delegate.map { String(describing: type(of: $0)) } ?? String(describing: type(of: layer))
+            let state = String(format: "%.0f,%.0f %.0fx%.0f s%.2f o%.2f", frame.minX, frame.minY, frame.width,
+                               frame.height, scale, layer.opacity) + " c\(colour)" + (layer.isHidden ? " hidden" : "")
+            now[ObjectIdentifier(layer)] = (name, state)
+            for sublayer in layer.sublayers ?? [] { walk(sublayer, depth + 1) }
+        }
+        walk(keyboard.layer, 0)
+        defer { keyboardState = now }
+        guard let before = keyboardState else { return nil }
+        var changes: [String] = []
+        for (id, (name, state)) in now where before[id]?.1 != state {
+            changes.append(before[id] == nil ? "new \(name) \(state)" : "\(name) \(before[id]!.1) → \(state)")
+        }
+        let gone = before.keys.filter { now[$0] == nil }.count
+        if changes.isEmpty && gone == 0 { return nil }
+        return "\(changes.count) of \(now.count), \(gone) gone: " + changes.prefix(4).joined(separator: " | ")
+    }
+
+    private var keyboardState: [ObjectIdentifier: (String, String)]?
+
     /// Faded keyboard views, to put back.
     private var faded: [UIView] = []
 
