@@ -550,11 +550,36 @@ final class MainViewController: UIViewController, RemoteReceiver {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
             guard let self, self.searchScreen === screen, self.searchKeysActive else { return }
             self.searchSideTrap.armed = true
+            EngineLogBook.note("[search] side target armed at \(NSCoder.string(for: self.searchSideTrap.frame)), "
+                + "keys at \(NSCoder.string(for: screen.controller.view.frame))")
         }
+        EngineLogBook.note("[search] keys open")
+        searchFocusWatch = searchFocusWatch ?? NotificationCenter.default.addObserver(
+            forName: UIFocusSystem.didUpdateNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            MainActor.assumeIsolated { self?.logSearchFocus(note) }
+        }
+    }
+
+    /// While the Search page's keys show: where UIKit's focus went, and in which window, for the log.
+    private var searchFocusWatch: NSObjectProtocol?
+
+    private func logSearchFocus(_ note: Notification) {
+        guard searchScreen != nil,
+              let context = note.userInfo?[UIFocusSystem.focusUpdateContextUserInfoKey] as? UIFocusUpdateContext
+        else { return }
+        func name(_ item: UIFocusItem?) -> String {
+            guard let item else { return "nothing" }
+            let window = (item as? UIView)?.window.map { String(describing: type(of: $0)) } ?? "?"
+            return "\(String(describing: type(of: item))) in \(window)"
+        }
+        EngineLogBook.note("[search] focus \(name(context.previouslyFocusedItem)) → \(name(context.nextFocusedItem)), "
+            + "heading \(context.focusHeading.rawValue)")
     }
 
     /// Left from the keys' first key: the sidebar opens, with the remote, and the keys fade out of its way.
     private func searchToSidebar() {
+        EngineLogBook.note("[search] left of the keys reached; keys active \(searchKeysActive)")
         guard searchScreen != nil, searchKeysActive else { return }
         callTV("searchSidebar()")
         searchToPage()
@@ -562,6 +587,7 @@ final class MainViewController: UIViewController, RemoteReceiver {
 
     /// The page has the remote, its focus in the sidebar (Back over the keys, or Left from them): the keys fade.
     private func searchToPage() {
+        EngineLogBook.note("[search] to the page; screen \(searchScreen != nil), keys active \(searchKeysActive)")
         guard let searchScreen, searchKeysActive else { return }
         searchKeysActive = false
         searchSideTrap.armed = false
@@ -574,6 +600,7 @@ final class MainViewController: UIViewController, RemoteReceiver {
 
     /// Back to the keys from the sidebar (Right, or Back): they come back, with the remote.
     private func searchToKeys() {
+        EngineLogBook.note("[search] to the keys; screen \(searchScreen != nil), keys active \(searchKeysActive)")
         guard let searchScreen, !searchKeysActive else { return }
         searchKeysActive = true
         input.interrupt()
@@ -612,6 +639,9 @@ final class MainViewController: UIViewController, RemoteReceiver {
         searchKeysActive = true
         searchSideTrap.armed = false
         searchSideTrap.removeFromSuperview()
+        if let searchFocusWatch { NotificationCenter.default.removeObserver(searchFocusWatch) }
+        searchFocusWatch = nil
+        EngineLogBook.note("[search] keys closed")
         screen.close()
         screen.controller.willMove(toParent: nil)
         screen.controller.view.removeFromSuperview()
@@ -996,7 +1026,9 @@ final class MainViewController: UIViewController, RemoteReceiver {
             // The page's `appLog`, into the app's log. Its subtitle sync lines (`[sync]`, patches/web/0025 and 0026) also go
             // into the app menu's report, beside the app's own; the rest, such as live recovery's, would crowd it.
             let line = String((message.text("message") ?? "").prefix(400))
-            if line.hasPrefix("[sync]") {
+            if line.hasPrefix("[search]") {
+                EngineLogBook.note(line + " (page)")
+            } else if line.hasPrefix("[sync]") {
                 EngineLogBook.note("[page] \(line)")
             } else {
                 NSLog("[page] %@ %@", message.text("level") ?? "info", line)
@@ -1038,6 +1070,7 @@ final class MainViewController: UIViewController, RemoteReceiver {
             searchScreenMessage(message)
         case "tvos-search-owner":
             // The Search page's sidebar took the page's focus, or gave it back to the keys.
+            EngineLogBook.note("[search] page says \(message.text("owner") ?? "?") has the remote")
             if message.text("owner") == "page" { searchToPage() } else { searchToKeys() }
         case "tvos-keyboard":
             showKeyboard(message)

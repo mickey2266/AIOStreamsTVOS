@@ -103,7 +103,10 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
      */
     func setKeysShown(_ shown: Bool, animated: Bool = true) {
         let alpha: CGFloat = shown ? 1 : 0
-        let views: [UIView] = [container.view] + keyboardWindows()
+        let windows = keyboardWindows()
+        EngineLogBook.note("[search] keys \(shown ? "shown" : "faded"); other windows: "
+            + (windows.map { String(describing: type(of: $0)) }.joined(separator: ", ")))
+        let views: [UIView] = [container.view] + windows
         let change = { for each in views { each.alpha = alpha } }
         if animated { UIView.animate(withDuration: 0.2, animations: change) } else { change() }
     }

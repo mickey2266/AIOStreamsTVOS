@@ -1862,12 +1862,18 @@ enum BridgeScript {
    * keys while the page has it; Right from the sidebar, or Back, gives it back to the keys.
    */
   let keysHaveRemote = true;
+  /** TEMPORARY: the hand-over between the keys and the sidebar, into the app's report. */
+  const searchLog = (text) => send({ type: 'log', level: 'info', message: '[search] ' + text });
+  const describe = (el) =>
+    !el ? 'nothing' : (el.getAttribute?.('data-ui') || el.tagName?.toLowerCase() || '?') +
+      (el.closest?.(NAV_SIDE) ? ' in the sidebar' : '');
   const searchToKeys = () => {
     keysHaveRemote = true;
     leaveSidebar();
     send({ type: 'tvos-search-owner', owner: 'keys' });
   };
   document.addEventListener('focusin', () => {
+    if (searchScreen) searchLog('page focus on ' + describe(document.activeElement) + '; keys have remote ' + keysHaveRemote);
     if (!searchScreen || !keysHaveRemote) return;
     const active = document.activeElement;
     if (!active || !active.closest || !active.closest(NAV_SIDE)) return;
@@ -2051,6 +2057,7 @@ enum BridgeScript {
       /** Left from the Search page's keys' first key: the sidebar opens on the current page's entry. */
       searchSidebar() {
         const side = document.querySelector('[data-ui="tv-rail"]') || document.querySelector(NAV_SIDE);
+        searchLog('sidebar asked for; found ' + describe(side));
         if (!side) return;
         const to = side.querySelector('[aria-current="page"]') || side.querySelector('a[href], button');
         if (!to) return;

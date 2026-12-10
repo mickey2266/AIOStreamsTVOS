@@ -397,6 +397,12 @@ enum AppAnswers {
             lines.append("Subtitle log, newest last:")
             lines += subtitles
         }
+        let search = EngineLogBook.recentSearch
+        if !search.isEmpty {
+            lines.append("")
+            lines.append("Search keyboard log, newest last:")
+            lines += search
+        }
         return lines
     }
 

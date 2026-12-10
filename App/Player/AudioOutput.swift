@@ -341,6 +341,8 @@ enum EngineLogBook {
         if line.hasPrefix("[player] upscaling") { keepUpscaling(line) }
         if line.hasPrefix("[subtitles]") {
             keepSubtitle(line)
+        } else if line.hasPrefix("[search]") {
+            keepSearch(line)
         } else if line.hasPrefix("[player]") {
             keepPlayer(line)
         } else {
@@ -381,6 +383,24 @@ enum EngineLogBook {
         lock.lock()
         defer { lock.unlock() }
         return upscaling
+    }
+
+    /// The Search page's keyboard (`SearchScreen`): who has the remote, and where focus went, timed.
+    private static var searches: [String] = []
+    private static let keptSearches = 60
+
+    private static func keepSearch(_ line: String) {
+        let stamped = "\(Self.clock.string(from: Date())) \(line.prefix(300))"
+        lock.lock()
+        searches.append(stamped)
+        if searches.count > keptSearches { searches.removeFirst(searches.count - keptSearches) }
+        lock.unlock()
+    }
+
+    static var recentSearch: [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        return searches
     }
 
     private static func keepSubtitle(_ line: String) {
