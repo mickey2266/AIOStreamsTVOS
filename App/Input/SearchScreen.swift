@@ -198,7 +198,7 @@ private final class EmbeddedSearch: UISearchContainerViewController {
     var appeared: () -> Void = {}
     /// The page's background as the screen opened. Set before the view loads.
     var look = KeyboardLook()
-    /// How far down the band behind the keys runs; nothing until the keys are measured.
+    /// How far down the screen the band behind the keys runs, from the screen's top; nothing until measured.
     var bandHeight: CGFloat = 0 {
         didSet { if bandHeight != oldValue { view.setNeedsLayout() } }
     }
@@ -221,9 +221,13 @@ private final class EmbeddedSearch: UISearchContainerViewController {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         view.sendSubviewToBack(band)
-        band.frame = CGRect(x: 0, y: 0, width: view.bounds.width, height: bandHeight)
+        // From the screen's top, above the container, which is moved down from it, to below the keys; the wash at
+        // the screen's size and place, so the band shows the part of it the page shows there.
+        let origin = view.frame.origin
+        let screen = view.superview?.bounds.size ?? view.bounds.size
+        band.frame = CGRect(x: 0, y: -origin.y, width: view.bounds.width, height: bandHeight)
         band.isHidden = bandHeight <= 0
-        bandWash?.frame = view.bounds
+        bandWash?.frame = CGRect(origin: CGPoint(x: -origin.x, y: 0), size: screen)
         DispatchQueue.main.async { [weak self] in self?.laidOut() }
     }
 

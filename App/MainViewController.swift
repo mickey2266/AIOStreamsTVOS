@@ -202,19 +202,18 @@ final class MainViewController: UIViewController, RemoteReceiver {
      * the screen's top. The keyboard's container gets back what the page gave up.
      */
     /**
-     * How far down the Search page's keys start, in points of the 1080-high screen: where Tubi's search field
-     * sits on the same Apple TV, judged from a photo of each, so tvOS's search field (its glyph, text and "Hold
-     * to dictate") starts about 85 pt down rather than against the top. Tune from a photo if it's off.
+     * How far down the Search page's keys start, in points of the 1080-high screen: the keys' container is moved
+     * down this far, so tvOS's search field (its glyph, text and "Hold to dictate") starts about where Tubi's does
+     * on the same Apple TV, judged from a photo of each, rather than against the top. Tune from a photo.
      */
     private static let searchTop: CGFloat = 72
 
     private func restoreSafeArea() {
         guard let searchScreen else { return }
         let added = additionalSafeAreaInsets
-        // Not on the left: the keys start beside the sidebar, well in from the screen's edge. At the top, as far
-        // down as Tubi's (`searchTop`), at least the TV's own margin.
-        let restored = UIEdgeInsets(top: max(-added.top, Self.searchTop), left: 0, bottom: -added.bottom,
-                                    right: -added.right)
+        // Not on the left, where the keys start beside the sidebar, nor at the top, where the container itself is
+        // moved down (`placeSearchScreen`).
+        let restored = UIEdgeInsets(top: 0, left: 0, bottom: -added.bottom, right: -added.right)
         if searchScreen.controller.additionalSafeAreaInsets != restored {
             searchScreen.controller.additionalSafeAreaInsets = restored
         }
@@ -467,7 +466,10 @@ final class MainViewController: UIViewController, RemoteReceiver {
         let bounds = view.bounds
         let scale = searchPageWidth > 0 ? bounds.width / searchPageWidth : 1
         let left = min(max(0, (searchLeft * scale).rounded()), bounds.width / 2)
-        let frame = CGRect(x: left, y: 0, width: bounds.width - left, height: bounds.height)
+        // Down from the top by moving the container itself: tvOS draws the keyboard in a window of its own,
+        // placed by where the container is, and took no notice of a top safe-area margin on it.
+        let top = Self.searchTop
+        let frame = CGRect(x: left, y: top, width: bounds.width - left, height: bounds.height - top)
         if searchScreen.controller.view.frame != frame { searchScreen.controller.view.frame = frame }
     }
 
