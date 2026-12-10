@@ -1922,30 +1922,49 @@ enum BridgeScript {
       if (now === from || !inResults) searchToKeys();
     }, 120);
   };
+  /*
+   * The keys open once the Search page shows and where its content starts has settled: coming back from a title
+   * page, the Search page was still hidden in the page stack as the keys came, they were placed by where its
+   * content would start there, and tvOS lays the keyboard out once, not following its container as it moved.
+   * Read each 100 ms, up to 1.5 s, until two reads agree.
+   */
+  const SETTLE_EVERY = 100;
+  const SETTLE_TRIES = 15;
   const openSearchScreen = (el) => {
     searchScreen = el;
     editing = el;
     pageFocus = 'keys';
     leaveSidebar();
-    send({
-      type: 'tvos-search-screen',
-      open: true,
-      value: el.value || '',
-      label: el.getAttribute('aria-label') || el.placeholder || '',
-      search: true,
-      left: searchLeft(),
-      pageWidth: window.innerWidth,
-      ...keyboardLook(),
-    });
-    // Again once the page has settled, as it may still be fading or sliding in.
-    for (const wait of [600, 1500]) {
+    let last = -1;
+    const settle = (tries) => {
+      if (searchScreen !== el) return;
+      const shown = document.querySelector('[data-page="search"]:not([inert])');
+      const left = shown ? searchLeft() : -1;
+      if (tries < SETTLE_TRIES && (left <= 0 || left !== last)) {
+        last = left;
+        setTimeout(() => settle(tries + 1), SETTLE_EVERY);
+        return;
+      }
+      searchLog('keys open; content starts at ' + left + ' after ' + tries + ' reads');
+      if (pageFocus === 'keys') leaveSidebar();
+      send({
+        type: 'tvos-search-screen',
+        open: true,
+        value: el.value || '',
+        label: el.getAttribute('aria-label') || el.placeholder || '',
+        search: true,
+        left: Math.max(0, left),
+        pageWidth: window.innerWidth,
+        ...keyboardLook(),
+      });
+      // Once more later, for the app to rebuild the keys should it have moved after all.
       setTimeout(() => {
         if (searchScreen !== el) return;
-        if (pageFocus === 'keys') leaveSidebar();
-        send({ type: 'tvos-search-screen', open: true, left: searchLeft(), pageWidth: window.innerWidth });
+        send({ type: 'tvos-search-screen', open: true, resend: true, left: searchLeft(), pageWidth: window.innerWidth });
         clipBelowKeys();
-      }, wait);
-    }
+      }, 1000);
+    };
+    settle(0);
   };
   const closeSearchScreen = () => {
     if (!searchScreen) return;

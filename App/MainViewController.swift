@@ -535,13 +535,30 @@ final class MainViewController: UIViewController, RemoteReceiver {
     /// The page's `tvos-search-screen`: the Search page showed, with its field's term, or went.
     private func searchScreenMessage(_ message: Message) {
         guard message.flag("open") == true else { return closeSearchScreen() }
-        searchLeft = message.number("left").map { CGFloat($0) } ?? searchLeft
+        let left = message.number("left").map { CGFloat($0) }
         searchPageWidth = message.number("pageWidth").map { CGFloat($0) } ?? searchPageWidth
         if let searchScreen {
             if let value = message.text("value") { searchScreen.setText(value) }
-            placeSearchScreen()
+            /*
+             * Where the page's content starts moved since the keys opened: tvOS lays its keyboard out once and doesn't
+             * follow its container as it moves, so the keys are built again there rather than moved.
+             */
+            if let left, abs(left - searchLeft) > 4, let opened = searchMessage {
+                EngineLogBook.note("[search] content moved from \(Int(searchLeft)) to \(Int(left)): keys built again")
+                searchLeft = left
+                closeSearchScreen(keepEditing: true)
+                openSearchScreen(opened)
+            }
             return
         }
+        // A later check from the page, for keys that are open; with none (the keyboard over the page), nothing.
+        if message.flag("resend") == true { return }
+        if let left { searchLeft = left }
+        openSearchScreen(message)
+    }
+
+    /// The Search page's keys, embedded over the page at where its content starts (`searchLeft`).
+    private func openSearchScreen(_ message: Message) {
         guard presentedViewController == nil else { return }
         searchMessage = message
         // The grid keyboard isn't laid out for in the page yet: tvOS drew it last time, so straight to the
