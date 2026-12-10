@@ -1433,6 +1433,13 @@ enum BridgeScript {
         el.type === 'number' ||
         el.type === 'tel',
       url: el.type === 'url' || el.inputMode === 'url',
+      // Search, and a list's field that narrows it as it's typed in: what's typed shows its results
+      // behind the keyboard, so these keep the search keyboard; any other field gets a full screen's.
+      search:
+        el.type === 'search' ||
+        el.getAttribute('role') === 'searchbox' ||
+        !!el.closest('[data-ui="search-input"]') ||
+        listField(el),
       ...keyboardLook(),
     });
   };

@@ -613,8 +613,11 @@ final class MainViewController: UIViewController, RemoteReceiver {
 
     /**
      * tvOS has no keyboard for a web page, so a field the page asks for opens
-     * the system's search keyboard over the page, with dictation, typing
-     * straight into the field: a password as dots, a PIN on the number keys.
+     * one of the system's, with dictation, typing straight into the field.
+     * Search, and a list's field that narrows it, open the search keyboard
+     * over the page, which keeps its results in sight; any other field (a
+     * password as dots, a PIN on the number keys, an address, a name) opens
+     * tvOS's full-screen keyboard, as a form's field does in tvOS's own apps.
      * Its return key, where it has one, sends the field's form.
      */
     private func showKeyboard(_ message: Message) {
@@ -628,9 +631,10 @@ final class MainViewController: UIViewController, RemoteReceiver {
             guard let self else { return }
             self.callTV("input(\(self.jsString(text)))")
         }
-        // A password or a PIN: tvOS's keyboard for a text field of the app's, which hides a password
-        // as dots and has the number keys for a PIN; Done sends the form, as it's the last thing asked.
-        if secure || numeric {
+        // Not a search: tvOS's keyboard for a text field of the app's, which hides a password as dots
+        // and has the number keys for a PIN; Done sends the form, as it's the last thing asked. A
+        // password or a PIN always, should the page ever mark one as a search.
+        if secure || numeric || message.flag("search") != true {
             let field = FieldKeyboard(
                 text: message.text("value") ?? "",
                 prompt: message.text("label") ?? "",

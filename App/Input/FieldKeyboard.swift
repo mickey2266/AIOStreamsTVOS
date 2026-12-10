@@ -1,12 +1,12 @@
 import UIKit
 
 /**
- * tvOS's full-screen keyboard for a password or a PIN, from a text field of its own, with no alert
- * around it: the search keyboard (`SearchKeyboard`) shows what's typed, and only a secure text
- * field's keyboard hides it, as dots. Presented over the page, clear, so the page keeps its look
- * behind the keyboard and the remote goes to the keyboard while it shows. Each change goes into the
- * page's field as it comes, and once more as the keyboard closes; Done on the keyboard sends the
- * field's form, Menu closes it without.
+ * tvOS's full-screen keyboard for a field other than a search (a password, a PIN, an address, a
+ * name), from a text field of its own, with no alert around it: a secure text field's keyboard hides
+ * what's typed, as dots, and a form's other fields read as they do in tvOS's own apps. Presented
+ * over the page, clear, so the page keeps its look behind the keyboard and the remote goes to the
+ * keyboard while it shows. Each change goes into the page's field as it comes, and once more as the
+ * keyboard closes; Done on the keyboard sends the field's form, Menu closes it without.
  */
 final class FieldKeyboard: UIViewController, UITextFieldDelegate {
     private let field = UITextField()
