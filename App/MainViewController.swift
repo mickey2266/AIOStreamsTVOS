@@ -193,6 +193,21 @@ final class MainViewController: UIViewController, RemoteReceiver {
             bottom: -(safe.bottom - added.bottom), right: -(safe.right - added.right)
         )
         if added != cancel { additionalSafeAreaInsets = cancel }
+        restoreSafeArea()
+    }
+
+    /**
+     * The page reaches the screen's edges (above), but tvOS's keyboard on the Search page is laid out as tvOS
+     * lays out its own: inside the margins a TV shows all of. Without them, its search field sat hard against
+     * the screen's top. The keyboard's container gets back what the page gave up.
+     */
+    private func restoreSafeArea() {
+        guard let searchScreen else { return }
+        let added = additionalSafeAreaInsets
+        let restored = UIEdgeInsets(top: -added.top, left: -added.left, bottom: -added.bottom, right: -added.right)
+        if searchScreen.controller.additionalSafeAreaInsets != restored {
+            searchScreen.controller.additionalSafeAreaInsets = restored
+        }
     }
 
     override func viewDidLayoutSubviews() {
@@ -476,6 +491,7 @@ final class MainViewController: UIViewController, RemoteReceiver {
         if let web { view.insertSubview(screen.controller.view, aboveSubview: web) } else { view.addSubview(screen.controller.view) }
         screen.controller.didMove(toParent: self)
         searchScreen = screen
+        restoreSafeArea()
         setNeedsFocusUpdate()
         updateFocusIfNeeded()
     }
