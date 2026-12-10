@@ -204,14 +204,11 @@ final class MainViewController: UIViewController, RemoteReceiver {
     private func restoreSafeArea() {
         guard let searchScreen else { return }
         let added = additionalSafeAreaInsets
-        let restored = UIEdgeInsets(top: -added.top, left: -added.left, bottom: -added.bottom, right: -added.right)
+        // Not on the left: the keys start beside the sidebar, well in from the screen's edge.
+        let restored = UIEdgeInsets(top: -added.top, left: 0, bottom: -added.bottom, right: -added.right)
         if searchScreen.controller.additionalSafeAreaInsets != restored {
             searchScreen.controller.additionalSafeAreaInsets = restored
         }
-    }
-
-    override func viewDidLayoutSubviews() {
-        super.viewDidLayoutSubviews()
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -443,6 +440,27 @@ final class MainViewController: UIViewController, RemoteReceiver {
     private var searchScreen: SearchScreen?
     /// The page's message that opened it, for the keyboard over the page should tvOS draw the grid keyboard.
     private var searchMessage: Message?
+    /// Where the Search page's content starts beside the sidebar, and the page's width, in the page's pixels.
+    private var searchLeft: CGFloat = 0
+    private var searchPageWidth: CGFloat = 0
+
+    /**
+     * The keys in the page's space, from where its content starts beside the sidebar to the screen's right, as
+     * Tubi has them: the sidebar keeps the screen's whole height. tvOS's one-row keyboard fits there.
+     */
+    private func placeSearchScreen() {
+        guard let searchScreen else { return }
+        let bounds = view.bounds
+        let scale = searchPageWidth > 0 ? bounds.width / searchPageWidth : 1
+        let left = min(max(0, (searchLeft * scale).rounded()), bounds.width / 2)
+        let frame = CGRect(x: left, y: 0, width: bounds.width - left, height: bounds.height)
+        if searchScreen.controller.view.frame != frame { searchScreen.controller.view.frame = frame }
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        placeSearchScreen()
+    }
 
     override var preferredFocusEnvironments: [UIFocusEnvironment] {
         if let searchScreen { return [searchScreen.controller] }
@@ -464,8 +482,11 @@ final class MainViewController: UIViewController, RemoteReceiver {
     /// The page's `tvos-search-screen`: the Search page showed, with its field's term, or went.
     private func searchScreenMessage(_ message: Message) {
         guard message.flag("open") == true else { return closeSearchScreen() }
+        searchLeft = message.number("left").map { CGFloat($0) } ?? searchLeft
+        searchPageWidth = message.number("pageWidth").map { CGFloat($0) } ?? searchPageWidth
         if let searchScreen {
             if let value = message.text("value") { searchScreen.setText(value) }
+            placeSearchScreen()
             return
         }
         guard presentedViewController == nil else { return }
@@ -486,11 +507,10 @@ final class MainViewController: UIViewController, RemoteReceiver {
         screen.layout = { [weak self] layout in self?.searchLaidOut(layout) }
         input.interrupt()
         addChild(screen.controller)
-        screen.controller.view.frame = view.bounds
-        screen.controller.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         if let web { view.insertSubview(screen.controller.view, aboveSubview: web) } else { view.addSubview(screen.controller.view) }
         screen.controller.didMove(toParent: self)
         searchScreen = screen
+        placeSearchScreen()
         restoreSafeArea()
         setNeedsFocusUpdate()
         updateFocusIfNeeded()

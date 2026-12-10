@@ -5,9 +5,9 @@ import UIKit
  * keyboard embedded over the page (not presented over it) for as long as the Search page shows, so
  * the page's results update beneath it as each letter is typed.
  *
- * The linear keyboard runs in one row across the whole screen, as Prime Video's does: the container
- * has the screen's full width, as anything narrower makes tvOS scroll the row. The page lays itself
- * out below the keys, its navigation rail included (`layout`, then the bridge's `searchKeys`).
+ * The linear keyboard runs in one row in the page's space beside the sidebar, as Tubi's does; the sidebar
+ * keeps the screen's whole height. The page's content goes below the keys (`layout`, then the bridge's
+ * `searchKeys`).
  *
  * The grid keyboard (Settings → General → Keyboard, and always with an IR remote) isn't laid out for
  * here yet: once tvOS draws it, `layout` says `.grid` and the host goes back to the keyboard over the
@@ -59,15 +59,12 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
         let bar = search.searchBar
         bar.delegate = self
         bar.text = text
-        bar.placeholder = prompt
-        bar.keyboardType = .default
-        /*
-         * No return key: asking for one (`.search`) got tvOS's older keyboard, letters over a row of digits and
-         * symbols over a space bar, where Prime Video's on the same Apple TV is one row with 123 and SPACE keys.
-         * Results update as each letter is typed, so the page needs no Search key.
-         */
-        bar.autocorrectionType = .no
-        bar.autocapitalizationType = .none
+        // No return key (`.search`), which tvOS's one-row keyboard doesn't have: results update as each letter
+        // is typed, so the page needs no Search key.
+        let trial = Self.nextTrial()
+        bar.placeholder = "Test \(trial + 1): \(Self.trials[trial].name)"
+        Self.trials[trial].apply(bar)
+        NSLog("[search] keyboard trial %d: %@", trial + 1, Self.trials[trial].name)
         container.view.backgroundColor = .clear
         search.view.backgroundColor = .clear
         container.laidOut = { [weak self] in self?.measureSoon() }
@@ -87,6 +84,40 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
 
     deinit {
         if let focusWatch { NotificationCenter.default.removeObserver(focusWatch) }
+    }
+
+    /*
+     * TEMPORARY, to find why tvOS draws its older three-row keyboard (letters, digits and symbols, a space bar)
+     * where Prime Video and Tubi get the one-row one, with 123 and SPACE keys, on the same Apple TV. Each Search
+     * visit tries the next setup of the search field's text traits, named in the field, so a photo of each says
+     * which trait brings the three rows. Taken out once known.
+     */
+    private struct Trial {
+        let name: String
+        let apply: (UISearchBar) -> Void
+    }
+
+    private static let trials: [Trial] = [
+        Trial(name: "nothing set") { _ in },
+        Trial(name: "keyboard type default") { $0.keyboardType = .default },
+        Trial(name: "autocorrection off") { $0.autocorrectionType = .no },
+        Trial(name: "capitals off") { $0.autocapitalizationType = .none },
+        Trial(name: "dark keyboard") { $0.keyboardAppearance = .dark },
+        Trial(name: "all as before") {
+            $0.keyboardType = .default
+            $0.autocorrectionType = .no
+            $0.autocapitalizationType = .none
+        },
+    ]
+
+    private static let trialKey = "searchScreen.trial"
+
+    /// The setup for this visit, the one after last visit's.
+    private static func nextTrial() -> Int {
+        let defaults = UserDefaults.standard
+        let index = defaults.integer(forKey: trialKey) % trials.count
+        defaults.set(index + 1, forKey: trialKey)
+        return index
     }
 
     /// The page's field changed on its own: onto the keyboard's field, without going back to the page.

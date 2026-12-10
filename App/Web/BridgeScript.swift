@@ -1835,12 +1835,18 @@ enum BridgeScript {
   /*
    * The Search page's keyboard in the page (`SearchScreen`, the app's): tvOS's search keyboard embedded over
    * the page while the Search page shows. The keys type into the page's field as on the keyboard over the
-   * page (`input`); the app says where the keys end (`searchKeys`), and the page lays itself out below them:
-   * its title and own field hidden, as the keys and their field stand for them, its content and navigation
-   * rail moved down, in a style that comes after a theme's, so a theme's spacing can't put the page under
-   * the keys.
+   * page (`input`). The keys sit beside the sidebar, from where the page's content starts (`left`), and the
+   * sidebar keeps the screen's whole height. The app says where the keys end (`searchKeys`), and the page's
+   * content goes below them, its title and own field hidden, as the keys and their field stand for them, in a
+   * style that comes after a theme's, so a theme's spacing can't put the page under the keys.
    */
   let searchScreen = null;
+  /** Where the Search page's content starts, beside the sidebar, in the page's pixels: the keys start there. */
+  const searchLeft = () => {
+    const body = document.querySelector('[data-page="search"]:not([inert]) [data-ui="page-body"]');
+    if (!body) return 0;
+    return Math.round(body.getBoundingClientRect().left + (parseFloat(getComputedStyle(body).paddingLeft) || 0));
+  };
   const openSearchScreen = (el) => {
     searchScreen = el;
     editing = el;
@@ -1850,8 +1856,15 @@ enum BridgeScript {
       value: el.value || '',
       label: el.getAttribute('aria-label') || el.placeholder || '',
       search: true,
+      left: searchLeft(),
+      pageWidth: window.innerWidth,
       ...keyboardLook(),
     });
+    // Again once the page has settled, as it may still be fading in.
+    setTimeout(() => {
+      if (searchScreen !== el) return;
+      send({ type: 'tvos-search-screen', open: true, left: searchLeft(), pageWidth: window.innerWidth });
+    }, 600);
   };
   const closeSearchScreen = () => {
     if (!searchScreen) return;
@@ -1877,8 +1890,7 @@ enum BridgeScript {
       keysStyle = document.createElement('style');
       keysStyle.textContent =
         KEYS_PAGE + '{padding-top:calc(var(--tvos-keys-bottom) + 2rem)!important}' +
-        KEYS_PAGE + '>[data-ui="page-title"],' + KEYS_PAGE + '>div:has([data-ui="search-input"])' + KEYS_HIDDEN +
-        'html[data-tvos-keys="linear"] [data-ui="tv-rail"]{top:var(--tvos-keys-bottom)!important}';
+        KEYS_PAGE + '>[data-ui="page-title"],' + KEYS_PAGE + '>div:has([data-ui="search-input"])' + KEYS_HIDDEN;
     }
     // Last in the document, after any theme's style, each time the keys come.
     (document.body || root).appendChild(keysStyle);
