@@ -201,11 +201,20 @@ final class MainViewController: UIViewController, RemoteReceiver {
      * lays out its own: inside the margins a TV shows all of. Without them, its search field sat hard against
      * the screen's top. The keyboard's container gets back what the page gave up.
      */
+    /**
+     * How far down the Search page's keys start, in points of the 1080-high screen: where Tubi's search field
+     * sits on the same Apple TV, judged from a photo of each, so tvOS's search field (its glyph, text and "Hold
+     * to dictate") starts about 85 pt down rather than against the top. Tune from a photo if it's off.
+     */
+    private static let searchTop: CGFloat = 72
+
     private func restoreSafeArea() {
         guard let searchScreen else { return }
         let added = additionalSafeAreaInsets
-        // Not on the left: the keys start beside the sidebar, well in from the screen's edge.
-        let restored = UIEdgeInsets(top: -added.top, left: 0, bottom: -added.bottom, right: -added.right)
+        // Not on the left: the keys start beside the sidebar, well in from the screen's edge. At the top, as far
+        // down as Tubi's (`searchTop`), at least the TV's own margin.
+        let restored = UIEdgeInsets(top: max(-added.top, Self.searchTop), left: 0, bottom: -added.bottom,
+                                    right: -added.right)
         if searchScreen.controller.additionalSafeAreaInsets != restored {
             searchScreen.controller.additionalSafeAreaInsets = restored
         }
