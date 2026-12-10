@@ -446,7 +446,7 @@ with `stream-open`, which the engine answers with a loopback address for the pla
   a few seconds of a remux, and torrents buffered where the desktop app played them through. Upload
   stays as the page sets it; the disk cache is the page's Keep on disk, 2 GB by default on the Apple TV,
   capped at a quarter of the free space.
-- The engine is built from its v1.2.7 tag with `Engine/patches/` applied. Since v1.2.5 it polls with no timeout
+- The engine is built from its v1.2.8 tag with `Engine/patches/` applied. Since v1.2.5 it polls with no timeout
   while no timer is set; v1.2.4 asked kqueue for one Darwin refuses (`EINVAL`), which stopped the
   usenet engine on its first idle turn and left streams on "Reading the release", and patch `0001`,
   which capped that wait at an hour, is gone with it.
@@ -1046,7 +1046,7 @@ the page.
 | `App/Support`  | Identity, folders, the mpv.conf note, the app menu, the app's own answers, the Top Shelf list |
 | `TopShelf`     | The Top Shelf extension: Continue Watching and Next Up                 |
 | `Shared`       | What the app and the extension both read: the saved list               |
-| `Engine`       | AIOStreams' torrent and usenet engine (its `host` crate at v1.2.7, with `Engine/patches/` applied) behind C functions, in Rust |
+| `Engine`       | AIOStreams' torrent and usenet engine (its `host` crate at v1.2.8, with `Engine/patches/` applied) behind C functions, in Rust |
 | `Packages`     | `AetherHost`: AetherEngine at a pinned commit, for the app to link; `AIOEngine`: the engine's build and its Swift side |
 | `scripts`      | Building the web app into `WebBuild` and the engine into `Packages/AIOEngine` (both git-ignored); the engine's crates for the Licences list; adding a release to the sideloading source |
 | `altstore`     | The AltStore-format sideloading source and its icon |
