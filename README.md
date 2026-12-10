@@ -1025,7 +1025,7 @@ dynamic frameworks that Xcode embeds in the app; nothing else in the app may bri
 own, or it takes the engine's symbols.
 
 `AIOSTREAMS_DIR=/path/to/AIOStreams bash scripts/fetch-web.sh` builds from a checkout you already have
-instead, and `AIOSTREAMS_REF=<branch, tag or commit>` picks what to fetch (by default `fd37b983`, AIOStreams' `main` on 2026-12-10, with the apps' torrent and usenet engine at v1.2.8, the commit the patches are made against; the build workflow takes the same unless run by hand with another). The script applies the patches in
+instead, and `AIOSTREAMS_REF=<branch, tag or commit>` picks what to fetch (by default `f9472259`, AIOStreams' `main` on 2026-12-10, with the apps' torrent and usenet engine at v1.2.8, the commit the patches are made against; the build workflow takes the same unless run by hand with another). The script applies the patches in
 `patches/web/` for the build and takes them out again after it, so that repo is left as it was;
 `AIOSTREAMS_PATCHES=0` builds without them. A collection
 without landscape art, and each server's card, get their blurred wash drawn once on a tiny canvas

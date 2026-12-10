@@ -1,5 +1,5 @@
 diff --git a/packages/web/src/app/link/page.tsx b/packages/web/src/app/link/page.tsx
-index b09d7940e..a2abeb961 100644
+index b09d794..a2abeb9 100644
 --- a/packages/web/src/app/link/page.tsx
 +++ b/packages/web/src/app/link/page.tsx
 @@ -12,6 +12,7 @@ import {
@@ -23,19 +23,19 @@ index b09d7940e..a2abeb961 100644
    const position = useLatest(() => player.playhead.positionMs);
    React.useEffect(
 diff --git a/packages/web/src/app/player/page.tsx b/packages/web/src/app/player/page.tsx
-index 3f0526e16..4103d8b19 100644
+index 5f6d235..30a34a0 100644
 --- a/packages/web/src/app/player/page.tsx
 +++ b/packages/web/src/app/player/page.tsx
-@@ -47,7 +47,7 @@ import {
- import type { EngineStream } from '@/lib/streams';
+@@ -48,7 +48,7 @@ import type { EngineStream } from '@/lib/streams';
  import { PlaybackReporter } from '@/lib/playback/reporter';
+ import { usePlaybackBrightness } from '@/lib/playback/brightness';
  import { currentHost } from '@/lib/hosts';
 -import { appBridge, appLog } from '@/lib/hosts/shell/bridge';
 +import { appBridge, appLog, appleTv } from '@/lib/hosts/shell/bridge';
  import { useFeature } from '@/lib/jellyfin/server-info';
  import {
    leaveFullscreen,
-@@ -1039,7 +1039,9 @@ function Player({
+@@ -1046,7 +1046,9 @@ function Player({
      onLiveFailed: playlistItemId ? undefined : nextLiveVersion,
      onFailover: playlistItemId ? undefined : nextVersion,
      stream: engine?.stream,
