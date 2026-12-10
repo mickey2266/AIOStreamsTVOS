@@ -13,6 +13,8 @@ protocol RemoteReceiver: AnyObject {
     /// A press both the screen on top and the app see: Play/Pause over the Search page's keys, which switches
     /// tvOS's keyboard, and held, still opens the app menu.
     func shares(_ press: UIPress) -> Bool
+    /// Every press, before it goes anywhere, wherever it goes.
+    func noticed(_ press: UIPress)
 }
 
 /**
@@ -26,6 +28,7 @@ final class AppWindow: UIWindow {
     override func sendEvent(_ event: UIEvent) {
         guard let remote else { return super.sendEvent(event) }
         if event.type == .presses, let presses = (event as? UIPressesEvent)?.allPresses {
+            for press in presses { remote.noticed(press) }
             if remote.takesRemote {
                 for press in presses { remote.remotePress(press) }
                 return

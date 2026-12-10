@@ -473,7 +473,6 @@ final class MainViewController: UIViewController, RemoteReceiver {
         let top = Self.searchTop
         let frame = CGRect(x: left, y: top, width: bounds.width - left, height: bounds.height - top)
         if searchScreen.controller.view.frame != frame { searchScreen.controller.view.frame = frame }
-        searchSideTrap.frame = CGRect(x: 0, y: 0, width: max(1, left), height: bounds.height)
     }
 
     override func viewDidLayoutSubviews() {
@@ -484,11 +483,19 @@ final class MainViewController: UIViewController, RemoteReceiver {
     /// The Search page's keys have the remote, rather than the page: false while its sidebar is open.
     private var searchKeysActive = true
     /**
-     * Left of the keys, over the sidebar: Left from the keys' first key reaches it, and the sidebar opens with the
-     * remote (`searchToSidebar`). Only there, not hard against the keys' other edges, where a target took moves
-     * along the keys, and only once the keys have focus, so it can't take focus as they open.
+     * When the remote's Left was last clicked over the Search page's keys. tvOS's keyboard is one focus item that
+     * moves between its keys itself, and spans the window, so no target beside it is ever "left" of it; but Left
+     * from its first key ("123") makes a focus update from the keyboard to itself, heading left, which a move along
+     * the keys doesn't. That, just after a Left click, opens the sidebar (`searchFocusUpdated`). A swipe isn't a
+     * click, so swiping along the keys can't open it.
      */
-    private let searchSideTrap = FocusTrap()
+    private var searchLeftClick: Date?
+
+    /// Every press the window sees, before it goes anywhere: Left clicked over the Search page's keys.
+    func noticed(_ press: UIPress) {
+        guard press.phase == .began, press.type == .leftArrow, searchScreen != nil, searchKeysActive else { return }
+        searchLeftClick = Date()
+    }
 
     override var preferredFocusEnvironments: [UIFocusEnvironment] {
         if let searchScreen, searchKeysActive { return [searchScreen.controller] }
@@ -540,34 +547,37 @@ final class MainViewController: UIViewController, RemoteReceiver {
         screen.controller.didMove(toParent: self)
         searchScreen = screen
         searchKeysActive = true
-        searchSideTrap.armed = false
-        searchSideTrap.reached = { [weak self] in self?.searchToSidebar() }
-        view.insertSubview(searchSideTrap, belowSubview: screen.controller.view)
+        searchLeftClick = nil
         placeSearchScreen()
         restoreSafeArea()
         setNeedsFocusUpdate()
         updateFocusIfNeeded()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
-            guard let self, self.searchScreen === screen, self.searchKeysActive else { return }
-            self.searchSideTrap.armed = true
-            EngineLogBook.note("[search] side target armed at \(NSCoder.string(for: self.searchSideTrap.frame)), "
-                + "keys at \(NSCoder.string(for: screen.controller.view.frame))")
-        }
         EngineLogBook.note("[search] keys open")
         searchFocusWatch = searchFocusWatch ?? NotificationCenter.default.addObserver(
             forName: UIFocusSystem.didUpdateNotification, object: nil, queue: .main
         ) { [weak self] note in
-            MainActor.assumeIsolated { self?.logSearchFocus(note) }
+            MainActor.assumeIsolated { self?.searchFocusUpdated(note) }
         }
     }
 
     /// While the Search page's keys show: where UIKit's focus went, and in which window, for the log.
     private var searchFocusWatch: NSObjectProtocol?
 
-    private func logSearchFocus(_ note: Notification) {
+    private func searchFocusUpdated(_ note: Notification) {
         guard searchScreen != nil,
               let context = note.userInfo?[UIFocusSystem.focusUpdateContextUserInfoKey] as? UIFocusUpdateContext
         else { return }
+        defer {
+            // Left from the keys' first key, just after a Left click: the sidebar.
+            let previous = context.previouslyFocusedItem, next = context.nextFocusedItem
+            let onItself = previous != nil && previous === next
+                && String(describing: type(of: next!)).contains("Keyboard")
+            if searchKeysActive, onItself, context.focusHeading.contains(.left),
+               let click = searchLeftClick, Date().timeIntervalSince(click) < 0.4 {
+                searchLeftClick = nil
+                searchToSidebar()
+            }
+        }
         func name(_ item: UIFocusItem?) -> String {
             guard let item else { return "nothing" }
             let window = (item as? UIView)?.window.map { String(describing: type(of: $0)) } ?? "?"
@@ -590,7 +600,6 @@ final class MainViewController: UIViewController, RemoteReceiver {
         EngineLogBook.note("[search] to the page; screen \(searchScreen != nil), keys active \(searchKeysActive)")
         guard let searchScreen, searchKeysActive else { return }
         searchKeysActive = false
-        searchSideTrap.armed = false
         input.interrupt()
         searchScreen.setKeysShown(false)
         web?.focusPage()
@@ -607,10 +616,6 @@ final class MainViewController: UIViewController, RemoteReceiver {
         searchScreen.setKeysShown(true)
         setNeedsFocusUpdate()
         updateFocusIfNeeded()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
-            guard let self, self.searchScreen === searchScreen, self.searchKeysActive else { return }
-            self.searchSideTrap.armed = true
-        }
     }
 
     /**
@@ -637,8 +642,6 @@ final class MainViewController: UIViewController, RemoteReceiver {
         searchScreen = nil
         if !keepEditing { searchMessage = nil }
         searchKeysActive = true
-        searchSideTrap.armed = false
-        searchSideTrap.removeFromSuperview()
         if let searchFocusWatch { NotificationCenter.default.removeObserver(searchFocusWatch) }
         searchFocusWatch = nil
         EngineLogBook.note("[search] keys closed")

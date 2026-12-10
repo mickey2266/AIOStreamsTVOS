@@ -98,24 +98,50 @@ final class SearchScreen: NSObject, UISearchResultsUpdating, UISearchBarDelegate
 
     /**
      * The keys out of the way, faded, while the page has the remote (its sidebar open over where they were), and
-     * back. tvOS draws the keys in a window of its own, so that window fades with the container; put back as
-     * the keys come back and as the screen closes, as the next keyboard is drawn in it too.
+     * back. tvOS draws its keyboard (`UIKeyboard`) in the app's own window but outside the container, so that view
+     * fades with the container: found in the window, and put back as the keys come back and as the screen closes,
+     * as the next keyboard is drawn in it too.
      */
     func setKeysShown(_ shown: Bool, animated: Bool = true) {
         let alpha: CGFloat = shown ? 1 : 0
-        let windows = keyboardWindows()
-        EngineLogBook.note("[search] keys \(shown ? "shown" : "faded"); other windows: "
-            + (windows.map { String(describing: type(of: $0)) }.joined(separator: ", ")))
-        let views: [UIView] = [container.view] + windows
+        let found = keyboardHosts()
+        for host in found where !faded.contains(where: { $0 === host }) { faded.append(host) }
+        faded.removeAll { $0.window == nil && $0.superview == nil }
+        let views: [UIView] = [container.view] + faded
+        EngineLogBook.note("[search] keys \(shown ? "shown" : "faded"); keyboard views: "
+            + (found.map { String(describing: type(of: $0)) }.joined(separator: ", ")))
         let change = { for each in views { each.alpha = alpha } }
         if animated { UIView.animate(withDuration: 0.2, animations: change) } else { change() }
+        if shown { faded.removeAll() }
     }
 
-    /// The windows tvOS draws the keyboard in: the scene's others than the app's own.
-    private func keyboardWindows() -> [UIWindow] {
+    /// Faded keyboard views, to put back.
+    private var faded: [UIView] = []
+
+    /**
+     * tvOS's keyboard views in the window, each up to the last view above it that doesn't hold the container (the
+     * page and the keys' field must stay): what to fade for the keys.
+     */
+    private func keyboardHosts() -> [UIView] {
         guard let window = container.view.window ?? hostWindow else { return [] }
         hostWindow = window
-        return (window.windowScene?.windows ?? []).filter { $0 !== window }
+        var keyboards: [UIView] = []
+        func find(_ view: UIView) {
+            if view === container.view { return }
+            if String(describing: type(of: view)) == "UIKeyboard" {
+                keyboards.append(view)
+                return
+            }
+            for subview in view.subviews { find(subview) }
+        }
+        find(window)
+        return keyboards.map { keyboard in
+            var host = keyboard
+            while let parent = host.superview, parent !== window, !container.view.isDescendant(of: parent) {
+                host = parent
+            }
+            return host
+        }
     }
 
     private weak var hostWindow: UIWindow?
