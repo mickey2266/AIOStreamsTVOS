@@ -8,19 +8,22 @@ import Foundation
  * repository. Shown once, on the first launch that loads the page (MainViewController's
  * `offerMigration`).
  *
- * Only under this app's own bundle identifier: the new repository carries this app's code in
- * `AIOStreamsTVOS/`, and the app built there is the one the notice points to.
+ * Not in the app built in the new repository, which carries this app's code in `AIOStreamsTVOS/` and
+ * is the one the notice points to. Told apart by its bundle identifier's start rather than by this
+ * app's exact one, as AltStore, SideStore and others re-sign with a suffix of their own (a team ID).
  */
 enum MigrationNotice {
     /// Where the app is moving to; its README has the Apple TV source (its AltStore JSON).
     static let page = URL(string: "https://github.com/wizaarddlabs/aiostreams-ios")!
     static let pageText = "github.com/wizaarddlabs/aiostreams-ios"
-    private static let movedFromBundleID = "io.github.aiostreams.tvos"
+    /// The new repository's bundle identifiers (`io.github.aiostreams-ios.tv`), and any re-signed with a suffix.
+    private static let movedToBundlePrefix = "io.github.aiostreams-ios"
     private static let shownKey = "migration.shown"
 
-    /// Not yet shown, in the app that moved.
+    /// Not yet shown, in any app but the one it points to.
     static var due: Bool {
-        Bundle.main.bundleIdentifier == movedFromBundleID && !UserDefaults.standard.bool(forKey: shownKey)
+        let id = Bundle.main.bundleIdentifier ?? ""
+        return !id.hasPrefix(movedToBundlePrefix) && !UserDefaults.standard.bool(forKey: shownKey)
     }
 
     static func markShown() {
