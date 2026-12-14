@@ -1,0 +1,6 @@
+# This app is moving to wizaarddlabs/aiostreams-ios, so new issues go there.
+blank_issues_enabled: false
+contact_links:
+  - name: Report a problem or ask for something in the new repo
+    url: https://github.com/wizaarddlabs/aiostreams-ios/issues/new
+    about: This Apple TV app is moving to the same repo as Wizaardd's iPhone and iPad app. Please open issues there.
