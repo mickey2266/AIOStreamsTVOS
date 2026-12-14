@@ -2,6 +2,17 @@ Disclaimer: This project is vibecoded with Claude. The web app itself is the off
 
 # AIOStreams for Apple TV
 
+> [!IMPORTANT]
+> **This app is moving.** This Apple TV app is moving to the same repo as Wizaardd's iPhone and iPad
+> app, [wizaarddlabs/aiostreams-ios](https://github.com/wizaarddlabs/aiostreams-ios), and new versions
+> will come from there, replacing Wizaardd's current Apple TV app. It will continue to be maintained
+> by me as well as Wizaardd. It will install as a new app instead of an update to this one: add its
+> AltStore JSON to the app you sideload with or bookmark the repo.
+>
+> ```
+> https://raw.githubusercontent.com/wizaarddlabs/aiostreams-ios/altstore/altstore-tvos.json
+> ```
+
 The [AIOStreams](https://github.com/Viren070/AIOStreams) web app's standalone build (the one that
 signs in to any Jellyfin server) on tvOS, playing through
 [AetherEngine](https://github.com/superuser404notfound/AetherEngine). The page draws every screen
