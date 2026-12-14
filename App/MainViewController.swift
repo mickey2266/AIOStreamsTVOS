@@ -552,6 +552,30 @@ final class MainViewController: UIViewController, RemoteReceiver {
         present(alert, animated: true)
     }
 
+    /**
+     * That the app has moved to wizaarddlabs/aiostreams-ios (`MigrationNotice`), once the page has
+     * loaded on the first launch. Told of once: shown, it isn't again. With a video playing by then, it
+     * waits for the next launch.
+     */
+    private func offerMigration() {
+        guard MigrationNotice.due, presentedViewController == nil, player?.playing != true else { return }
+        MigrationNotice.markShown()
+        let text = MigrationNoticeText.text(for: pageLanguage)
+        let alert = UIAlertController(
+            title: text.title,
+            message: text.message(MigrationNotice.pageText),
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: text.showPage, style: .default) { [weak self] _ in
+            // The handler runs as the alert goes; showLink needs nothing presented.
+            DispatchQueue.main.async { self?.showLink(MigrationNotice.page) }
+        })
+        alert.addAction(UIAlertAction(title: text.ok, style: .cancel) { [weak self] _ in
+            self?.web?.focusPage()
+        })
+        present(alert, animated: true)
+    }
+
     private func confirmReset() {
         let confirm = UIAlertController(
             title: "Reset the app's data?",
@@ -744,6 +768,8 @@ final class MainViewController: UIViewController, RemoteReceiver {
             updatePipButton()
             if !pageReady {
                 pageReady = true
+                // The move comes first; an update found this launch waits for the next one (`offerUpdate`).
+                offerMigration()
                 offerUpdate()
             }
             if safeNoticeDue {

@@ -747,7 +747,8 @@ Back behaviour and the bundled-player path. It also means:
   catalog changes never conflict with it. A language without a line there falls back to British
   English, as the web app does. The translations are machine-made, matched to the terms each
   language's catalog already uses, and unreviewed by native speakers. The app's own screen for a web
-  link (its QR code, `LinkScreen`), the update notice (`UpdateNoticeText`), the Top Shelf's row
+  link (its QR code, `LinkScreen`), the update notice (`UpdateNoticeText`), the notice that the app is moving (`MigrationNoticeText`, which
+  has Vietnamese too), the Top Shelf's row
   titles (`TopShelfText`, saved for the extension with its list) and the player's
   picture-in-picture button are in the same languages, following the page's language, which the
   bridge script reports as the web app sets it (`tvos-language`, `AppLanguage`). The Top Shelf and
