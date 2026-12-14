@@ -13,7 +13,7 @@ on:
     inputs:
       aiostreams_ref:
         description: AIOStreams branch, tag or commit to take the web app from
-        default: f947225934ec7b9d3e29c1ce526f3a8a08ee52db
+        default: 70fe060fa8fd84dda3947879b26f5303fef05244
 
 permissions:
   contents: write
@@ -36,7 +36,7 @@ jobs:
 
       - name: Build the web app
         env:
-          AIOSTREAMS_REF: ${{ inputs.aiostreams_ref || 'f947225934ec7b9d3e29c1ce526f3a8a08ee52db' }}
+          AIOSTREAMS_REF: ${{ inputs.aiostreams_ref || '70fe060fa8fd84dda3947879b26f5303fef05244' }}
         run: |
           corepack enable
           bash scripts/fetch-web.sh
