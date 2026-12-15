@@ -1,7 +1,7 @@
 > [!IMPORTANT]
-> **This app is moving.** This Apple TV app is moving to the same repo as Wizaardd's iPhone and iPad
+> **This app has moved.** This Apple TV app has moved to the same repo as Wizaardd's iPhone and iPad
 > app, [wizaarddlabs/aiostreams-ios](https://github.com/wizaarddlabs/aiostreams-ios), and new versions
-> will come from there, replacing Wizaardd's current Apple TV app. It will continue to be maintained
+> will come from there, replacing Wizaardd's old Apple TV app. It will continue to be maintained
 > by me as well as Wizaardd. It will install as a new app instead of an update to this one: add its
 > AltStore JSON to the app you sideload with or bookmark the repo.
 >
